@@ -1,0 +1,522 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import '../../styles/image-bench.css';
+import {
+	BENCH_CASES,
+	BENCH_DIMENSIONS,
+	resolveBenchImage,
+	type BenchStatus,
+} from '../../data/imageBench';
+import { absoluteUrl, url } from '../../lib/site';
+
+const resolvedCases = BENCH_CASES.map((item) => {
+	const geminiImg = resolveBenchImage('gemini', item.stem);
+	const chatgptImg = resolveBenchImage('chatgpt', item.stem);
+	const resolvedSteps = item.steps?.map((s) => ({
+		...s,
+		geminiImg: resolveBenchImage('gemini', s.stem),
+		chatgptImg: resolveBenchImage('chatgpt', s.stem),
+	}));
+
+	const chatgptReady = resolvedSteps
+		? resolvedSteps.every((s) => Boolean(s.chatgptImg))
+		: Boolean(chatgptImg);
+
+	const chatgptStatus: BenchStatus = item.chatgptStatus ?? (chatgptReady ? 'PASS' : '待补充');
+
+	return {
+		...item,
+		geminiImg,
+		chatgptImg,
+		chatgptReady,
+		chatgptStatus,
+		resolvedSteps,
+	};
+});
+
+const geminiPassCount = resolvedCases.filter((c) => c.geminiStatus === 'PASS').length;
+const geminiPartialCount = resolvedCases.filter((c) => c.geminiStatus === '部分通过').length;
+const chatgptReadyCount = resolvedCases.filter((c) => c.chatgptReady).length;
+
+function statusClass(status: BenchStatus): string {
+	if (status === 'PASS') return 'badge--pass';
+	if (status === '部分通过') return 'badge--partial';
+	if (status === 'FAIL') return 'badge--fail';
+	return 'badge--pending';
+}
+---
+
+<BaseLayout
+	title="Gemini vs. ChatGPT 生图能力对照页"
+	description="覆盖反先验物理、密集文字、空间计数、世界知识、人像分镜与 6 步连续编辑的 12 题生图基准实测与双模型对照。"
+	canonical={absoluteUrl('image-bench/', Astro.site)}
+	wide
+>
+	<header class="bench-hero">
+		<div class="bench-hero__eyebrow">
+			<span>Image Generation Benchmark · I01–I12</span>
+			<a href={url('posts/gemini-vs-chatgpt-image-benchmark/')}>查看评测说明文章 →</a>
+		</div>
+		<h1>Gemini vs. ChatGPT 生图能力基准对照</h1>
+		<p class="bench-hero__desc">
+			共 6 大维度、12 道高区分度考题（I01–I11 单轮直出不抽卡，I12 为连续 6 步图生图漂移压测）。点击任意图片可查看大图核对小字、笔画与手部细节。
+		</p>
+
+		<div class="bench-stats">
+			<div class="bench-stat">
+				<span class="bench-stat__label">测试覆盖</span>
+				<strong class="bench-stat__value">6 维度 · 12 题</strong>
+				<span class="bench-stat__sub">含 I12 连续 7 帧（共 18 图/模型）</span>
+			</div>
+			<div class="bench-stat">
+				<span class="bench-stat__label">Gemini 实测</span>
+				<strong class="bench-stat__value">{geminiPassCount} PASS · {geminiPartialCount} 部分通过</strong>
+				<span class="bench-stat__sub">12/12 首轮原图已入库</span>
+			</div>
+			<div class="bench-stat">
+				<span class="bench-stat__label">ChatGPT 对照</span>
+				<strong class="bench-stat__value">{chatgptReadyCount} / 12 已入库</strong>
+				<span class="bench-stat__sub">
+					{chatgptReadyCount === 12
+						? '双模型全量对照就绪'
+						: '放入 public/images/image-bench/chatgpt/ 自动识别'}
+				</span>
+			</div>
+		</div>
+	</header>
+
+	<section class="bench-toolbar" aria-label="维度筛选与快速跳转">
+		<div class="bench-filters" role="tablist" aria-label="按评测维度筛选">
+			<button type="button" class="bench-filter is-active" data-filter="all" aria-selected="true">
+				全部（12）
+			</button>
+			{
+				BENCH_DIMENSIONS.map((dim) => {
+					const count = resolvedCases.filter((c) => c.dimensionId === dim.id).length;
+					return (
+						<button type="button" class="bench-filter" data-filter={dim.id} aria-selected="false">
+							{dim.indexLabel} · {dim.title.split('（')[0]}（{count}）
+						</button>
+					);
+				})
+			}
+		</div>
+		<nav class="bench-quicknav" aria-label="用例快速跳转">
+			{
+				resolvedCases.map((c) => (
+					<a href={`#case-${c.id.toLowerCase()}`} class="bench-pill">
+						{c.id}
+					</a>
+				))
+			}
+		</nav>
+	</section>
+
+	<div class="bench-sections" id="bench-sections">
+		{
+			BENCH_DIMENSIONS.map((dim) => {
+				const dimCases = resolvedCases.filter((c) => c.dimensionId === dim.id);
+				return (
+					<section class="bench-dimension" data-dimension={dim.id}>
+						<div class="bench-dimension__head">
+							<h2>
+								{dim.indexLabel}、{dim.title}
+							</h2>
+							<p>{dim.tagline}</p>
+						</div>
+
+						{dimCases.map((item) => (
+							<article class="bench-card" id={`case-${item.id.toLowerCase()}`}>
+								<header class="bench-card__head">
+									<div class="bench-card__title-row">
+										<span class="bench-id">{item.id}</span>
+										<h3>{item.title}</h3>
+									</div>
+									<div class="bench-card__meta">
+										<span class="bench-source">来源：{item.source}</span>
+										<div class="bench-badges">
+											<span class={`bench-badge ${statusClass(item.geminiStatus)}`}>
+												Gemini · {item.geminiStatus}
+											</span>
+											<span class={`bench-badge ${statusClass(item.chatgptStatus)}`}>
+												ChatGPT · {item.chatgptStatus}
+											</span>
+										</div>
+									</div>
+								</header>
+
+								{!item.resolvedSteps && (
+									<>
+										<div class="bench-prompt">
+											<div class="bench-prompt__bar">
+												<span>原始 Prompt</span>
+												<button
+													type="button"
+													class="bench-copy-btn"
+													data-copy-text={item.prompt}
+												>
+													复制 Prompt
+												</button>
+											</div>
+											<pre><code>{item.prompt}</code></pre>
+										</div>
+
+										<div class="bench-compare">
+											<figure class="bench-panel">
+												<figcaption class="bench-panel__head">
+													<strong>Gemini</strong>
+													<span class={`bench-badge ${statusClass(item.geminiStatus)}`}>
+														{item.geminiStatus}
+													</span>
+												</figcaption>
+												<div class="bench-media">
+													{item.geminiImg ? (
+														<button
+															type="button"
+															class="bench-zoom-trigger"
+															data-zoom-src={item.geminiImg}
+															data-zoom-caption={`${item.id} · Gemini — ${item.title}`}
+															aria-label={`放大查看 ${item.id} Gemini 生成图`}
+														>
+															<img
+																src={item.geminiImg}
+																alt={`${item.id} Gemini 生成结果：${item.title}`}
+																loading="lazy"
+																decoding="async"
+															/>
+														</button>
+													) : (
+														<div class="bench-placeholder">
+															<p>暂缺 Gemini 图片</p>
+														</div>
+													)}
+												</div>
+												<p class="bench-note">{item.geminiNote}</p>
+											</figure>
+
+											<figure class="bench-panel">
+												<figcaption class="bench-panel__head">
+													<strong>ChatGPT</strong>
+													<span class={`bench-badge ${statusClass(item.chatgptStatus)}`}>
+														{item.chatgptStatus}
+													</span>
+												</figcaption>
+												<div class="bench-media">
+													{item.chatgptImg ? (
+														<button
+															type="button"
+															class="bench-zoom-trigger"
+															data-zoom-src={item.chatgptImg}
+															data-zoom-caption={`${item.id} · ChatGPT — ${item.title}`}
+															aria-label={`放大查看 ${item.id} ChatGPT 生成图`}
+														>
+															<img
+																src={item.chatgptImg}
+																alt={`${item.id} ChatGPT 生成结果：${item.title}`}
+																loading="lazy"
+																decoding="async"
+															/>
+														</button>
+													) : (
+														<div class="bench-placeholder">
+															<div class="bench-placeholder__title">待补充 ChatGPT 对照图</div>
+															<p class="bench-placeholder__hint">
+																使用上方原始 Prompt 在 ChatGPT 生成后，保存为：
+																<br />
+																<code>public/images/image-bench/chatgpt/{item.stem}.png</code>
+															</p>
+															<button
+																type="button"
+																class="bench-copy-btn"
+																data-copy-text={item.prompt}
+															>
+																复制本条 Prompt
+															</button>
+														</div>
+													)}
+												</div>
+												<p class="bench-note">
+													{item.chatgptNote ??
+														(item.chatgptImg
+															? '已入库，可在 src/data/imageBench.ts 补充逐项评测说明。'
+															: '放入对应文件并重新构建后，此处将自动展示 ChatGPT 原图并支持点击放大对比。')}
+												</p>
+											</figure>
+										</div>
+									</>
+								)}
+
+								{item.resolvedSteps && (
+									<div class="bench-drift">
+										<p class="bench-drift__intro">{item.prompt}</p>
+
+										<div class="bench-drift__summary">
+											<h4>首尾漂移速览：Step 0（原始底图） vs. Step 6（6 轮连续编辑后）</h4>
+											<div class="bench-compare">
+												<figure class="bench-panel">
+													<figcaption class="bench-panel__head">
+														<strong>Gemini · Step 0（原始底图）</strong>
+													</figcaption>
+													<div class="bench-media">
+														{item.resolvedSteps[0]?.geminiImg && (
+															<button
+																type="button"
+																class="bench-zoom-trigger"
+																data-zoom-src={item.resolvedSteps[0].geminiImg}
+																data-zoom-caption="I12 · Gemini Step 0（原始底图）"
+															>
+																<img
+																	src={item.resolvedSteps[0].geminiImg}
+																	alt="I12 Gemini Step 0 原始底图"
+																	loading="lazy"
+																	decoding="async"
+																/>
+															</button>
+														)}
+													</div>
+												</figure>
+
+												<figure class="bench-panel">
+													<figcaption class="bench-panel__head">
+														<strong>Gemini · Step 6（第 6 步因果推理后）</strong>
+														<span class={`bench-badge ${statusClass(item.geminiStatus)}`}>
+															{item.geminiStatus}
+														</span>
+													</figcaption>
+													<div class="bench-media">
+														{item.resolvedSteps[6]?.geminiImg && (
+															<button
+																type="button"
+																class="bench-zoom-trigger"
+																data-zoom-src={item.resolvedSteps[6].geminiImg}
+																data-zoom-caption="I12 · Gemini Step 6（连续 6 步编辑后）"
+															>
+																<img
+																	src={item.resolvedSteps[6].geminiImg}
+																	alt="I12 Gemini Step 6 最终输出"
+																	loading="lazy"
+																	decoding="async"
+																/>
+															</button>
+														)}
+													</div>
+												</figure>
+											</div>
+											<p class="bench-note">{item.geminiNote}</p>
+										</div>
+
+										<div class="bench-drift__timeline">
+											<div class="bench-drift__timeline-head">
+												<h4>逐轮完整过程（Step 0 → Step 6）</h4>
+												<div class="bench-step-tabs" role="tablist" aria-label="选择 I12 编辑轮次">
+													<button
+														type="button"
+														class="bench-step-tab is-active"
+														data-step-filter="all"
+													>
+														全部 7 帧
+													</button>
+													{item.resolvedSteps.map((s) => (
+														<button
+															type="button"
+															class="bench-step-tab"
+															data-step-filter={String(s.step)}
+														>
+															Step {s.step}
+														</button>
+													))}
+												</div>
+											</div>
+
+											<div class="bench-steps-list">
+												{item.resolvedSteps.map((s) => (
+													<div class="bench-step-item" data-step={String(s.step)}>
+														<div class="bench-prompt">
+															<div class="bench-prompt__bar">
+																<span>{s.label}</span>
+																<button
+																	type="button"
+																	class="bench-copy-btn"
+																	data-copy-text={s.prompt}
+																>
+																	复制本步 Prompt
+																</button>
+															</div>
+															<pre><code>{s.prompt}</code></pre>
+														</div>
+														<div class="bench-compare">
+															<figure class="bench-panel">
+																<figcaption class="bench-panel__head">
+																	<strong>Gemini · Step {s.step}</strong>
+																</figcaption>
+																<div class="bench-media">
+																	{s.geminiImg && (
+																		<button
+																			type="button"
+																			class="bench-zoom-trigger"
+																			data-zoom-src={s.geminiImg}
+																			data-zoom-caption={`I12 · Gemini ${s.label}`}
+																		>
+																			<img
+																				src={s.geminiImg}
+																				alt={`I12 Gemini ${s.label}`}
+																				loading="lazy"
+																				decoding="async"
+																			/>
+																		</button>
+																	)}
+																</div>
+															</figure>
+
+															<figure class="bench-panel">
+																<figcaption class="bench-panel__head">
+																	<strong>ChatGPT · Step {s.step}</strong>
+																</figcaption>
+																<div class="bench-media">
+																	{s.chatgptImg ? (
+																		<button
+																			type="button"
+																			class="bench-zoom-trigger"
+																			data-zoom-src={s.chatgptImg}
+																			data-zoom-caption={`I12 · ChatGPT ${s.label}`}
+																		>
+																			<img
+																				src={s.chatgptImg}
+																				alt={`I12 ChatGPT ${s.label}`}
+																				loading="lazy"
+																				decoding="async"
+																			/>
+																		</button>
+																	) : (
+																		<div class="bench-placeholder bench-placeholder--compact">
+																			<div class="bench-placeholder__title">待补充 Step {s.step}</div>
+																			<p class="bench-placeholder__hint">
+																				<code>public/images/image-bench/chatgpt/{s.stem}.png</code>
+																			</p>
+																		</div>
+																	)}
+																</div>
+															</figure>
+														</div>
+													</div>
+												))}
+											</div>
+										</div>
+									</div>
+								)}
+
+								<div class="bench-checkpoints">
+									<h4>检查点</h4>
+									<ol>
+										{item.checkpoints.map((cp) => (
+											<li>{cp}</li>
+										))}
+									</ol>
+								</div>
+							</article>
+						))}
+					</section>
+				);
+			})
+		}
+	</div>
+
+	<div class="bench-lightbox" id="bench-lightbox" hidden aria-modal="true" role="dialog">
+		<div class="bench-lightbox__backdrop" data-lightbox-close></div>
+		<div class="bench-lightbox__dialog">
+			<div class="bench-lightbox__bar">
+				<span id="bench-lightbox-caption"></span>
+				<button type="button" class="bench-lightbox__close" data-lightbox-close aria-label="关闭大图">
+					✕ 关闭
+				</button>
+			</div>
+			<img id="bench-lightbox-img" src="" alt="" />
+		</div>
+	</div>
+
+	<script>
+		// 1. 维度筛选
+		const filterBtns = document.querySelectorAll<HTMLButtonElement>('.bench-filter');
+		const dimSections = document.querySelectorAll<HTMLElement>('.bench-dimension');
+		filterBtns.forEach((btn) => {
+			btn.addEventListener('click', () => {
+				const target = btn.dataset.filter ?? 'all';
+				filterBtns.forEach((b) => {
+					const active = b === btn;
+					b.classList.toggle('is-active', active);
+					b.setAttribute('aria-selected', String(active));
+				});
+				dimSections.forEach((sec) => {
+					sec.hidden = target !== 'all' && sec.dataset.dimension !== target;
+				});
+			});
+		});
+
+		// 2. I12 步进筛选
+		const stepTabs = document.querySelectorAll<HTMLButtonElement>('.bench-step-tab');
+		const stepItems = document.querySelectorAll<HTMLElement>('.bench-step-item');
+		stepTabs.forEach((tab) => {
+			tab.addEventListener('click', () => {
+				const target = tab.dataset.stepFilter ?? 'all';
+				stepTabs.forEach((t) => t.classList.toggle('is-active', t === tab));
+				stepItems.forEach((item) => {
+					item.hidden = target !== 'all' && item.dataset.step !== target;
+				});
+			});
+		});
+
+		// 3. 一键复制 Prompt
+		document.querySelectorAll<HTMLButtonElement>('.bench-copy-btn').forEach((btn) => {
+			btn.addEventListener('click', async () => {
+				const text = btn.dataset.copyText ?? '';
+				if (!text) return;
+				const prev = btn.textContent;
+				try {
+					await navigator.clipboard.writeText(text);
+					btn.textContent = '已复制 ✓';
+				} catch {
+					btn.textContent = '复制失败';
+				}
+				setTimeout(() => {
+					btn.textContent = prev;
+				}, 1600);
+			});
+		});
+
+		// 4. 原图灯箱放大
+		const lightbox = document.getElementById('bench-lightbox');
+		const lightboxImg = document.getElementById('bench-lightbox-img') as HTMLImageElement | null;
+		const lightboxCaption = document.getElementById('bench-lightbox-caption');
+
+		const closeLightbox = () => {
+			if (!lightbox || !lightboxImg) return;
+			lightbox.hidden = true;
+			lightboxImg.src = '';
+			document.body.style.overflow = '';
+		};
+
+		document.querySelectorAll<HTMLButtonElement>('.bench-zoom-trigger').forEach((btn) => {
+			btn.addEventListener('click', () => {
+				if (!lightbox || !lightboxImg || !lightboxCaption) return;
+				const src = btn.dataset.zoomSrc ?? '';
+				const caption = btn.dataset.zoomCaption ?? '';
+				if (!src) return;
+				lightboxImg.src = src;
+				lightboxImg.alt = caption;
+				lightboxCaption.textContent = caption;
+				lightbox.hidden = false;
+				document.body.style.overflow = 'hidden';
+			});
+		});
+
+		document.querySelectorAll('[data-lightbox-close]').forEach((el) => {
+			el.addEventListener('click', closeLightbox);
+		});
+
+		document.addEventListener('keydown', (e) => {
+			if (e.key === 'Escape' && lightbox && !lightbox.hidden) {
+				closeLightbox();
+			}
+		});
+	</script>
+</BaseLayout>
