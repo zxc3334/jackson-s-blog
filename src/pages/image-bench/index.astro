@@ -435,6 +435,8 @@ function statusClass(status: BenchStatus): string {
 	</div>
 
 	<script>
+		import { initCopyButtons, initLightbox } from '../../scripts/bench-ui';
+
 		// 1. 维度筛选
 		const filterBtns = document.querySelectorAll<HTMLButtonElement>('.bench-filter');
 		const dimSections = document.querySelectorAll<HTMLElement>('.bench-dimension');
@@ -465,58 +467,13 @@ function statusClass(status: BenchStatus): string {
 			});
 		});
 
-		// 3. 一键复制 Prompt
-		document.querySelectorAll<HTMLButtonElement>('.bench-copy-btn').forEach((btn) => {
-			btn.addEventListener('click', async () => {
-				const text = btn.dataset.copyText ?? '';
-				if (!text) return;
-				const prev = btn.textContent;
-				try {
-					await navigator.clipboard.writeText(text);
-					btn.textContent = '已复制 ✓';
-				} catch {
-					btn.textContent = '复制失败';
-				}
-				setTimeout(() => {
-					btn.textContent = prev;
-				}, 1600);
-			});
-		});
-
-		// 4. 原图灯箱放大
-		const lightbox = document.getElementById('bench-lightbox');
-		const lightboxImg = document.getElementById('bench-lightbox-img') as HTMLImageElement | null;
-		const lightboxCaption = document.getElementById('bench-lightbox-caption');
-
-		const closeLightbox = () => {
-			if (!lightbox || !lightboxImg) return;
-			lightbox.hidden = true;
-			lightboxImg.src = '';
-			document.body.style.overflow = '';
-		};
-
-		document.querySelectorAll<HTMLButtonElement>('.bench-zoom-trigger').forEach((btn) => {
-			btn.addEventListener('click', () => {
-				if (!lightbox || !lightboxImg || !lightboxCaption) return;
-				const src = btn.dataset.zoomSrc ?? '';
-				const caption = btn.dataset.zoomCaption ?? '';
-				if (!src) return;
-				lightboxImg.src = src;
-				lightboxImg.alt = caption;
-				lightboxCaption.textContent = caption;
-				lightbox.hidden = false;
-				document.body.style.overflow = 'hidden';
-			});
-		});
-
-		document.querySelectorAll('[data-lightbox-close]').forEach((el) => {
-			el.addEventListener('click', closeLightbox);
-		});
-
-		document.addEventListener('keydown', (e) => {
-			if (e.key === 'Escape' && lightbox && !lightbox.hidden) {
-				closeLightbox();
-			}
+		// 3. 一键复制 Prompt 与原图灯箱放大（共用实现）
+		initCopyButtons();
+		initLightbox({
+			rootId: 'bench-lightbox',
+			imgId: 'bench-lightbox-img',
+			captionId: 'bench-lightbox-caption',
+			triggerSelector: '.bench-zoom-trigger',
 		});
 	</script>
 </BaseLayout>

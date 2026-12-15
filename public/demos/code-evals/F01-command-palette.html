@@ -1,0 +1,977 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Orbit — 全局命令面板</title>
+<style>
+  :root {
+    --bg: #06080e;
+    --text: #eef2ff;
+    --muted: #97a4c2;
+    --subtle: #687590;
+    --line: rgba(148, 163, 210, 0.16);
+    --line-strong: rgba(148, 163, 210, 0.28);
+    --accent: #818cf8;
+    --accent-2: #22d3ee;
+    --panel: rgba(13, 17, 28, 0.88);
+    --card: rgba(255, 255, 255, 0.035);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Noto Sans SC", "Segoe UI", sans-serif;
+    line-height: 1.55;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+  button, input { font: inherit; color: inherit; }
+  kbd {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11px;
+    line-height: 1;
+    padding: 4px 6px;
+    border-radius: 6px;
+    border: 1px solid var(--line-strong);
+    background: rgba(255,255,255,0.06);
+    color: #cbd5e1;
+    box-shadow: inset 0 -1px 0 rgba(0,0,0,0.25);
+  }
+  .ambient {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(circle at 50% 0%, rgba(79, 70, 229, 0.16), transparent 45%),
+      radial-gradient(circle at 85% 85%, rgba(34, 211, 238, 0.08), transparent 40%);
+  }
+  .orb {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(80px);
+    opacity: 0.55;
+  }
+  .orb-1 { width: 420px; height: 420px; left: -120px; top: -140px; background: #4338ca; opacity: .38; }
+  .orb-2 { width: 360px; height: 360px; right: -100px; top: 18%; background: #0e7490; opacity: .28; }
+  .orb-3 { width: 320px; height: 320px; left: 30%; bottom: -160px; background: #7c3aed; opacity: .22; }
+  .grid-overlay {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(148,163,210,.045) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(148,163,210,.045) 1px, transparent 1px);
+    background-size: 64px 64px;
+    mask-image: radial-gradient(ellipse at 50% 35%, black 10%, transparent 72%);
+    -webkit-mask-image: radial-gradient(ellipse at 50% 35%, black 10%, transparent 72%);
+  }
+
+  .site-header {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 20px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--text);
+    text-decoration: none;
+    font-size: 15px;
+    white-space: nowrap;
+  }
+  .brand-mark {
+    width: 26px;
+    height: 26px;
+    border-radius: 9px;
+    background: linear-gradient(135deg, #818cf8, #22d3ee);
+    box-shadow: 0 0 22px rgba(129, 140, 248, 0.45);
+    display: grid;
+    place-items: center;
+    font-size: 13px;
+    color: #06080e;
+    font-weight: 900;
+  }
+  .site-nav {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    font-size: 13px;
+  }
+  .site-nav a { color: var(--muted); text-decoration: none; transition: color .15s; }
+  .site-nav a:hover { color: var(--text); }
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    color: #a7f3d0;
+    border: 1px solid rgba(52, 211, 153, 0.22);
+    background: rgba(16, 185, 129, 0.08);
+    padding: 5px 10px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .status-pill i {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: #34d399;
+    box-shadow: 0 0 10px #34d399;
+  }
+
+  main.hero {
+    max-width: 980px;
+    margin: 74px auto 0;
+    padding: 0 24px 72px;
+    text-align: center;
+  }
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #a5b4fc;
+    border: 1px solid rgba(129, 140, 248, 0.24);
+    background: rgba(99, 102, 241, 0.1);
+    padding: 6px 12px;
+    border-radius: 999px;
+  }
+  h1 {
+    margin: 22px 0 18px;
+    font-size: clamp(2.45rem, 6.4vw, 4.9rem);
+    line-height: 1.04;
+    letter-spacing: -0.045em;
+    font-weight: 800;
+  }
+  .grad {
+    background: linear-gradient(100deg, #c7d2fe 0%, #818cf8 38%, #67e8f9 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .lead {
+    max-width: 590px;
+    margin: 0 auto 34px;
+    color: var(--muted);
+    font-size: clamp(14px, 1.6vw, 16px);
+  }
+  .hero-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+  .trigger {
+    width: min(560px, 100%);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 13px 14px 13px 18px;
+    border-radius: 16px;
+    border: 1px solid var(--line-strong);
+    background: linear-gradient(180deg, rgba(255,255,255,0.07), rgba(255,255,255,0.025));
+    box-shadow: 0 18px 50px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.08);
+    cursor: pointer;
+    text-align: left;
+    transition: border-color .18s, transform .18s, box-shadow .18s;
+  }
+  .trigger:hover {
+    border-color: rgba(129, 140, 248, 0.55);
+    transform: translateY(-1px);
+    box-shadow: 0 22px 60px rgba(0,0,0,0.5), 0 0 0 4px rgba(99,102,241,.12);
+  }
+  .trigger:focus-visible { outline: 2px solid #818cf8; outline-offset: 3px; }
+  .trigger-search {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--subtle);
+    font-size: 14px;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .trigger-search svg { flex: 0 0 auto; }
+  .trigger-keys { display: inline-flex; gap: 4px; flex: 0 0 auto; }
+  .hint { font-size: 12px; color: var(--subtle); }
+  .hint kbd { font-size: 10px; padding: 3px 5px; }
+
+  .feature-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    max-width: 900px;
+    margin: 56px auto 0;
+    text-align: left;
+  }
+  .feature {
+    border: 1px solid var(--line);
+    background: var(--card);
+    border-radius: 16px;
+    padding: 18px;
+    backdrop-filter: blur(8px);
+  }
+  .feature-icon {
+    width: 32px; height: 32px;
+    border-radius: 10px;
+    display: grid; place-items: center;
+    background: rgba(129,140,248,.13);
+    color: #c7d2fe;
+    font-size: 15px;
+    margin-bottom: 12px;
+  }
+  .feature h3 { margin: 0 0 5px; font-size: 14px; letter-spacing: -0.01em; }
+  .feature p { margin: 0; font-size: 12.5px; color: var(--muted); }
+
+  .palette-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 11vh 16px 24px;
+    background: rgba(2, 4, 10, 0.66);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    opacity: 0;
+    transition: opacity .16s ease;
+  }
+  .palette-backdrop[hidden] { display: none !important; }
+  .palette-backdrop.is-open { opacity: 1; }
+  .palette {
+    width: min(680px, 100%);
+    max-height: min(78vh, 600px);
+    display: flex;
+    flex-direction: column;
+    background: linear-gradient(180deg, rgba(18,23,38,.97), rgba(9,12,21,.97));
+    border: 1px solid rgba(148, 163, 210, 0.22);
+    border-radius: 20px;
+    box-shadow:
+      0 32px 90px rgba(0,0,0,0.62),
+      0 0 0 1px rgba(99,102,241,.08),
+      0 0 70px rgba(79,70,229,.16);
+    overflow: hidden;
+    transform: translateY(-10px) scale(0.985);
+    transition: transform .18s cubic-bezier(.2,.8,.2,1);
+  }
+  .palette-backdrop.is-open .palette { transform: translateY(0) scale(1); }
+  .palette-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--line);
+    background: rgba(255,255,255,0.015);
+  }
+  .search-icon { color: #8b98b8; flex: 0 0 auto; display: grid; place-items: center; }
+  #search {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    font-size: 16px;
+    letter-spacing: -0.01em;
+  }
+  #search::placeholder { color: #62708c; }
+  .close-btn {
+    flex: 0 0 auto;
+    border: 1px solid var(--line);
+    background: rgba(255,255,255,0.04);
+    color: var(--muted);
+    font-size: 11px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    padding: 5px 8px;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: background .15s, color .15s;
+  }
+  .close-btn:hover { background: rgba(255,255,255,0.09); color: var(--text); }
+  .breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px 0;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .breadcrumb[hidden] { display: none !important; }
+  .back-btn {
+    border: 1px solid var(--line);
+    background: rgba(255,255,255,0.04);
+    border-radius: 7px;
+    padding: 3px 8px;
+    font-size: 11px;
+    color: #c7d2fe;
+    cursor: pointer;
+  }
+  .back-btn:hover { background: rgba(129,140,248,.16); }
+  .breadcrumb strong { color: var(--text); font-weight: 600; }
+  .palette-list {
+    padding: 8px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    flex: 1;
+    min-height: 60px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(148,163,210,.25) transparent;
+  }
+  .palette-list::-webkit-scrollbar { width: 8px; }
+  .palette-list::-webkit-scrollbar-thumb { background: rgba(148,163,210,.22); border-radius: 999px; }
+  .group-label {
+    padding: 10px 10px 5px;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+    color: #6f7d9b;
+  }
+  .group-label:first-child { padding-top: 6px; }
+  .cmd-item {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    padding: 9px 11px;
+    border-radius: 12px;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: background .12s, border-color .12s, box-shadow .12s;
+  }
+  .cmd-item + .cmd-item { margin-top: 2px; }
+  .cmd-item.is-active {
+    background: linear-gradient(90deg, rgba(99,102,241,.22), rgba(34,211,238,.07));
+    border-color: rgba(129,140,248,.38);
+    box-shadow: 0 0 0 1px rgba(129,140,248,.12), 0 10px 30px rgba(0,0,0,.25), 0 0 26px rgba(99,102,241,.14);
+  }
+  .cmd-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    display: grid;
+    place-items: center;
+    border: 1px solid rgba(148,163,210,.14);
+    background: rgba(255,255,255,.045);
+    color: #c7d2fe;
+    font-size: 14px;
+    line-height: 1;
+    flex: 0 0 auto;
+  }
+  .cmd-item.is-active .cmd-icon {
+    background: rgba(129,140,248,.22);
+    border-color: rgba(129,140,248,.4);
+    color: #e0e7ff;
+  }
+  .cmd-text { display: flex; flex-direction: column; min-width: 0; gap: 1px; }
+  .cmd-title {
+    font-size: 13.5px;
+    font-weight: 600;
+    letter-spacing: -0.005em;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .cmd-desc {
+    font-size: 11.5px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .cmd-item.is-active .cmd-desc { color: #aeb9d6; }
+  .cmd-item kbd.sc { flex: 0 0 auto; font-size: 10.5px; padding: 4px 6px; }
+  .chev { color: #7c8aa8; font-size: 16px; padding-right: 4px; flex: 0 0 auto; }
+  .empty-state {
+    padding: 34px 14px 38px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .empty-state strong {
+    display: block;
+    color: var(--text);
+    font-size: 14px;
+    margin-bottom: 4px;
+  }
+  .empty-state code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    color: #c7d2fe;
+    background: rgba(129,140,248,.12);
+    border: 1px solid rgba(129,140,248,.2);
+    border-radius: 6px;
+    padding: 1px 6px;
+  }
+  .palette-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 10px 16px;
+    border-top: 1px solid var(--line);
+    font-size: 11.5px;
+    color: #7c8aa8;
+    background: rgba(255,255,255,0.015);
+  }
+  .palette-foot span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .palette-foot kbd { font-size: 10px; padding: 2px 5px; }
+
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: 28px;
+    z-index: 90;
+    transform: translate(-50%, 14px);
+    opacity: 0;
+    pointer-events: none;
+    padding: 10px 18px;
+    border-radius: 999px;
+    border: 1px solid rgba(129,140,248,.32);
+    background: rgba(13, 18, 31, 0.95);
+    box-shadow: 0 16px 50px rgba(0,0,0,.5);
+    color: #dbe4ff;
+    font-size: 12.5px;
+    max-width: calc(100vw - 32px);
+    text-align: center;
+    transition: opacity .2s ease, transform .2s ease;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  @media (max-width: 760px) {
+    .site-nav { display: none; }
+    .site-header { padding: 16px 18px; }
+    main.hero { margin-top: 44px; padding: 0 18px 48px; }
+    .feature-grid { grid-template-columns: 1fr; margin-top: 38px; }
+    .feature { display: grid; grid-template-columns: auto 1fr; column-gap: 12px; align-items: center; padding: 14px; }
+    .feature-icon { margin-bottom: 0; grid-row: 1 / span 2; }
+  }
+  @media (max-width: 420px) {
+    .palette-backdrop { padding: 7vh 10px 16px; }
+    .palette { border-radius: 16px; }
+    .palette-head { padding: 12px; gap: 9px; }
+    #search { font-size: 15px; }
+    .cmd-item { gap: 9px; padding: 8px 8px; }
+    .cmd-icon { width: 28px; height: 28px; font-size: 12px; }
+    .cmd-item kbd.sc { font-size: 9.5px; padding: 3px 4px; }
+    .cmd-desc { font-size: 11px; }
+    .trigger { padding: 11px 10px 11px 14px; }
+    .trigger-search { font-size: 13px; gap: 7px; }
+    .trigger-keys kbd { padding: 3px 5px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+  }
+</style>
+</head>
+<body>
+<div class="ambient" aria-hidden="true">
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="orb orb-3"></div>
+  <div class="grid-overlay"></div>
+</div>
+
+<header class="site-header">
+  <a class="brand" href="#">
+    <span class="brand-mark">◎</span>
+    <span>ORBIT<span style="color:#6f7d9b;font-weight:500"> / workspace</span></span>
+  </a>
+  <nav class="site-nav" aria-label="主导航">
+    <a href="#">产品</a>
+    <a href="#">文档</a>
+    <a href="#">更新日志</a>
+    <a href="#">定价</a>
+  </nav>
+  <span class="status-pill"><i></i> 在线 · 已同步</span>
+</header>
+
+<main class="hero">
+  <div class="eyebrow">⌘K COMMAND PALETTE · 12 COMMANDS · 3 GROUPS</div>
+  <h1>一切操作，<br><span class="grad">从 ⌘K 开始。</span></h1>
+  <p class="lead">不用记忆菜单与路径。搜索、跳转、执行，把整个工作区的操作收进一个带景深与光晕的命令面板。</p>
+  <div class="hero-actions">
+    <button class="trigger" id="openBtn" type="button" aria-haspopup="dialog" aria-expanded="false">
+      <span class="trigger-search">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.2-3.2"></path></svg>
+        搜索命令、项目与设置…
+      </span>
+      <span class="trigger-keys"><kbd>⌘</kbd><kbd>K</kbd></span>
+    </button>
+    <span class="hint">Windows / Linux 按 <kbd>Ctrl</kbd> + <kbd>K</kbd></span>
+  </div>
+
+  <div class="feature-grid">
+    <article class="feature">
+      <div class="feature-icon">⌁</div>
+      <h3>模糊搜索</h3>
+      <p>输入关键词即可实时过滤命令、描述与别名。</p>
+    </article>
+    <article class="feature">
+      <div class="feature-icon">⇄</div>
+      <h3>键盘优先</h3>
+      <p>↑↓ 选择、Enter 执行、Esc 返回或关闭，双手不离键盘。</p>
+    </article>
+    <article class="feature">
+      <div class="feature-icon">▤</div>
+      <h3>分组与子菜单</h3>
+      <p>导航、操作、设置三层分组，危险操作进入二级确认。</p>
+    </article>
+  </div>
+</main>
+
+<div class="palette-backdrop" id="backdrop" hidden>
+  <div class="palette" role="dialog" aria-modal="true" aria-label="命令面板">
+    <div class="palette-head">
+      <span class="search-icon" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.2-3.2"></path></svg>
+      </span>
+      <input id="search" type="text" role="combobox" aria-expanded="true" aria-controls="list" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="输入命令或搜索…">
+      <button class="close-btn" id="closeBtn" type="button" aria-label="关闭命令面板">esc</button>
+    </div>
+    <div class="breadcrumb" id="breadcrumb" hidden>
+      <button class="back-btn" id="backBtn" type="button">← 返回</button>
+      <span id="crumbText"></span>
+    </div>
+    <div class="palette-list" id="list" role="listbox" aria-label="命令列表"></div>
+    <div class="palette-foot">
+      <span><kbd>↑</kbd><kbd>↓</kbd> 选择 · <kbd>↵</kbd> 执行</span>
+      <span id="footHint"><kbd>esc</kbd> 关闭</span>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  const commands = [
+    {
+      id: 'goto-overview', group: '导航', icon: '◈', title: '跳转到概览',
+      desc: '回到工作区仪表盘', shortcut: 'G O', keywords: 'overview dashboard home 概览 仪表盘',
+      action: '已跳转到概览'
+    },
+    {
+      id: 'goto-projects', group: '导航', icon: '▤', title: '打开项目列表',
+      desc: '查看全部 12 个进行中的项目', shortcut: 'G P', keywords: 'projects list 项目 列表',
+      action: '已打开项目列表'
+    },
+    {
+      id: 'goto-activity', group: '导航', icon: '◷', title: '查看活动日志',
+      desc: '最近 24 小时的团队操作记录', shortcut: 'G L', keywords: 'activity log history 活动 日志',
+      action: '已打开活动日志'
+    },
+    {
+      id: 'goto-workspace', group: '导航', icon: '⌘', title: '切换工作区',
+      desc: '在个人空间与团队空间之间切换', shortcut: '⌘⇧W', keywords: 'workspace switch 工作区 切换',
+      action: '已切换到团队工作区'
+    },
+    {
+      id: 'act-new', group: '操作', icon: '＋', title: '新建任务',
+      desc: '快速创建一个待办任务', shortcut: '⌘N', keywords: 'new task create 新建 任务',
+      action: '已创建新任务'
+    },
+    {
+      id: 'act-invite', group: '操作', icon: '✉', title: '邀请团队成员',
+      desc: '生成邀请链接或发送邮件', shortcut: '⌘I', keywords: 'invite member team 邀请 成员',
+      action: '已复制团队邀请链接'
+    },
+    {
+      id: 'act-export', group: '操作', icon: '↧', title: '导出工作区报告',
+      desc: '选择一种格式导出当前数据', shortcut: '⌘E', keywords: 'export report download 导出 报告',
+      submenu: [
+        { id: 'export-pdf', icon: 'PDF', title: '导出为 PDF', desc: '适合打印与对外分享', action: '已开始生成 PDF 报告' },
+        { id: 'export-csv', icon: 'CSV', title: '导出为 CSV', desc: '原始明细数据，便于二次分析', action: '已开始导出 CSV 文件' },
+        { id: 'export-md', icon: 'MD', title: '导出为 Markdown', desc: '轻量摘要，适合粘贴到文档', action: '已开始生成 Markdown 摘要' }
+      ]
+    },
+    {
+      id: 'act-archive', group: '操作', icon: '▣', title: '归档已完成任务',
+      desc: '清理已经完成的 12 条任务', shortcut: '⌥A', keywords: 'archive clean 归档 清理',
+      submenu: [
+        { id: 'archive-confirm', icon: '✓', title: '确认归档 12 条任务', desc: '归档后可在回收站恢复', action: '已归档 12 条已完成任务' },
+        { id: 'archive-preview', icon: '◎', title: '先预览归档列表', desc: '不执行，仅查看将被归档的任务', action: '已打开归档预览' }
+      ]
+    },
+    {
+      id: 'set-theme', group: '设置', icon: '◐', title: '外观主题',
+      desc: '切换界面配色偏好', shortcut: '⌘⇧T', keywords: 'theme appearance dark light 主题 外观',
+      submenu: [
+        { id: 'theme-dark', icon: '●', title: '深色主题', desc: '当前默认，低光环境更沉浸', action: '外观已设为深色' },
+        { id: 'theme-light', icon: '○', title: '浅色主题', desc: '明亮环境下的高对比选择', action: '外观已设为浅色' },
+        { id: 'theme-auto', icon: '◐', title: '跟随系统', desc: '根据系统外观自动切换', action: '外观已设为跟随系统' }
+      ]
+    },
+    {
+      id: 'set-notifications', group: '设置', icon: '◍', title: '通知设置',
+      desc: '管理邮件、桌面与摘要通知', keywords: 'notification email 通知 提醒',
+      action: '已打开通知设置'
+    },
+    {
+      id: 'set-shortcuts', group: '设置', icon: '⌨', title: '键盘快捷键',
+      desc: '查看完整快捷键速查表', shortcut: '?', keywords: 'shortcut keyboard keys 快捷键',
+      submenu: [
+        { id: 'keys-nav', icon: '↑', title: '查看导航快捷键', desc: '跳转、切换与搜索相关', action: '已定位到导航快捷键' },
+        { id: 'keys-actions', icon: '↧', title: '查看操作快捷键', desc: '新建、导出与归档相关', action: '已定位到操作快捷键' },
+        { id: 'keys-system', icon: '⌘', title: '查看系统快捷键', desc: '窗口、主题与通知相关', action: '已定位到系统快捷键' }
+      ]
+    },
+    {
+      id: 'set-preferences', group: '设置', icon: '⚙', title: '工作区偏好设置',
+      desc: '成员、权限与默认行为', keywords: 'preferences settings 偏好 设置',
+      action: '已打开工作区偏好设置'
+    }
+  ];
+
+  const GROUP_ORDER = ['导航', '操作', '设置'];
+  const recentIds = ['act-new', 'goto-projects', 'act-export'];
+
+  const backdrop = document.getElementById('backdrop');
+  const palette = backdrop.querySelector('.palette');
+  const listEl = document.getElementById('list');
+  const searchEl = document.getElementById('search');
+  const closeBtn = document.getElementById('closeBtn');
+  const openBtn = document.getElementById('openBtn');
+  const breadcrumb = document.getElementById('breadcrumb');
+  const crumbText = document.getElementById('crumbText');
+  const backBtn = document.getElementById('backBtn');
+  const footHint = document.getElementById('footHint');
+  const toastEl = document.getElementById('toast');
+
+  let isOpen = false;
+  let level = 'root';
+  let currentSubmenu = null;
+  let query = '';
+  let activeIndex = 0;
+  let view = { entries: [], sections: [] };
+  let toastTimer = null;
+  let closeTimer = null;
+
+  function escapeHtml(value) {
+    return String(value == null ? '' : value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function fuzzyScore(item, q) {
+    const haystack = [item.title, item.desc, item.keywords, item.group].filter(Boolean).join(' ').toLowerCase();
+    const needle = q.toLowerCase();
+    if (!needle) return 1;
+    if (haystack.includes(needle)) return 100 + (item.title.toLowerCase().startsWith(needle) ? 20 : 0);
+    let ti = 0;
+    let score = 0;
+    for (let i = 0; i < needle.length; i++) {
+      const ch = needle[i];
+      if (ch === ' ') continue;
+      const idx = haystack.indexOf(ch, ti);
+      if (idx === -1) return 0;
+      score += 1 + (idx === ti ? 1.5 : 0);
+      ti = idx + 1;
+    }
+    return score;
+  }
+
+  function filterItems(items) {
+    const q = query.trim();
+    if (!q) return items;
+    return items
+      .map((item, idx) => ({ item, idx, score: fuzzyScore(item, q) }))
+      .filter((x) => x.score > 0)
+      .sort((a, b) => (b.score - a.score) || (a.idx - b.idx))
+      .map((x) => x.item);
+  }
+
+  function buildView() {
+    const entries = [];
+    const sections = [];
+    const pushSection = (name, items) => {
+      if (!items.length) return;
+      const sectionEntries = items.map((item) => {
+        const entry = { item, index: entries.length };
+        entries.push(entry);
+        return entry;
+      });
+      sections.push({ name, entries: sectionEntries });
+    };
+
+    if (level === 'submenu' && currentSubmenu) {
+      pushSection('', filterItems(currentSubmenu.submenu || []));
+    } else {
+      const base = filterItems(commands);
+      if (!query.trim()) {
+        const recents = recentIds
+          .map((id) => commands.find((c) => c.id === id))
+          .filter(Boolean);
+        pushSection('最近使用', recents);
+      }
+      for (const group of GROUP_ORDER) {
+        pushSection(group, base.filter((c) => c.group === group));
+      }
+    }
+    return { entries, sections };
+  }
+
+  function itemHTML(entry) {
+    const it = entry.item;
+    const active = entry.index === activeIndex;
+    let trailing = '';
+    if (it.shortcut) trailing = '<kbd class="sc">' + escapeHtml(it.shortcut) + '</kbd>';
+    else if (it.submenu) trailing = '<span class="chev" aria-hidden="true">›</span>';
+    return (
+      '<div class="cmd-item' + (active ? ' is-active' : '') + '" role="option" aria-selected="' + (active ? 'true' : 'false') + '" data-index="' + entry.index + '">' +
+        '<span class="cmd-icon" aria-hidden="true">' + escapeHtml(it.icon || '•') + '</span>' +
+        '<span class="cmd-text">' +
+          '<span class="cmd-title">' + escapeHtml(it.title) + '</span>' +
+          '<span class="cmd-desc">' + escapeHtml(it.desc || '') + '</span>' +
+        '</span>' +
+        trailing +
+      '</div>'
+    );
+  }
+
+  function render() {
+    view = buildView();
+    const count = view.entries.length;
+    if (count === 0) activeIndex = -1;
+    else if (activeIndex < 0 || activeIndex >= count) activeIndex = 0;
+
+    if (level === 'submenu' && currentSubmenu) {
+      breadcrumb.hidden = false;
+      crumbText.innerHTML = escapeHtml(currentSubmenu.group || '命令') + ' / <strong>' + escapeHtml(currentSubmenu.title) + '</strong>';
+      footHint.innerHTML = '<kbd>esc</kbd> 返回上一级';
+    } else {
+      breadcrumb.hidden = true;
+      footHint.innerHTML = '<kbd>esc</kbd> 关闭';
+    }
+
+    if (count === 0) {
+      listEl.innerHTML = '';
+      const empty = document.createElement('div');
+      empty.className = 'empty-state';
+      const strong = document.createElement('strong');
+      strong.textContent = '没有找到匹配的命令';
+      const line = document.createElement('div');
+      if (query.trim()) {
+        line.append('没有与 ');
+        const code = document.createElement('code');
+        code.textContent = query.trim();
+        line.append(code, ' 相关的命令，试试更短的关键词。');
+      } else {
+        line.textContent = '这里暂时没有可执行的命令。';
+      }
+      empty.append(strong, line);
+      listEl.appendChild(empty);
+      return;
+    }
+
+    let html = '';
+    for (const section of view.sections) {
+      if (section.name) html += '<div class="group-label" role="presentation">' + escapeHtml(section.name) + '</div>';
+      html += section.entries.map(itemHTML).join('');
+    }
+    listEl.innerHTML = html;
+    const activeEl = listEl.querySelector('.cmd-item.is-active');
+    if (activeEl) activeEl.scrollIntoView({ block: 'nearest' });
+  }
+
+  function syncActive() {
+    const items = listEl.querySelectorAll('.cmd-item');
+    items.forEach((el) => {
+      const isActive = Number(el.dataset.index) === activeIndex;
+      el.classList.toggle('is-active', isActive);
+      el.setAttribute('aria-selected', isActive ? 'true' : 'false');
+    });
+    const activeEl = listEl.querySelector('.cmd-item.is-active');
+    if (activeEl) activeEl.scrollIntoView({ block: 'nearest' });
+  }
+
+  function moveActive(delta) {
+    const count = view.entries.length;
+    if (!count) return;
+    activeIndex = (activeIndex + delta + count) % count;
+    syncActive();
+  }
+
+  function resetState() {
+    level = 'root';
+    currentSubmenu = null;
+    query = '';
+    activeIndex = 0;
+    searchEl.value = '';
+  }
+
+  function openPalette() {
+    if (closeTimer) { clearTimeout(closeTimer); closeTimer = null; }
+    resetState();
+    isOpen = true;
+    backdrop.hidden = false;
+    openBtn.setAttribute('aria-expanded', 'true');
+    render();
+    requestAnimationFrame(() => {
+      backdrop.classList.add('is-open');
+      searchEl.focus({ preventScroll: true });
+    });
+  }
+
+  function closePalette() {
+    if (!isOpen) return;
+    isOpen = false;
+    backdrop.classList.remove('is-open');
+    openBtn.setAttribute('aria-expanded', 'false');
+    closeTimer = setTimeout(() => {
+      if (!isOpen) backdrop.hidden = true;
+    }, 170);
+    if (openBtn && typeof openBtn.focus === 'function') {
+      try { openBtn.focus({ preventScroll: true }); } catch (err) { /* noop */ }
+    }
+  }
+
+  function enterSubmenu(item) {
+    level = 'submenu';
+    currentSubmenu = item;
+    query = '';
+    activeIndex = 0;
+    searchEl.value = '';
+    render();
+    searchEl.focus({ preventScroll: true });
+  }
+
+  function goBack() {
+    level = 'root';
+    currentSubmenu = null;
+    query = '';
+    activeIndex = 0;
+    searchEl.value = '';
+    render();
+    searchEl.focus({ preventScroll: true });
+  }
+
+  function touchRecent(id) {
+    const idx = recentIds.indexOf(id);
+    if (idx >= 0) recentIds.splice(idx, 1);
+    recentIds.unshift(id);
+    if (recentIds.length > 4) recentIds.length = 4;
+  }
+
+  function showToast(message) {
+    toastEl.textContent = message;
+    toastEl.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+  }
+
+  function executeEntry(entry) {
+    if (!entry) return;
+    const item = entry.item;
+    if (level === 'root' && item.submenu) {
+      enterSubmenu(item);
+      return;
+    }
+    if (level === 'root') touchRecent(item.id);
+    let message = '已执行「' + item.title + '」';
+    if (typeof item.action === 'function') {
+      try { message = item.action() || message; } catch (err) { message = '执行失败：' + err.message; }
+    } else if (typeof item.action === 'string' && item.action) {
+      message = item.action;
+    }
+    closePalette();
+    showToast(message);
+  }
+
+  // Wiring
+  openBtn.addEventListener('click', openPalette);
+  closeBtn.addEventListener('click', closePalette);
+  backBtn.addEventListener('click', goBack);
+  backdrop.addEventListener('mousedown', (e) => {
+    if (e.target === backdrop) closePalette();
+  });
+  palette.addEventListener('mousedown', (e) => e.stopPropagation());
+
+  searchEl.addEventListener('input', () => {
+    query = searchEl.value;
+    activeIndex = 0;
+    render();
+  });
+
+  listEl.addEventListener('mousemove', (e) => {
+    const el = e.target.closest('.cmd-item');
+    if (!el) return;
+    const idx = Number(el.dataset.index);
+    if (Number.isFinite(idx) && idx !== activeIndex) {
+      activeIndex = idx;
+      syncActive();
+    }
+  });
+  listEl.addEventListener('click', (e) => {
+    const el = e.target.closest('.cmd-item');
+    if (!el) return;
+    const idx = Number(el.dataset.index);
+    const entry = view.entries.find((x) => x.index === idx);
+    if (entry) executeEntry(entry);
+  });
+
+  document.addEventListener('keydown', (e) => {
+    const key = e.key;
+    if ((e.metaKey || e.ctrlKey) && typeof key === 'string' && key.toLowerCase() === 'k') {
+      e.preventDefault();
+      if (isOpen) closePalette(); else openPalette();
+      return;
+    }
+    if (!isOpen) return;
+    if (key === 'Escape') {
+      e.preventDefault();
+      if (level === 'submenu') goBack(); else closePalette();
+      return;
+    }
+    if (key === 'ArrowDown') {
+      e.preventDefault();
+      moveActive(1);
+      return;
+    }
+    if (key === 'ArrowUp') {
+      e.preventDefault();
+      moveActive(-1);
+      return;
+    }
+    if (key === 'Enter') {
+      if (view.entries.length && activeIndex >= 0) {
+        e.preventDefault();
+        executeEntry(view.entries[activeIndex]);
+      }
+      return;
+    }
+    if (key === 'Backspace' && level === 'submenu' && searchEl.value === '') {
+      e.preventDefault();
+      goBack();
+    }
+  });
+
+  // Prevent page scroll while palette is open on small screens
+  document.addEventListener('wheel', (e) => {
+    if (isOpen && !listEl.contains(e.target)) e.preventDefault();
+  }, { passive: false });
+})();
+</script>
+</body>
+</html>

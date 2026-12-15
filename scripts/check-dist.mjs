@@ -24,7 +24,7 @@ const files = [];
 })(DIST);
 
 const rel = files.map((f) => f.slice(DIST.length + 1));
-const required = ['index.html', '404.html', 'about/index.html', 'tags/index.html', 'posts/index.html', 'search/index.html', 'rss.xml', 'favicon.svg'];
+const required = ['index.html', '404.html', 'about/index.html', 'tags/index.html', 'posts/index.html', 'search/index.html', 'image-bench/index.html', 'code-bench/index.html', 'rss.xml', 'favicon.svg'];
 check(
 	required.every((f) => rel.includes(f)),
 	'必需产物齐备',
@@ -37,15 +37,44 @@ const htmlFiles = files.filter((f) => f.endsWith('.html'));
 let linkCount = 0;
 for (const file of htmlFiles) {
 	const html = fs.readFileSync(file, 'utf8');
-	for (const match of html.matchAll(/(?:href|src)="([^"]+)"/g)) {
+	for (const match of html.matchAll(/(?:href|src|data-active|data-mobile|data-initial|data-zoom-src)="([^"]+)"/g)) {
 		const target = match[1];
-		if (!target.startsWith(BASE)) continue; // 外链与 data: 跳过
+		if (/^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test(target)) continue; // 外链 / data: / 锚点跳过
+		if (target.includes('${')) continue; // 跳过内联脚本中的 JS 模板字符串
+		let sub;
+		if (target.startsWith(BASE)) {
+			sub = target.slice(BASE.length).split(/[?#]/)[0];
+		} else if (target.startsWith('/')) {
+			continue; // 其他绝对路径（非本站 base）跳过
+		} else {
+			const targetPath = target.split(/[?#]/)[0];
+			if (!targetPath) continue;
+			let decoded;
+			try {
+				decoded = decodeURIComponent(targetPath);
+			} catch {
+				failures.push(`非法 URL 编码 ${file} -> ${target}`);
+				continue;
+			}
+			const resolved = path.resolve(path.dirname(file), decoded);
+			const relResolved = path.relative(DIST, resolved);
+			if (relResolved.startsWith('..') || path.isAbsolute(relResolved)) {
+				failures.push(`站外相对链接 ${file} -> ${target}`);
+				continue;
+			}
+			sub = relResolved;
+		}
 		linkCount++;
-		const sub = target.slice(BASE.length).split(/[?#]/)[0];
 		const candidates =
 			sub === ''
 				? ['index.html']
-				: [sub, `${sub}.html`, path.join(sub, 'index.html')].flatMap((c) => [c, decodeURIComponent(c)]);
+				: [sub, `${sub}.html`, path.join(sub, 'index.html')].flatMap((c) => {
+						try {
+							return [c, decodeURIComponent(c)];
+						} catch {
+							return [c];
+						}
+					});
 		if (!candidates.some((c) => fs.existsSync(path.join(DIST, c)))) {
 			failures.push(`死链 ${file} -> ${target}`);
 		}

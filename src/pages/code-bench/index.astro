@@ -1,0 +1,519 @@
+---
+import fs from 'node:fs';
+import path from 'node:path';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import CodeCaseHeader from '../../components/CodeCaseHeader.astro';
+import '../../styles/image-bench.css';
+import '../../styles/code-bench.css';
+import { CODE_CASES, type CodeCase } from '../../data/codeEvals';
+import { formatBytes } from '../../lib/format';
+import { absoluteUrl, url } from '../../lib/site';
+
+const REF_DIR = path.resolve(process.cwd(), 'src/data/code-evals/ref');
+
+const frontendCases = CODE_CASES.filter((c) => c.type === 'frontend');
+const backendCases = CODE_CASES.filter((c) => c.type === 'backend');
+
+const backendCode: Record<string, string> = {};
+for (const c of backendCases) {
+	if (c.referenceFile) {
+		backendCode[c.id] = fs.readFileSync(path.join(REF_DIR, c.referenceFile), 'utf8');
+	}
+}
+
+const totalHiddenTests = backendCases.reduce((sum, c) => sum + (c.tests?.total ?? 0), 0);
+const totalFrontendChecks = frontendCases.reduce((sum, c) => sum + c.checks.length, 0);
+
+const SYSTEM_PROMPTS = [
+	{
+		label: '前端 System Prompt（system-frontend.md）',
+		text: `You are a world-class frontend engineer and interaction designer.
+
+Output a single, complete, self-contained HTML file with inline CSS and JavaScript (public CDN dependencies are allowed only if truly necessary, no build step). The page must work when opened directly as a local file, include zero placeholders, and have no explanations outside the HTML. Make deliberate visual and interaction decisions; polish both desktop (1280×800) and mobile (375×812) layouts.`,
+	},
+	{
+		label: '后端 System Prompt（system-backend.md）',
+		text: `You are a senior backend engineer.
+
+Implement the requested task as a single, complete, self-contained Python 3 module. Use only the Python standard library unless the task explicitly allows dependencies. Follow the exact public API / interface contract described in the user request. Output the complete Python file only (a \`\`\`python code block is fine), with no explanations outside the code.`,
+	},
+];
+
+const FRONTEND_CHECK_LABELS: Record<string, string> = {
+	renders: '页面渲染成功',
+	'desktop.consoleClean': '桌面端控制台 0 报错',
+	'desktop.noHorizontalOverflow': '桌面端无横向溢出',
+	'mobile.consoleClean': '移动端控制台 0 报错',
+	'mobile.noHorizontalOverflow': '移动端无横向溢出',
+};
+
+function passedCount(c: CodeCase) {
+	return c.checks.filter((ck) => ck.passed).length;
+}
+---
+
+<BaseLayout
+	title="前端 × 后端编程任务评测"
+	description="16 道单文件编程任务（8 前端 HTML + 8 后端 Python）的题库、原始 Prompt、自动校验口径、参考实现 Demo 与实拍截图。"
+	canonical={absoluteUrl('code-bench/', Astro.site)}
+	wide
+>
+	<header class="bench-hero">
+		<div class="bench-hero__eyebrow">
+			<span>Code Benchmark · F01–F08 / B01–B08</span>
+			<a href={url('posts/frontend-backend-coding-benchmark/')}>查看评测说明文章 →</a>
+		</div>
+		<h1>前端 × 后端编程任务基准</h1>
+		<p class="bench-hero__desc">
+			16 道单文件编程任务：8 道前端（单文件 HTML）与 8 道后端（单文件 Python 3 标准库模块）。
+			每题保留原始 Prompt、验收检查点、自动校验结果与参考实现；前端提供三帧实拍截图与可交互 Demo，后端提供 62 组隐藏测试明细与完整参考代码。
+		</p>
+
+		<div class="bench-stats">
+			<div class="bench-stat">
+				<span class="bench-stat__label">题库规模</span>
+				<strong class="bench-stat__value">8 前端 + 8 后端</strong>
+				<span class="bench-stat__sub">16 道单文件任务 · 统一 System Prompt</span>
+			</div>
+			<div class="bench-stat">
+				<span class="bench-stat__label">前端自动校验</span>
+				<strong class="bench-stat__value">{frontendCases.length} 题 · {totalFrontendChecks} 项</strong>
+				<span class="bench-stat__sub">双端截图 · 0 报错 · 0 横向溢出</span>
+			</div>
+			<div class="bench-stat">
+				<span class="bench-stat__label">后端隐藏测试</span>
+				<strong class="bench-stat__value">{backendCases.length} 题 · {totalHiddenTests} 组</strong>
+				<span class="bench-stat__sub">纯标准库 · 含协议 / 并发 / 随机性质测试</span>
+			</div>
+			<div class="bench-stat">
+				<span class="bench-stat__label">参考实现自检</span>
+				<strong class="bench-stat__value">16 / 16 通过</strong>
+				<span class="bench-stat__sub">npm test · 不调用任何模型 API</span>
+			</div>
+		</div>
+	</header>
+
+	<div class="code-notice">
+		<strong>数据说明：</strong>
+		本页当前展示的是<strong>参考实现（reference）</strong>的 Prompt、自动校验结果、截图与 Demo（来自离线自检 / mock 演示运行），用于展示题库与验收口径，不代表真实模型的横向成绩。真实模型对照数据将在 <code>model-evals</code> 管线运行后补充。
+	</div>
+
+	<section class="bench-toolbar" aria-label="案例筛选与快速跳转">
+		<div class="bench-filters" role="tablist" aria-label="按任务类型筛选">
+			<button type="button" class="bench-filter is-active" data-type-filter="all" aria-selected="true">
+				全部（16）
+			</button>
+			<button type="button" class="bench-filter" data-type-filter="frontend" aria-selected="false">
+				前端 · HTML（8）
+			</button>
+			<button type="button" class="bench-filter" data-type-filter="backend" aria-selected="false">
+				后端 · Python（8）
+			</button>
+		</div>
+		<div class="bench-toolbar-row">
+			<nav class="bench-quicknav" aria-label="用例快速跳转">
+				{CODE_CASES.map((c) => (
+					<a href={`#case-${c.id.toLowerCase()}`} class="bench-pill">
+						{c.id}
+					</a>
+				))}
+			</nav>
+			<div class="bench-global-frames" id="global-frame-switch">
+				<span class="bench-toolbar-label">前端截图</span>
+				<button type="button" class="bench-step-tab is-active" data-global-frame="initial">
+					全部首屏
+				</button>
+				<button type="button" class="bench-step-tab" data-global-frame="active">
+					全部交互帧
+				</button>
+				<button type="button" class="bench-step-tab" data-global-frame="mobile">
+					全部移动端
+				</button>
+			</div>
+		</div>
+	</section>
+
+	<section class="code-index" id="overview">
+		<div class="code-section-head">
+			<div>
+				<div class="code-kicker">01 / Case Index</div>
+				<h2>题库总览</h2>
+			</div>
+			<p>
+				前端考察 UI 组件、创意动效、可视化工具与完整页面；后端覆盖 REST API、缓存、SQL 聚合、Bug 修复、Redis 协议、鉴权、调度与 JSON Patch。
+			</p>
+		</div>
+		<div class="bench-card code-table-card">
+			<div class="code-table-wrap">
+				<table class="code-table">
+					<thead>
+						<tr>
+							<th>编号</th>
+							<th>类型</th>
+							<th>案例</th>
+							<th>能力标签</th>
+							<th>自动校验</th>
+							<th>参考实现</th>
+						</tr>
+					</thead>
+					<tbody>
+						{
+							CODE_CASES.map((c) => (
+								<tr>
+									<td>
+										<a href={`#case-${c.id.toLowerCase()}`} class="code-id-link">
+											{c.id}
+										</a>
+									</td>
+									<td>
+										<span class={`code-type-badge code-type-badge--${c.type}`}>
+											{c.type === 'frontend' ? '前端' : '后端'}
+										</span>
+									</td>
+									<td>
+										<a href={`#case-${c.id.toLowerCase()}`}>{c.title}</a>
+									</td>
+									<td>
+										<div class="code-tags code-tags--compact">
+											{c.tags.map((tag) => (
+												<span class="code-tag">{tag}</span>
+											))}
+										</div>
+									</td>
+									<td>
+										{c.type === 'frontend'
+											? `${c.checks.length} 项检查`
+											: `${c.tests?.total ?? 0} 组隐藏测试`}
+									</td>
+									<td class="code-table-nowrap">
+										{c.artifact.lines ?? '—'} 行 · {formatBytes(c.artifact.bytes)}
+									</td>
+								</tr>
+							))
+						}
+					</tbody>
+				</table>
+			</div>
+		</div>
+	</section>
+
+	<section class="bench-dimension" data-type-section="frontend" id="frontend">
+		<div class="bench-dimension__head">
+			<h2>02 · 前端案例（F01–F08）</h2>
+			<p>
+				每题要求输出单个自包含 HTML 文件；使用 ego lite（Chromium）以 <code>file://</code> 打开，分别在桌面 1280×800 与手机 375×812 校验渲染、控制台报错与横向溢出，并截取首屏、交互帧与移动端三张实拍图。
+			</p>
+		</div>
+
+		{
+			frontendCases.map((c) => {
+				const shots = c.screenshots!;
+				const passed = passedCount(c);
+				const captionBase = `${c.id} ${c.title} · 参考实现`;
+				return (
+					<article class="bench-card code-card" id={`case-${c.id.toLowerCase()}`} data-case-type="frontend">
+						<CodeCaseHeader item={c} badge={`自动校验 ${passed}/${c.checks.length}`} />
+
+						<div
+							class="frame-viewer"
+							data-viewer
+							data-frame="initial"
+							data-caption-base={captionBase}
+						>
+							<div class="viewer-bar">
+								<div class="frame-btns" role="tablist" aria-label={`${c.id} 截图帧切换`}>
+									<button type="button" class="frame-btn is-on" data-frame-btn="initial">
+										首屏
+									</button>
+									<button type="button" class="frame-btn" data-frame-btn="active">
+										交互帧
+									</button>
+									<button type="button" class="frame-btn" data-frame-btn="mobile">
+										移动端
+									</button>
+								</div>
+								<span class="frame-chip">首屏 · 1280×800</span>
+							</div>
+							<button
+								type="button"
+								class="shot-wrap"
+								data-zoom-src={url(shots.initial)}
+								data-zoom-caption={`${captionBase} · 首屏 · 1280×800`}
+								aria-label={`放大查看 ${c.id} 首屏截图`}
+							>
+								<img
+									class="shot-img"
+									src={url(shots.initial)}
+									data-initial={url(shots.initial)}
+									data-active={url(shots.active)}
+									data-mobile={url(shots.mobile)}
+									alt={`${c.id} ${c.title} 参考实现首屏截图`}
+									loading="lazy"
+									decoding="async"
+								/>
+							</button>
+						</div>
+
+						<div class="code-actions">
+							<a class="code-demo-link" href={url(c.demo!)} target="_blank" rel="noopener">
+								打开参考 Demo ↗
+							</a>
+							<span class="code-action-note">
+								单文件 HTML · 内联 CSS / JS · 可直接以 file:// 打开
+							</span>
+						</div>
+
+						<div class="code-checks">
+							<h4>
+								自动校验
+								<span class="code-checks__summary">
+									{passed}/{c.checks.length} 通过
+								</span>
+							</h4>
+							<ul class="check-list">
+								{c.checks.map((ck) => (
+									<li class:list={['check-item', ck.passed ? 'is-pass' : 'is-fail']}>
+										<span class="check-icon" aria-hidden="true">
+											{ck.passed ? '✓' : '✗'}
+										</span>
+										<div class="check-body">
+											<span class="check-name">
+												{FRONTEND_CHECK_LABELS[ck.name] ?? ck.name}
+											</span>
+											{ck.detail && <span class="check-detail">{ck.detail}</span>}
+										</div>
+									</li>
+								))}
+							</ul>
+						</div>
+					</article>
+				);
+			})
+		}
+	</section>
+
+	<section class="bench-dimension" data-type-section="backend" id="backend">
+		<div class="bench-dimension__head">
+			<h2>03 · 后端案例（B01–B08）</h2>
+			<p>
+				每题要求输出单个 Python 3 标准库模块；隐藏测试脚本在独立子进程中运行，全部断言通过才算通过。测试覆盖接口契约、边界条件、协议解析、并发安全与随机性质测试，共 {totalHiddenTests} 组。
+			</p>
+		</div>
+
+		{
+			backendCases.map((c) => {
+				const passed = passedCount(c);
+				const tests = c.tests ?? { passed, total: c.checks.length };
+				return (
+					<article class="bench-card code-card" id={`case-${c.id.toLowerCase()}`} data-case-type="backend">
+						<CodeCaseHeader item={c} badge={`隐藏测试 ${tests.passed}/${tests.total} 通过`} />
+
+						<div class="code-test-summary">
+							<strong>隐藏测试 {tests.passed}/{tests.total} 全部通过</strong>
+							<span>独立子进程运行 · Python 3 标准库 · 无外部依赖</span>
+						</div>
+
+						<ul class="check-list check-list--tests">
+							{c.checks.map((ck) => (
+								<li class:list={['check-item', ck.passed ? 'is-pass' : 'is-fail']}>
+									<span class="check-icon" aria-hidden="true">
+										{ck.passed ? '✓' : '✗'}
+									</span>
+									<div class="check-body">
+										<span class="check-name">{ck.name}</span>
+										{ck.detail && <span class="check-detail">{ck.detail}</span>}
+									</div>
+								</li>
+							))}
+						</ul>
+
+						<details class="code-details">
+							<summary>
+								查看参考实现 · {c.referenceFile} · {c.artifact.lines ?? '—'} 行 · {formatBytes(c.artifact.bytes)}
+							</summary>
+							<div class="code-block-bar">
+								<span>Python 3 · 仅标准库</span>
+								<button
+									type="button"
+									class="bench-copy-btn"
+									data-copy-target={`#code-${c.id}`}
+								>
+									复制代码
+								</button>
+							</div>
+							<pre id={`code-${c.id}`} class="code-block"><code>{backendCode[c.id]}</code></pre>
+						</details>
+					</article>
+				);
+			})
+		}
+	</section>
+
+	<section class="code-method" id="method">
+		<div class="code-section-head">
+			<div>
+				<div class="code-kicker">04 / Method</div>
+				<h2>评测口径与复现</h2>
+			</div>
+			<p>
+				同一类型使用一致的 System Prompt 与独立题目 Prompt；自动校验只判断客观可验证项（渲染 / 报错 / 溢出 / 隐藏测试断言），审美与交互手感留待人工盲评。
+			</p>
+		</div>
+
+		<div class="code-method-grid">
+			<div class="bench-card code-method-card">
+				<h3>前端 · 双端自动校验</h3>
+				<ul>
+					<li>模型输出单个自包含 HTML，内联 CSS 与 JS。</li>
+					<li>ego lite（Chromium）以 <code>file://</code> 打开页面，在桌面 <code>1280×800</code> 与手机 <code>375×812</code> 下检查。</li>
+					<li>检查渲染成功、<code>console.error</code> / <code>pageerror</code> 为 0、水平溢出 ≤ 2px。</li>
+					<li>截取首屏、通用点击后的交互帧与移动端首屏三张实拍图。</li>
+				</ul>
+			</div>
+
+			<div class="bench-card code-method-card">
+				<h3>后端 · 隐藏测试</h3>
+				<ul>
+					<li>模型输出单个 Python 3 标准库模块，遵循题目给出的公开 API / 接口契约。</li>
+					<li>每题提供独立隐藏测试脚本（<code>checks/check.py</code>，仅标准库），在子进程中运行。</li>
+					<li>覆盖接口契约、边界条件、异常处理、并发（如 B05 六客户端 INCR）与随机性质测试（B04 各 120 组）。</li>
+					<li>全部断言通过才记为通过；当前 {backendCases.length} 题共 {totalHiddenTests} 组测试。</li>
+				</ul>
+			</div>
+
+			<div class="bench-card code-method-card">
+				<h3>参考实现与复现</h3>
+				<ul>
+					<li>以下命令在 <code>model-evals</code> 项目根目录执行（本页数据与截图来自该项目）。</li>
+					<li><code>npm test</code>：不调用任何 API，验证 16 个参考实现全部通过自动校验。</li>
+					<li><code>npm run demo</code>：用 mock 模型离线跑完整管线（生成截图、盲评页与报告站）。</li>
+					<li><code>npm run eval -- --models &lt;id&gt;</code>：接入真实模型 API 运行同一题库。</li>
+					<li>当前展示页使用参考实现自检数据；真实模型结果将以同一口径补充对照。</li>
+				</ul>
+			</div>
+		</div>
+
+		<div class="bench-card code-method-card code-system-prompts">
+			<h3>System Prompt</h3>
+			{
+				SYSTEM_PROMPTS.map((p) => (
+					<details class="code-details">
+						<summary>{p.label}</summary>
+						<pre class="code-block code-block--prompt"><code>{p.text}</code></pre>
+					</details>
+				))
+			}
+		</div>
+	</section>
+
+	<div class="bench-lightbox" id="code-lightbox" hidden aria-modal="true" role="dialog">
+		<div class="bench-lightbox__backdrop" data-lightbox-close></div>
+		<div class="bench-lightbox__dialog">
+			<div class="bench-lightbox__bar">
+				<span id="code-lightbox-caption"></span>
+				<button type="button" class="bench-lightbox__close" data-lightbox-close aria-label="关闭大图">
+					✕ 关闭
+				</button>
+			</div>
+			<img id="code-lightbox-img" src="" alt="" />
+		</div>
+	</div>
+
+	<script>
+		import { initCopyButtons, initLightbox } from '../../scripts/bench-ui';
+
+		// 1. 前端 / 后端筛选
+		const typeButtons = document.querySelectorAll<HTMLButtonElement>('[data-type-filter]');
+		const typeSections = document.querySelectorAll<HTMLElement>('[data-type-section]');
+		const globalFrameSwitch = document.getElementById('global-frame-switch');
+
+		function applyTypeFilter(target: string) {
+			typeButtons.forEach((b) => {
+				const active = b.dataset.typeFilter === target;
+				b.classList.toggle('is-active', active);
+				b.setAttribute('aria-selected', String(active));
+			});
+			typeSections.forEach((sec) => {
+				sec.hidden = target !== 'all' && sec.dataset.typeSection !== target;
+			});
+			if (globalFrameSwitch) {
+				(globalFrameSwitch as HTMLElement).hidden = target === 'backend';
+			}
+		}
+
+		typeButtons.forEach((btn) => {
+			btn.addEventListener('click', () => {
+				applyTypeFilter(btn.dataset.typeFilter ?? 'all');
+			});
+		});
+
+		// 快速跳转 / 总览表链接如果指向当前被筛选隐藏的案例，先恢复「全部」再滚动
+		document.querySelectorAll<HTMLAnchorElement>('a[href^="#case-"]').forEach((link) => {
+			link.addEventListener('click', () => {
+				const id = link.getAttribute('href')?.slice(1);
+				const section = id
+					? document.getElementById(id)?.closest<HTMLElement>('[data-type-section]')
+					: null;
+				if (section?.hidden) applyTypeFilter('all');
+			});
+		});
+
+		// 2. 截图帧切换（单卡 + 全局）
+		const FRAME_META: Record<string, string> = {
+			initial: '首屏 · 1280×800',
+			active: '交互帧 · 点击后',
+			mobile: '移动端 · 375×812',
+		};
+
+		function setViewerFrame(viewer: HTMLElement, key: string) {
+			const img = viewer.querySelector<HTMLImageElement>('.shot-img');
+			if (!img) return;
+			const src = img.dataset[key];
+			if (!src) return;
+			img.src = src;
+			viewer.dataset.frame = key;
+
+			viewer.querySelectorAll<HTMLButtonElement>('.frame-btn').forEach((btn) => {
+				btn.classList.toggle('is-on', btn.dataset.frameBtn === key);
+			});
+
+			const chip = viewer.querySelector<HTMLElement>('.frame-chip');
+			if (chip) chip.textContent = FRAME_META[key] ?? key;
+
+			const zoom = viewer.querySelector<HTMLButtonElement>('.shot-wrap');
+			if (zoom) {
+				const base = viewer.dataset.captionBase ?? '';
+				zoom.dataset.zoomSrc = src;
+				zoom.dataset.zoomCaption = `${base} · ${FRAME_META[key] ?? key}`;
+			}
+		}
+
+		document.querySelectorAll<HTMLElement>('[data-viewer]').forEach((viewer) => {
+			viewer.querySelectorAll<HTMLButtonElement>('.frame-btn').forEach((btn) => {
+				btn.addEventListener('click', () => {
+					setViewerFrame(viewer, btn.dataset.frameBtn ?? 'initial');
+				});
+			});
+		});
+
+		const globalFrameButtons = document.querySelectorAll<HTMLButtonElement>('[data-global-frame]');
+		globalFrameButtons.forEach((btn) => {
+			btn.addEventListener('click', () => {
+				const key = btn.dataset.globalFrame ?? 'initial';
+				document.querySelectorAll<HTMLElement>('[data-viewer]').forEach((viewer) => {
+					setViewerFrame(viewer, key);
+				});
+				globalFrameButtons.forEach((b) => b.classList.toggle('is-active', b === btn));
+			});
+		});
+
+		// 3. 一键复制 Prompt / 代码与灯箱放大（共用实现）
+		initCopyButtons();
+		initLightbox({
+			rootId: 'code-lightbox',
+			imgId: 'code-lightbox-img',
+			captionId: 'code-lightbox-caption',
+			triggerSelector: '.shot-wrap',
+		});
+	</script>
+</BaseLayout>

@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PATH / LAB — A* 寻路实验室</title>
+<style>
+  :root {
+    --bg: #070b12;
+    --panel: #0d1420;
+    --panel-2: #111b2b;
+    --panel-3: #162235;
+    --ink: #edf2ff;
+    --muted: #91a1bf;
+    --faint: #637391;
+    --line: rgba(148, 163, 210, 0.16);
+    --line-strong: rgba(148, 163, 210, 0.28);
+    --teal: #5eead4;
+    --cyan: #38bdf8;
+    --orange: #fb923c;
+    --rose: #fb7185;
+    --lime: #bef264;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    background:
+      radial-gradient(ellipse 80% 55% at 75% -10%, rgba(45, 212, 191, 0.09), transparent 60%),
+      radial-gradient(ellipse 70% 50% at 10% 110%, rgba(56, 189, 248, 0.08), transparent 60%),
+      var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Noto Sans SC", "Segoe UI", sans-serif;
+    line-height: 1.5;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+  button, input { font: inherit; color: inherit; }
+  button { -webkit-tap-highlight-color: transparent; }
+
+  .topbar {
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 15px 24px 13px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+  }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .brand-mark {
+    width: 28px; height: 28px;
+    border-radius: 9px;
+    background: var(--teal);
+    color: #061019;
+    display: grid; place-items: center;
+    font-size: 14px;
+    font-weight: 900;
+    box-shadow: 0 0 26px rgba(94, 234, 212, 0.35);
+  }
+  .brand .dim { color: var(--muted); font-weight: 500; letter-spacing: 0.1em; }
+  .chips { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+  .chip {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    padding: 5px 9px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: rgba(255,255,255,0.025);
+    white-space: nowrap;
+  }
+  .chip.live { color: var(--teal); border-color: rgba(94,234,212,.25); background: rgba(94,234,212,.06); }
+
+  .workspace {
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 6px 24px 26px;
+    display: grid;
+    grid-template-columns: 304px minmax(0, 1fr);
+    grid-template-areas: "side board";
+    gap: 16px;
+    align-items: start;
+  }
+  .side-panel {
+    grid-area: side;
+    background: linear-gradient(180deg, rgba(18, 28, 46, 0.94), rgba(11, 18, 30, 0.94));
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 18px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.32);
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+    min-width: 0;
+  }
+  .title-block { margin-bottom: 1px; }
+  .eyebrow {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 9.5px;
+    letter-spacing: 0.14em;
+    color: var(--teal);
+    text-transform: uppercase;
+    margin-bottom: 5px;
+  }
+  h1 {
+    margin: 0 0 4px;
+    font-size: 23px;
+    line-height: 1.15;
+    letter-spacing: -0.025em;
+    font-weight: 800;
+  }
+  .title-sub { margin: 0; font-size: 12px; color: var(--muted); }
+
+  .run-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    width: 100%;
+    height: 46px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--teal);
+    color: #04131a;
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: 0.01em;
+    cursor: pointer;
+    box-shadow: 0 10px 28px rgba(94, 234, 212, 0.22), inset 0 1px 0 rgba(255,255,255,.4);
+    transition: transform .15s, background .15s, box-shadow .15s;
+  }
+  .run-btn:hover { transform: translateY(-1px); background: #7ff2e0; }
+  .run-btn:active { transform: translateY(0); }
+  .run-btn:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+  .run-btn.is-running { background: #f4f1e8; color: #0a101a; }
+  .run-btn svg { width: 13px; height: 13px; display: block; flex: 0 0 auto; }
+
+  .btn-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .ghost-btn {
+    height: 34px;
+    border-radius: 9px;
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.035);
+    color: var(--muted);
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color .15s, color .15s, background .15s;
+    white-space: nowrap;
+    padding: 0 6px;
+  }
+  .ghost-btn:hover { border-color: var(--line-strong); color: var(--ink); background: rgba(255,255,255,0.06); }
+  .ghost-btn:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+
+  .divider { height: 1px; background: var(--line); margin: 1px 0; }
+  .control-block { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+  .field-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 9.5px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+  .field-label .accent { color: var(--teal); }
+  .segmented { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+  .segmented.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .segmented button {
+    height: 34px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: rgba(255,255,255,0.025);
+    color: var(--muted);
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background .15s, color .15s, border-color .15s;
+    padding: 0 4px;
+    white-space: nowrap;
+  }
+  .segmented button:hover { color: var(--ink); border-color: var(--line-strong); }
+  .segmented button.is-active {
+    background: rgba(94, 234, 212, 0.14);
+    border-color: rgba(94, 234, 212, 0.5);
+    color: #b8fff2;
+  }
+  .segmented button:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+  .speed-input {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 18px;
+    margin: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+  .speed-input::-webkit-slider-runnable-track {
+    height: 3px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, rgba(94,234,212,.75), rgba(148,163,210,.25));
+  }
+  .speed-input::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 13px; height: 13px;
+    margin-top: -5px;
+    border-radius: 50%;
+    background: var(--teal);
+    border: 2px solid #0d1420;
+    box-shadow: 0 0 0 2px rgba(94,234,212,.25);
+  }
+  .speed-input::-moz-range-track {
+    height: 3px; border-radius: 999px;
+    background: linear-gradient(90deg, rgba(94,234,212,.75), rgba(148,163,210,.25));
+  }
+  .speed-input::-moz-range-thumb {
+    width: 12px; height: 12px; border-radius: 50%;
+    background: var(--teal); border: 2px solid #0d1420;
+  }
+  .side-note {
+    margin-top: 1px;
+    padding-top: 11px;
+    border-top: 1px dashed var(--line);
+    font-size: 11px;
+    color: var(--faint);
+    line-height: 1.55;
+  }
+  .side-note kbd {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10px;
+    color: var(--muted);
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    padding: 1px 5px;
+    background: rgba(255,255,255,.03);
+  }
+
+  .board-panel {
+    grid-area: board;
+    min-width: 0;
+    background: linear-gradient(180deg, rgba(16, 25, 41, 0.92), rgba(10, 16, 27, 0.94));
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 14px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.32);
+  }
+  .board-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 16px;
+    flex-wrap: wrap;
+    padding: 2px 2px 12px;
+  }
+  .status-line { display: flex; align-items: center; gap: 9px; min-width: 0; flex-wrap: wrap; }
+  .status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--line-strong);
+    background: rgba(255,255,255,.04);
+    color: var(--ink);
+    white-space: nowrap;
+  }
+  .status-badge::before {
+    content: "";
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--muted);
+  }
+  .status-badge.searching { color: var(--cyan); border-color: rgba(56,189,248,.32); background: rgba(56,189,248,.08); }
+  .status-badge.searching::before { background: var(--cyan); box-shadow: 0 0 8px var(--cyan); }
+  .status-badge.paused { color: #fbbf24; border-color: rgba(251,191,36,.32); background: rgba(251,191,36,.08); }
+  .status-badge.paused::before { background: #fbbf24; }
+  .status-badge.found { color: var(--teal); border-color: rgba(94,234,212,.34); background: rgba(94,234,212,.08); }
+  .status-badge.found::before { background: var(--teal); box-shadow: 0 0 8px var(--teal); }
+  .status-badge.none { color: var(--rose); border-color: rgba(251,113,133,.34); background: rgba(251,113,133,.08); }
+  .status-badge.none::before { background: var(--rose); }
+  .status-badge.ready { color: var(--muted); }
+  .status-sub { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 340px; }
+  .stats { display: flex; align-items: center; gap: 10px; flex: 0 0 auto; }
+  .stat {
+    display: flex;
+    align-items: baseline;
+    gap: 7px;
+    padding: 5px 10px;
+    border-radius: 9px;
+    border: 1px solid var(--line);
+    background: rgba(255,255,255,.025);
+    white-space: nowrap;
+  }
+  .stat span {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 9px;
+    letter-spacing: 0.09em;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+  .stat b {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+  .canvas-shell {
+    position: relative;
+    border-radius: 13px;
+    border: 1px solid var(--line);
+    background: #0a101a;
+    overflow: hidden;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,0.02);
+  }
+  #gridCanvas {
+    display: block;
+    width: 100%;
+    aspect-ratio: 20 / 12;
+    height: auto;
+    touch-action: none;
+    cursor: crosshair;
+  }
+  .legend {
+    display: flex;
+    align-items: center;
+    gap: 8px 16px;
+    flex-wrap: wrap;
+    padding: 11px 3px 0;
+    font-size: 10.5px;
+    color: var(--muted);
+  }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .legend i { width: 9px; height: 9px; border-radius: 3px; display: inline-block; }
+  .legend .lg-start { background: var(--lime); }
+  .legend .lg-end { background: var(--rose); }
+  .legend .lg-wall { background: var(--orange); }
+  .legend .lg-visited { background: rgba(56, 189, 248, 0.55); }
+  .legend .lg-path { background: #f4f1e8; border-radius: 999px; height: 4px; width: 14px; }
+
+  @media (max-width: 900px) {
+    .workspace {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: "board" "side";
+      gap: 14px;
+      padding: 4px 16px 22px;
+    }
+    .side-panel { padding: 16px; }
+  }
+  @media (max-width: 560px) {
+    .topbar { padding: 12px 14px 8px; }
+    .brand { font-size: 12px; gap: 8px; letter-spacing: 0.1em; }
+    .brand-mark { width: 25px; height: 25px; border-radius: 8px; font-size: 12px; }
+    .chip.optional { display: none; }
+    .workspace { padding: 2px 12px 18px; gap: 12px; }
+    .board-panel { padding: 10px; border-radius: 15px; }
+    .board-head { padding: 0 0 9px; gap: 8px; }
+    .status-sub { display: none; }
+    .stats { gap: 6px; }
+    .stat { padding: 4px 8px; }
+    .stat span { font-size: 8px; }
+    .stat b { font-size: 12px; }
+    .legend { gap: 6px 11px; font-size: 10px; padding-top: 9px; }
+    .side-panel { padding: 14px; border-radius: 15px; gap: 11px; }
+    h1 { font-size: 20px; }
+    .run-btn { height: 44px; }
+    .side-note { padding-top: 9px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition-duration: 0.01ms !important; }
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark">A*</span>
+    <span>PATH / LAB <span class="dim">· 寻路实验室</span></span>
+  </div>
+  <div class="chips">
+    <span class="chip live">● INTERACTIVE</span>
+    <span class="chip optional">GRID 20 × 12</span>
+    <span class="chip optional">A* SEARCH</span>
+  </div>
+</header>
+
+<main class="workspace">
+  <aside class="side-panel">
+    <div class="title-block">
+      <div class="eyebrow">A* Pathfinding Playground</div>
+      <h1>A* 寻路实验室</h1>
+      <p class="title-sub">绘制障碍，观察启发式搜索如何找到最短路径。</p>
+    </div>
+
+    <button class="run-btn" id="runBtn" type="button" aria-label="运行 A* 算法">
+      <span id="runIcon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.52.85l10.2-6.5a1 1 0 0 0 0-1.7L9.52 4.65A1 1 0 0 0 8 5.5z"></path></svg>
+      </span>
+      <span id="runLabel">运行 A*</span>
+    </button>
+
+    <div class="btn-row">
+      <button class="ghost-btn" id="clearBtn" type="button" title="清空所有障碍">清空障碍</button>
+      <button class="ghost-btn" id="randomBtn" type="button" title="随机生成障碍">随机障碍</button>
+      <button class="ghost-btn" id="resetBtn" type="button" title="重置为默认示例布局">重置布局</button>
+    </div>
+
+    <div class="divider"></div>
+
+    <section class="control-block">
+      <div class="field-label"><span>绘制工具 / Tool</span></div>
+      <div class="segmented" role="group" aria-label="绘制工具">
+        <button type="button" class="tool-btn is-active" data-tool="wall" aria-pressed="true">画墙</button>
+        <button type="button" class="tool-btn" data-tool="start" aria-pressed="false">起点</button>
+        <button type="button" class="tool-btn" data-tool="end" aria-pressed="false">终点</button>
+      </div>
+    </section>
+
+    <section class="control-block">
+      <div class="field-label"><span>移动方式 / Moves</span></div>
+      <div class="segmented two" role="group" aria-label="移动方向">
+        <button type="button" class="dir-btn is-active" data-dir="4" aria-pressed="true">4 向 · 曼哈顿</button>
+        <button type="button" class="dir-btn" data-dir="8" aria-pressed="false">8 向 · 八方向</button>
+      </div>
+    </section>
+
+    <section class="control-block">
+      <label class="field-label" for="speedInput">
+        <span>动画速度 / Speed</span>
+        <span class="accent" id="speedVal">1.2×</span>
+      </label>
+      <input class="speed-input" id="speedInput" type="range" min="0.5" max="3" step="0.1" value="1.2" aria-label="动画速度">
+    </section>
+
+    <div class="side-note">
+      点击或拖拽网格绘制，<kbd>右键</kbd> 擦除障碍。运行中可再次点击运行按钮暂停 / 继续。
+    </div>
+  </aside>
+
+  <section class="board-panel">
+    <div class="board-head">
+      <div class="status-line">
+        <span class="status-badge ready" id="statusBadge">就绪</span>
+        <span class="status-sub" id="statusSub">点击「运行 A*」开始搜索</span>
+      </div>
+      <div class="stats">
+        <div class="stat"><span>已访问</span><b id="visitedCount">0</b></div>
+        <div class="stat"><span>路径长度</span><b id="pathLength">—</b></div>
+      </div>
+    </div>
+    <div class="canvas-shell">
+      <canvas id="gridCanvas" aria-label="A* 寻路网格画布"></canvas>
+    </div>
+    <div class="legend" aria-label="图例">
+      <span><i class="lg-start"></i>起点</span>
+      <span><i class="lg-end"></i>终点</span>
+      <span><i class="lg-wall"></i>障碍</span>
+      <span><i class="lg-visited"></i>已访问节点</span>
+      <span><i class="lg-path"></i>最短路径</span>
+    </div>
+  </section>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  const COLS = 20;
+  const ROWS = 12;
+  const DEFAULT_START = { r: 6, c: 2 };
+  const DEFAULT_END = { r: 6, c: 17 };
+
+  const ICON_PLAY = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.52.85l10.2-6.5a1 1 0 0 0 0-1.7L9.52 4.65A1 1 0 0 0 8 5.5z"></path></svg>';
+  const ICON_PAUSE = '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"></rect><rect x="14" y="5" width="4" height="14" rx="1"></rect></svg>';
+
+  const canvas = document.getElementById('gridCanvas');
+  const ctx = canvas.getContext('2d');
+  const runBtn = document.getElementById('runBtn');
+  const runIcon = document.getElementById('runIcon');
+  const runLabel = document.getElementById('runLabel');
+  const clearBtn = document.getElementById('clearBtn');
+  const randomBtn = document.getElementById('randomBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  const toolButtons = Array.from(document.querySelectorAll('.tool-btn'));
+  const dirButtons = Array.from(document.querySelectorAll('.dir-btn'));
+  const speedInput = document.getElementById('speedInput');
+  const speedVal = document.getElementById('speedVal');
+  const statusBadge = document.getElementById('statusBadge');
+  const statusSub = document.getElementById('statusSub');
+  const visitedCountEl = document.getElementById('visitedCount');
+  const pathLengthEl = document.getElementById('pathLength');
+
+  const state = {
+    walls: new Set(),
+    start: { ...DEFAULT_START },
+    end: { ...DEFAULT_END },
+    tool: 'wall',
+    dirMode: 4,
+    speed: 1.2,
+    hover: null
+  };
+
+  let W = 0;
+  let H = 0;
+  let DPR = 1;
+  let cellW = 1;
+  let cellH = 1;
+  let searchResult = null;
+  let anim = { phase: 'idle', visitedShown: 0, pathShown: 0, acc: 0, paused: false, found: false };
+  let dragging = null;
+
+  function keyOf(r, c) { return r + ',' + c; }
+  function isEndpoint(r, c) {
+    return (r === state.start.r && c === state.start.c) || (r === state.end.r && c === state.end.c);
+  }
+
+  function defaultWalls() {
+    const walls = new Set();
+    for (let r = 1; r <= 8; r++) walls.add(keyOf(r, 6));
+    for (let r = 3; r <= 10; r++) walls.add(keyOf(r, 11));
+    for (let r = 1; r <= 6; r++) walls.add(keyOf(r, 15));
+    walls.add(keyOf(2, 3));
+    walls.add(keyOf(2, 4));
+    walls.add(keyOf(9, 8));
+    walls.add(keyOf(9, 9));
+    return walls;
+  }
+
+  function applyDefaultLayout() {
+    state.walls = defaultWalls();
+    state.start = { ...DEFAULT_START };
+    state.end = { ...DEFAULT_END };
+    state.tool = 'wall';
+    state.dirMode = 4;
+    state.speed = 1.2;
+    state.hover = null;
+    toolButtons.forEach((b) => {
+      const on = b.dataset.tool === 'wall';
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    dirButtons.forEach((b) => {
+      const on = Number(b.dataset.dir) === 4;
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    speedInput.value = '1.2';
+    speedVal.textContent = '1.2×';
+  }
+
+  function resize() {
+    const rect = canvas.getBoundingClientRect();
+    const nw = Math.max(1, Math.floor(rect.width));
+    const nh = Math.max(1, Math.floor(rect.height));
+    const ndpr = Math.min(2, window.devicePixelRatio || 1);
+    if (nw === W && nh === H && ndpr === DPR) return;
+    W = nw;
+    H = nh;
+    DPR = ndpr;
+    canvas.width = Math.round(W * DPR);
+    canvas.height = Math.round(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    cellW = W / COLS;
+    cellH = H / ROWS;
+    draw();
+  }
+
+  function roundRectPath(x, y, w, h, r) {
+    const rr = Math.max(0, Math.min(r, w / 2, h / 2));
+    ctx.beginPath();
+    ctx.moveTo(x + rr, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rr);
+    ctx.arcTo(x + w, y + h, x, y + h, rr);
+    ctx.arcTo(x, y + h, x, y, rr);
+    ctx.arcTo(x, y, x + w, y, rr);
+    ctx.closePath();
+  }
+
+  function cellGeometry(r, c) {
+    const gap = Math.max(0.9, Math.min(2.4, cellW * 0.075));
+    return {
+      x: c * cellW + gap,
+      y: r * cellH + gap,
+      w: cellW - gap * 2,
+      h: cellH - gap * 2,
+      rad: Math.max(2, Math.min(5, cellW * 0.2))
+    };
+  }
+
+  function fillCell(r, c, color) {
+    const g = cellGeometry(r, c);
+    roundRectPath(g.x, g.y, g.w, g.h, g.rad);
+    ctx.fillStyle = color;
+    ctx.fill();
+  }
+
+  function drawEndpoint(r, c, color, label) {
+    const g = cellGeometry(r, c);
+    ctx.save();
+    ctx.shadowColor = color;
+    ctx.shadowBlur = cellW * 0.45;
+    roundRectPath(g.x, g.y, g.w, g.h, g.rad);
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = '#08101a';
+    ctx.font = '800 ' + Math.max(8, Math.min(13, cellW * 0.42)) + 'px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, g.x + g.w / 2, g.y + g.h / 2 + 0.5);
+  }
+
+  function draw() {
+    if (!W || !H) return;
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = '#0a101a';
+    ctx.fillRect(0, 0, W, H);
+
+    // subtle checkerboard base
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        fillCell(r, c, ((r + c) % 2 === 0) ? 'rgba(255,255,255,0.028)' : 'rgba(255,255,255,0.012)');
+      }
+    }
+
+    // hover highlight
+    if (state.hover) {
+      const g = cellGeometry(state.hover.r, state.hover.c);
+      roundRectPath(g.x, g.y, g.w, g.h, g.rad);
+      ctx.fillStyle = 'rgba(94, 234, 212, 0.08)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(94, 234, 212, 0.35)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+
+    // visited nodes
+    if (searchResult && anim.phase !== 'idle') {
+      const count = Math.min(anim.visitedShown, searchResult.visitedOrder.length);
+      for (let i = 0; i < count; i++) {
+        const id = searchResult.visitedOrder[i];
+        fillCell(Math.floor(id / COLS), id % COLS, 'rgba(56, 189, 248, 0.36)');
+      }
+    }
+
+    // walls
+    for (const key of state.walls) {
+      const parts = key.split(',');
+      fillCell(Number(parts[0]), Number(parts[1]), '#fb923c');
+    }
+
+    // path
+    if (searchResult && anim.pathShown > 0) {
+      const pts = searchResult.path.slice(0, anim.pathShown);
+      if (pts.length) {
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = '#f4f1e8';
+        ctx.lineWidth = Math.max(2, Math.min(cellW, cellH) * 0.32);
+        ctx.shadowColor = 'rgba(244, 241, 232, 0.4)';
+        ctx.shadowBlur = Math.min(10, cellW * 0.3);
+        ctx.beginPath();
+        pts.forEach((id, i) => {
+          const x = ((id % COLS) + 0.5) * cellW;
+          const y = (Math.floor(id / COLS) + 0.5) * cellH;
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+        if (pts.length === 1) {
+          const x = ((pts[0] % COLS) + 0.5) * cellW;
+          const y = (Math.floor(pts[0] / COLS) + 0.5) * cellH;
+          ctx.fillStyle = '#f4f1e8';
+          ctx.beginPath();
+          ctx.arc(x, y, Math.max(1.5, cellW * 0.12), 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+    }
+
+    drawEndpoint(state.start.r, state.start.c, '#bef264', 'S');
+    drawEndpoint(state.end.r, state.end.c, '#fb7185', 'E');
+  }
+
+  function heuristic(r, c) {
+    const dr = Math.abs(r - state.end.r);
+    const dc = Math.abs(c - state.end.c);
+    if (state.dirMode === 4) return dr + dc;
+    return (dr + dc) + (Math.SQRT2 - 2) * Math.min(dr, dc);
+  }
+
+  function computeSearch() {
+    const dirs4 = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+    const dirs8 = dirs4.concat([[-1, -1], [-1, 1], [1, -1], [1, 1]]);
+    const dirs = state.dirMode === 4 ? dirs4 : dirs8;
+    const startId = state.start.r * COLS + state.start.c;
+    const endId = state.end.r * COLS + state.end.c;
+    const wallAt = (r, c) => state.walls.has(keyOf(r, c));
+
+    const gScore = new Map();
+    const fScore = new Map();
+    const hScore = new Map();
+    const came = new Map();
+    const closed = new Set();
+    const openList = [];
+    const visitedOrder = [];
+
+    gScore.set(startId, 0);
+    const h0 = heuristic(state.start.r, state.start.c);
+    hScore.set(startId, h0);
+    fScore.set(startId, h0);
+    openList.push(startId);
+
+    let found = false;
+    while (openList.length) {
+      let bestIdx = 0;
+      for (let i = 1; i < openList.length; i++) {
+        const a = openList[i];
+        const b = openList[bestIdx];
+        const fa = fScore.get(a);
+        const fb = fScore.get(b);
+        if (fa < fb || (fa === fb && hScore.get(a) < hScore.get(b))) bestIdx = i;
+      }
+      const current = openList.splice(bestIdx, 1)[0];
+      if (closed.has(current)) continue;
+      closed.add(current);
+      visitedOrder.push(current);
+      if (current === endId) { found = true; break; }
+
+      const cr = Math.floor(current / COLS);
+      const cc = current % COLS;
+      for (const [dr, dc] of dirs) {
+        const nr = cr + dr;
+        const nc = cc + dc;
+        if (nr < 0 || nr >= ROWS || nc < 0 || nc >= COLS) continue;
+        if (wallAt(nr, nc)) continue;
+        const isDiag = dr !== 0 && dc !== 0;
+        if (isDiag && (wallAt(cr + dr, cc) || wallAt(cr, cc + dc))) continue;
+        const nid = nr * COLS + nc;
+        if (closed.has(nid)) continue;
+        const stepCost = isDiag ? Math.SQRT2 : 1;
+        const tentative = gScore.get(current) + stepCost;
+        const known = gScore.get(nid);
+        if (known === undefined || tentative < known - 1e-9) {
+          came.set(nid, current);
+          gScore.set(nid, tentative);
+          const h = heuristic(nr, nc);
+          hScore.set(nid, h);
+          fScore.set(nid, tentative + h);
+          if (!openList.includes(nid)) openList.push(nid);
+        }
+      }
+    }
+
+    let path = [];
+    if (found) {
+      let cur = endId;
+      let guard = 0;
+      while (cur !== startId && guard < COLS * ROWS * 2) {
+        path.unshift(cur);
+        cur = came.get(cur);
+        if (cur === undefined) break;
+        guard++;
+      }
+      path.unshift(startId);
+    }
+    return { visitedOrder, path, found };
+  }
+
+  function setStatus(kind) {
+    const meta = {
+      ready: ['ready', '就绪', '点击「运行 A*」开始搜索'],
+      searching: ['searching', '搜索中', 'A* 正在扩展节点…'],
+      paused: ['paused', '已暂停', '再次点击运行按钮继续搜索'],
+      path: ['searching', '搜索中', '正在回溯最短路径…'],
+      found: ['found', '已找到路径', 'A* 已找到最短路径'],
+      none: ['none', '未找到路径', '障碍完全阻断了起点与终点']
+    };
+    const key = meta[kind] ? kind : 'ready';
+    const item = meta[key];
+    statusBadge.className = 'status-badge ' + item[0];
+    statusBadge.textContent = item[1];
+    statusSub.textContent = item[2];
+  }
+
+  function updateRunButton() {
+    const inProgress = anim.phase === 'visiting' || anim.phase === 'path';
+    const showPause = inProgress && !anim.paused;
+    runIcon.innerHTML = showPause ? ICON_PAUSE : ICON_PLAY;
+    runLabel.textContent = inProgress ? (anim.paused ? '继续搜索' : '暂停') : '运行 A*';
+    runBtn.classList.toggle('is-running', showPause);
+    runBtn.setAttribute('aria-label', inProgress ? (anim.paused ? '继续 A* 搜索' : '暂停 A* 搜索') : '运行 A* 算法');
+  }
+
+  function updateStats() {
+    const visitedShown = searchResult && anim.phase !== 'idle' ? anim.visitedShown : 0;
+    visitedCountEl.textContent = String(visitedShown);
+    if (searchResult && searchResult.found && (anim.phase === 'path' || anim.phase === 'done')) {
+      pathLengthEl.textContent = String(Math.max(0, searchResult.path.length - 1)) + ' 步';
+    } else if (searchResult && !searchResult.found && anim.phase === 'done') {
+      pathLengthEl.textContent = '—';
+    } else {
+      pathLengthEl.textContent = '—';
+    }
+  }
+
+  function cancelSearch() {
+    searchResult = null;
+    anim = { phase: 'idle', visitedShown: 0, pathShown: 0, acc: 0, paused: false, found: false };
+    setStatus('ready');
+    updateRunButton();
+    updateStats();
+    draw();
+  }
+
+  function handleRunClick() {
+    if (anim.phase === 'visiting' || anim.phase === 'path') {
+      anim.paused = !anim.paused;
+      updateRunButton();
+      setStatus(anim.paused ? 'paused' : (anim.phase === 'path' ? 'path' : 'searching'));
+      return;
+    }
+    searchResult = computeSearch();
+    anim = {
+      phase: 'visiting',
+      visitedShown: 0,
+      pathShown: 0,
+      acc: 0,
+      paused: false,
+      found: searchResult.found
+    };
+    setStatus('searching');
+    updateRunButton();
+    updateStats();
+    draw();
+  }
+
+  let lastTs = performance.now();
+  function tick(ts) {
+    const dt = Math.min(0.05, Math.max(0, (ts - lastTs) / 1000));
+    lastTs = ts;
+
+    if (searchResult && !anim.paused) {
+      if (anim.phase === 'visiting') {
+        const rate = 30 + state.speed * 60;
+        anim.acc += dt * rate;
+        const total = searchResult.visitedOrder.length;
+        const next = Math.min(total, Math.floor(anim.acc));
+        if (next !== anim.visitedShown) {
+          anim.visitedShown = next;
+          updateStats();
+        }
+        if (anim.visitedShown >= total) {
+          if (searchResult.found) {
+            anim.phase = 'path';
+            anim.pathShown = 0;
+            anim.acc = 0;
+            setStatus('path');
+            updateRunButton();
+          } else {
+            anim.phase = 'done';
+            setStatus('none');
+            updateRunButton();
+            updateStats();
+          }
+        }
+      } else if (anim.phase === 'path') {
+        const rate = Math.max(16, state.speed * 55);
+        anim.acc += dt * rate;
+        const total = searchResult.path.length;
+        const next = Math.min(total, Math.floor(anim.acc));
+        if (next !== anim.pathShown) anim.pathShown = next;
+        if (anim.pathShown >= total) {
+          anim.phase = 'done';
+          setStatus('found');
+          updateRunButton();
+          updateStats();
+        }
+      }
+    }
+
+    draw();
+    requestAnimationFrame(tick);
+  }
+
+  // ---------- Board editing ----------
+  function setWall(r, c, present) {
+    if (isEndpoint(r, c)) return false;
+    const k = keyOf(r, c);
+    const has = state.walls.has(k);
+    if (present && !has) { state.walls.add(k); return true; }
+    if (!present && has) { state.walls.delete(k); return true; }
+    return false;
+  }
+
+  function placeEndpoint(which, r, c) {
+    if (which === 'start') {
+      if (state.end.r === r && state.end.c === c) state.end = { ...state.start };
+      state.start = { r, c };
+    } else {
+      if (state.start.r === r && state.start.c === c) state.start = { ...state.end };
+      state.end = { r, c };
+    }
+    state.walls.delete(keyOf(r, c));
+    return true;
+  }
+
+  function getCellFromEvent(e) {
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return null;
+    const c = Math.floor(((e.clientX - rect.left) / rect.width) * COLS);
+    const r = Math.floor(((e.clientY - rect.top) / rect.height) * ROWS);
+    if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return null;
+    return { r, c };
+  }
+
+  canvas.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 && e.button !== 2) return;
+    const cell = getCellFromEvent(e);
+    if (!cell) return;
+    e.preventDefault();
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* noop */ }
+
+    if (e.button === 2) {
+      dragging = { erase: true, kind: 'wall' };
+      if (setWall(cell.r, cell.c, false)) cancelSearch();
+      return;
+    }
+
+    if (state.tool === 'wall') {
+      if (isEndpoint(cell.r, cell.c)) { dragging = null; return; }
+      const erase = state.walls.has(keyOf(cell.r, cell.c));
+      dragging = { erase, kind: 'wall' };
+      if (setWall(cell.r, cell.c, !erase)) cancelSearch();
+    } else {
+      dragging = null;
+      if (placeEndpoint(state.tool, cell.r, cell.c)) cancelSearch();
+    }
+  });
+
+  canvas.addEventListener('pointermove', (e) => {
+    const cell = getCellFromEvent(e);
+    state.hover = cell;
+    if (dragging && dragging.kind === 'wall' && cell) {
+      if (setWall(cell.r, cell.c, !dragging.erase)) cancelSearch();
+    }
+  });
+
+  function finishDrag() { dragging = null; }
+  canvas.addEventListener('pointerup', finishDrag);
+  canvas.addEventListener('pointercancel', finishDrag);
+  window.addEventListener('pointerup', finishDrag);
+  canvas.addEventListener('pointerleave', () => { state.hover = null; });
+  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  // ---------- Controls ----------
+  runBtn.addEventListener('click', handleRunClick);
+
+  clearBtn.addEventListener('click', () => {
+    state.walls.clear();
+    cancelSearch();
+  });
+
+  randomBtn.addEventListener('click', () => {
+    state.walls = new Set();
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        if (isEndpoint(r, c)) continue;
+        if (Math.random() < 0.23) state.walls.add(keyOf(r, c));
+      }
+    }
+    cancelSearch();
+  });
+
+  resetBtn.addEventListener('click', () => {
+    applyDefaultLayout();
+    cancelSearch();
+    draw();
+  });
+
+  toolButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.tool = btn.dataset.tool;
+      toolButtons.forEach((b) => {
+        const on = b === btn;
+        b.classList.toggle('is-active', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+    });
+  });
+
+  dirButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const mode = Number(btn.dataset.dir);
+      if (mode === state.dirMode) return;
+      state.dirMode = mode;
+      dirButtons.forEach((b) => {
+        const on = Number(b.dataset.dir) === mode;
+        b.classList.toggle('is-active', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+      cancelSearch();
+    });
+  });
+
+  speedInput.addEventListener('input', () => {
+    const value = Number(speedInput.value);
+    state.speed = Number.isFinite(value) ? value : 1.2;
+    speedVal.textContent = Number(state.speed.toFixed(1)) + '×';
+  });
+
+  if (typeof ResizeObserver !== 'undefined') {
+    const ro = new ResizeObserver(() => resize());
+    ro.observe(canvas);
+  }
+  window.addEventListener('resize', resize);
+
+  // Init
+  applyDefaultLayout();
+  resize();
+  cancelSearch();
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

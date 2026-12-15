@@ -1,0 +1,44 @@
+---
+import type { CodeCase } from '../data/codeEvals';
+import { formatBytes } from '../lib/format';
+
+interface Props {
+	item: CodeCase;
+	badge: string;
+}
+
+const { item: c, badge } = Astro.props;
+const typeLabel = c.type === 'frontend' ? '前端 · HTML' : '后端 · Python';
+---
+
+<header class="bench-card__head">
+	<div class="bench-card__title-row">
+		<span class="bench-id">{c.id}</span>
+		<span class={`code-type-badge code-type-badge--${c.type}`}>{typeLabel}</span>
+		<h3>{c.title}</h3>
+	</div>
+	<div class="bench-card__meta">
+		<div class="code-tags">
+			{c.tags.map((tag) => <span class="code-tag">{tag}</span>)}
+		</div>
+		<div class="bench-badges">
+			<span class="bench-badge badge--pass">{badge}</span>
+			<span class="bench-badge badge--pending">
+				参考实现 · {c.artifact.lines ?? '—'} 行 · {formatBytes(c.artifact.bytes)}
+			</span>
+		</div>
+	</div>
+</header>
+
+<div class="bench-prompt">
+	<div class="bench-prompt__bar">
+		<span>题目 Prompt · {c.id}</span>
+		<button type="button" class="bench-copy-btn" data-copy-text={c.prompt}>
+			复制 Prompt
+		</button>
+	</div>
+	<details class="code-prompt-details">
+		<summary>展开 / 收起题目与验收要求</summary>
+		<pre><code>{c.prompt}</code></pre>
+	</details>
+</div>

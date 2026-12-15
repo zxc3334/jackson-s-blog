@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PULSE METRICS — 订阅营收概览</title>
+<style>
+  :root {
+    --bg: #080c18;
+    --surface: #0f1626;
+    --surface-2: #141d30;
+    --surface-3: #1b263d;
+    --line: rgba(148, 163, 210, 0.15);
+    --line-strong: rgba(148, 163, 210, 0.28);
+    --text: #edf2ff;
+    --muted: #8c9bb8;
+    --subtle: #63728e;
+    --teal: #5eead4;
+    --indigo: #818cf8;
+    --amber: #fbbf24;
+    --rose: #f87171;
+    --green: #34d399;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Noto Sans SC", "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background:
+      radial-gradient(ellipse 60% 45% at 80% -10%, rgba(94, 234, 212, 0.08), transparent 60%),
+      radial-gradient(ellipse 50% 40% at 0% 100%, rgba(129, 140, 248, 0.08), transparent 60%),
+      var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    line-height: 1.55;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+  body.sidebar-open { overflow: hidden; }
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+  [hidden] { display: none !important; }
+
+  .app { display: flex; min-height: 100vh; }
+
+  .sidebar {
+    flex: 0 0 224px;
+    width: 224px;
+    background: rgba(13, 19, 34, 0.92);
+    border-right: 1px solid var(--line);
+    padding: 18px 14px 16px;
+    display: flex;
+    flex-direction: column;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    z-index: 40;
+  }
+  .side-brand { display: flex; align-items: center; gap: 10px; padding: 2px 6px 18px; }
+  .brand-glyph {
+    width: 32px; height: 32px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #5eead4, #818cf8);
+    color: #07111b;
+    display: grid; place-items: center;
+    font-weight: 900;
+    font-size: 15px;
+    box-shadow: 0 0 24px rgba(94, 234, 212, 0.28);
+    flex: 0 0 auto;
+  }
+  .side-brand b { display: block; font-size: 14px; letter-spacing: 0.1em; line-height: 1.1; }
+  .side-brand small { display: block; font-family: var(--mono); font-size: 8px; letter-spacing: 0.18em; color: var(--subtle); margin-top: 3px; }
+  .side-nav { display: flex; flex-direction: column; gap: 3px; }
+  .nav-link {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 9px 10px;
+    border-radius: 10px;
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 12.5px;
+    font-weight: 600;
+    border: 1px solid transparent;
+    transition: background .15s, color .15s, border-color .15s;
+  }
+  .nav-link:hover { color: var(--text); background: rgba(255, 255, 255, 0.04); }
+  .nav-link.is-active {
+    color: #d9fff8;
+    background: linear-gradient(90deg, rgba(94, 234, 212, 0.14), rgba(129, 140, 248, 0.08));
+    border-color: rgba(94, 234, 212, 0.24);
+  }
+  .nav-ico { width: 16px; text-align: center; font-size: 12px; color: var(--subtle); }
+  .nav-link.is-active .nav-ico { color: var(--teal); }
+  .side-spacer { flex: 1; }
+  .plan-card {
+    border: 1px solid var(--line);
+    background: var(--surface-2);
+    border-radius: 13px;
+    padding: 12px;
+  }
+  .plan-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 10.5px; font-weight: 700; letter-spacing: 0.05em; }
+  .plan-badge { font-size: 8px; font-weight: 700; color: var(--teal); border: 1px solid rgba(94, 234, 212, 0.3); background: rgba(94, 234, 212, 0.08); padding: 2px 5px; border-radius: 999px; }
+  .plan-meta { display: flex; align-items: baseline; justify-content: space-between; margin-top: 11px; font-size: 10px; color: var(--muted); }
+  .plan-meta b { color: var(--teal); font-family: var(--mono); font-size: 11px; }
+  .plan-bar { height: 5px; border-radius: 999px; background: var(--surface-3); overflow: hidden; margin: 6px 0 7px; }
+  .plan-bar span { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #5eead4, #818cf8); }
+  .plan-note { font-family: var(--mono); font-size: 8.5px; color: var(--subtle); }
+
+  .main-col { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 16px;
+    flex-wrap: wrap;
+    padding: 14px 24px 12px;
+    background: rgba(8, 12, 24, 0.82);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--line);
+  }
+  .topbar-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .menu-btn {
+    display: none;
+    width: 34px; height: 34px;
+    border-radius: 9px;
+    border: 1px solid var(--line-strong);
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 15px;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+  }
+  .topbar-title { min-width: 0; }
+  .crumb { font-family: var(--mono); font-size: 8.5px; letter-spacing: 0.13em; color: var(--subtle); margin-bottom: 2px; white-space: nowrap; }
+  .topbar-title h1 { margin: 0; font-size: 19px; font-weight: 700; letter-spacing: -0.015em; line-height: 1.2; white-space: nowrap; }
+  .topbar-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .range-tabs {
+    display: inline-flex;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+  }
+  .range-btn {
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 7px;
+    white-space: nowrap;
+    transition: background .15s, color .15s;
+  }
+  .range-btn:hover { color: var(--text); }
+  .range-btn.is-active { background: var(--teal); color: #06121b; }
+  .range-btn:focus-visible, .metric-btn:focus-visible, .sort-btn:focus-visible, .menu-btn:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+  .avatar {
+    width: 34px; height: 34px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #2c3d61, #1a2742);
+    border: 1px solid var(--line-strong);
+    display: grid; place-items: center;
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 700;
+    color: #cfd9ee;
+    flex: 0 0 auto;
+  }
+
+  .content { padding: 18px 24px 40px; max-width: 1420px; width: 100%; margin: 0 auto; }
+
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  .kpi-card {
+    background: linear-gradient(180deg, rgba(20, 29, 48, 0.95), rgba(15, 22, 38, 0.95));
+    border: 1px solid var(--line);
+    border-radius: 15px;
+    padding: 14px 15px 12px;
+    min-width: 0;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 20px 44px -32px rgba(0, 0, 0, 0.8);
+  }
+  .kpi-card::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 15px; right: 15px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(94, 234, 212, 0.4), transparent);
+    opacity: 0.6;
+  }
+  .kpi-head { display: flex; align-items: baseline; gap: 7px; flex-wrap: wrap; margin-bottom: 10px; }
+  .kpi-tag { font-family: var(--mono); font-size: 9px; font-weight: 700; letter-spacing: 0.08em; color: var(--teal); }
+  .kpi-sub { font-size: 10px; color: var(--subtle); }
+  .kpi-value { font-size: clamp(21px, 2.2vw, 28px); font-weight: 700; letter-spacing: -0.025em; line-height: 1.1; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .kpi-foot { display: flex; align-items: center; gap: 7px; margin-top: 10px; min-height: 30px; flex-wrap: wrap; }
+  .kpi-delta { font-family: var(--mono); font-size: 10px; font-weight: 600; padding: 2px 6px; border-radius: 6px; white-space: nowrap; }
+  .kpi-delta.good { color: var(--green); background: rgba(52, 211, 153, 0.1); }
+  .kpi-delta.bad { color: var(--rose); background: rgba(248, 113, 113, 0.1); }
+  .kpi-delta.flat { color: var(--muted); background: var(--surface-3); }
+  .kpi-note { font-size: 9px; color: var(--subtle); white-space: nowrap; }
+  .kpi-spark { margin-left: auto; display: inline-flex; align-items: center; height: 30px; }
+  .kpi-spark svg { display: block; width: 78px; height: 28px; }
+
+  .panel {
+    background: linear-gradient(180deg, rgba(20, 29, 48, 0.9), rgba(13, 20, 35, 0.92));
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 16px 18px 15px;
+    margin-top: 14px;
+    box-shadow: 0 24px 54px -34px rgba(0, 0, 0, 0.85);
+    min-width: 0;
+  }
+  .panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap; margin-bottom: 12px; }
+  .panel-head h2 { margin: 0 0 3px; font-size: 14.5px; font-weight: 700; letter-spacing: -0.01em; }
+  .panel-head p { margin: 0; font-size: 10.5px; color: var(--subtle); }
+  .chart-controls { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+  .range-label { font-family: var(--mono); font-size: 9px; color: var(--subtle); border: 1px solid var(--line); border-radius: 999px; padding: 4px 8px; white-space: nowrap; }
+  .metric-tabs { display: inline-flex; gap: 2px; padding: 3px; border-radius: 9px; border: 1px solid var(--line); background: var(--surface); }
+  .metric-btn {
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 6px;
+    white-space: nowrap;
+    transition: background .15s, color .15s;
+  }
+  .metric-btn:hover { color: var(--text); }
+  .metric-btn.is-active { background: rgba(129, 140, 248, 0.22); color: #e0e7ff; box-shadow: inset 0 0 0 1px rgba(129, 140, 248, 0.4); }
+
+  .chart-wrap { position: relative; height: 216px; width: 100%; min-width: 0; border-radius: 10px; }
+  .chart-svg { display: block; width: 100%; height: 216px; overflow: visible; }
+  .chart-svg text { font-family: var(--mono); font-size: 9px; fill: var(--subtle); }
+  .chart-cross { position: absolute; display: none; width: 1px; background: rgba(226, 232, 255, 0.25); pointer-events: none; }
+  .chart-dot { position: absolute; display: none; width: 9px; height: 9px; border-radius: 50%; background: var(--teal); border: 2px solid #0b1322; box-shadow: 0 0 0 3px rgba(94, 234, 212, 0.24); transform: translate(-50%, -50%); pointer-events: none; }
+  .chart-tip {
+    position: absolute;
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    background: rgba(8, 13, 26, 0.96);
+    border: 1px solid var(--line-strong);
+    border-radius: 9px;
+    padding: 6px 9px;
+    font-family: var(--mono);
+    font-size: 9.5px;
+    color: var(--muted);
+    box-shadow: 0 12px 26px rgba(0, 0, 0, 0.45);
+    pointer-events: none;
+  }
+  .chart-tip b { color: var(--text); font-weight: 600; }
+  .chart-tip span { color: var(--teal); font-size: 11px; font-weight: 700; white-space: nowrap; }
+
+  .customers-head { margin-bottom: 10px; }
+  .customer-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .search-wrap input, #statusFilter {
+    height: 34px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    border-radius: 9px;
+    padding: 0 10px;
+    font-size: 11px;
+    color: var(--text);
+    outline: none;
+    min-width: 0;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .search-wrap input { width: 196px; }
+  .search-wrap input::placeholder { color: var(--subtle); }
+  #statusFilter { appearance: none; padding-right: 26px; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position: calc(100% - 14px) 14px, calc(100% - 9px) 14px; background-size: 5px 5px, 5px 5px; background-repeat: no-repeat; cursor: pointer; }
+  .search-wrap input:focus, #statusFilter:focus { border-color: rgba(94, 234, 212, 0.65); box-shadow: 0 0 0 3px rgba(94, 234, 212, 0.12); }
+  .count-label { font-size: 10px; color: var(--subtle); white-space: nowrap; }
+  .count-label b { color: var(--muted); font-family: var(--mono); }
+
+  .table-scroll { overflow-x: auto; margin: 0 -4px; padding: 0 4px; border-radius: 8px; }
+  .cust-table { width: 100%; border-collapse: collapse; min-width: 620px; }
+  .cust-table th, .cust-table td { text-align: left; padding: 9px 9px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  .cust-table tbody tr:last-child td { border-bottom: 0; }
+  .cust-table th {
+    font-family: var(--mono);
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--subtle);
+    white-space: nowrap;
+    padding-top: 4px;
+    padding-bottom: 8px;
+  }
+  .sort-btn {
+    border: 0;
+    background: transparent;
+    padding: 2px 0;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .sort-btn:hover { color: var(--text); }
+  .sort-btn[aria-pressed="true"] { color: var(--teal); }
+  .cust-table tbody tr { transition: background .12s; }
+  .cust-table tbody tr:hover { background: rgba(255, 255, 255, 0.025); }
+  .cust-name { font-size: 11.5px; font-weight: 600; color: var(--text); line-height: 1.35; }
+  .cust-email { font-family: var(--mono); font-size: 9px; color: var(--subtle); margin-top: 1px; }
+  .plan-pill { font-size: 9.5px; color: var(--muted); border: 1px solid var(--line); background: var(--surface-2); padding: 2px 7px; border-radius: 6px; white-space: nowrap; }
+  .status-badge { display: inline-flex; align-items: center; gap: 5px; font-size: 9.5px; font-weight: 600; padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
+  .status-badge i { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+  .status-badge.active { color: var(--green); background: rgba(52, 211, 153, 0.1); }
+  .status-badge.trial { color: var(--indigo); background: rgba(129, 140, 248, 0.12); }
+  .status-badge.churned { color: var(--subtle); background: var(--surface-3); }
+  .cust-table td.num { font-family: var(--mono); font-size: 11px; white-space: nowrap; }
+  .cust-table td.date-cell { font-family: var(--mono); font-size: 10px; color: var(--muted); white-space: nowrap; }
+  .empty-cell { text-align: center !important; color: var(--subtle); font-size: 11.5px; padding: 26px 10px !important; }
+
+  .sidebar-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    background: rgba(4, 8, 16, 0.62);
+    backdrop-filter: blur(4px);
+  }
+
+  @media (max-width: 1180px) {
+    .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 980px) {
+    .sidebar {
+      position: fixed;
+      left: 0; top: 0; bottom: 0;
+      height: 100vh;
+      transform: translateX(-105%);
+      transition: transform .24s cubic-bezier(0.2, 0.8, 0.2, 1);
+      box-shadow: 20px 0 50px rgba(0, 0, 0, 0.5);
+      z-index: 60;
+    }
+    .sidebar.open { transform: translateX(0); }
+    .menu-btn { display: inline-flex; }
+    .topbar { padding: 12px 16px 10px; }
+    .content { padding: 14px 16px 34px; }
+  }
+  @media (max-width: 560px) {
+    .topbar { padding: 10px 12px 9px; gap: 8px; }
+    .topbar-title h1 { font-size: 16.5px; }
+    .crumb { font-size: 8px; }
+    .avatar { width: 30px; height: 30px; font-size: 9px; }
+    .range-tabs { padding: 2px; }
+    .range-btn { padding: 4px 7px; font-size: 9.5px; }
+    .topbar-right { gap: 6px; }
+    .content { padding: 12px 12px 28px; }
+    .kpi-grid { gap: 8px; }
+    .kpi-card { padding: 11px 11px 9px; border-radius: 12px; }
+    .kpi-head { margin-bottom: 7px; gap: 4px 6px; }
+    .kpi-value { font-size: 20px; }
+    .kpi-foot { gap: 5px; margin-top: 7px; }
+    .kpi-spark svg { width: 54px; height: 22px; }
+    .kpi-note { display: none; }
+    .panel { padding: 13px 12px 12px; margin-top: 11px; border-radius: 14px; }
+    .panel-head h2 { font-size: 14px; }
+    .range-label { display: none; }
+    .chart-wrap, .chart-svg { height: 196px; }
+    .chart-svg { height: 196px; }
+    .customer-tools { width: 100%; }
+    .search-wrap { flex: 1 1 150px; }
+    .search-wrap input { width: 100%; }
+    .count-label { margin-left: auto; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition-duration: 0.01ms !important; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar" id="sidebar" aria-label="侧边导航">
+    <div class="side-brand">
+      <span class="brand-glyph">P</span>
+      <div><b>PULSE</b><small>METRICS</small></div>
+    </div>
+    <nav class="side-nav">
+      <a class="nav-link is-active" href="#overview"><span class="nav-ico">◈</span>概览</a>
+      <a class="nav-link" href="#overview"><span class="nav-ico">▤</span>订阅</a>
+      <a class="nav-link" href="#customers"><span class="nav-ico">◉</span>客户</a>
+      <a class="nav-link" href="#chart"><span class="nav-ico">◷</span>营收</a>
+      <a class="nav-link" href="#chart"><span class="nav-ico">▦</span>报表</a>
+      <a class="nav-link" href="#overview"><span class="nav-ico">⚙</span>设置</a>
+    </nav>
+    <div class="side-spacer"></div>
+    <div class="plan-card">
+      <div class="plan-top"><span>PRO 计划</span><span class="plan-badge">使用中</span></div>
+      <div class="plan-meta"><span>本月用量</span><b>68%</b></div>
+      <div class="plan-bar"><span style="width:68%"></span></div>
+      <div class="plan-note">8,420 / 12,000 条事件</div>
+    </div>
+  </aside>
+  <div class="sidebar-backdrop" id="sidebarBackdrop" hidden></div>
+
+  <div class="main-col">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="menu-btn" id="menuBtn" type="button" aria-label="打开导航菜单" aria-expanded="false">☰</button>
+        <div class="topbar-title">
+          <div class="crumb">PULSE / OVERVIEW</div>
+          <h1>订阅营收概览</h1>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <div class="range-tabs" role="group" aria-label="日期范围">
+          <button type="button" class="range-btn" data-range="7">7天</button>
+          <button type="button" class="range-btn is-active" data-range="30">30天</button>
+          <button type="button" class="range-btn" data-range="90">90天</button>
+        </div>
+        <div class="avatar" title="林雾 · 增长负责人">LW</div>
+      </div>
+    </header>
+
+    <main class="content">
+      <section class="kpi-grid" id="overview" aria-label="关键指标">
+        <article class="kpi-card">
+          <div class="kpi-head"><span class="kpi-tag">MRR</span><span class="kpi-sub">月度经常性收入</span></div>
+          <div class="kpi-value" id="kpi-mrr">—</div>
+          <div class="kpi-foot"><span class="kpi-delta flat" id="delta-mrr">—</span><span class="kpi-note">较区间首日</span><span class="kpi-spark" id="spark-mrr"></span></div>
+        </article>
+        <article class="kpi-card">
+          <div class="kpi-head"><span class="kpi-tag">SUBS</span><span class="kpi-sub">活跃订阅数</span></div>
+          <div class="kpi-value" id="kpi-subs">—</div>
+          <div class="kpi-foot"><span class="kpi-delta flat" id="delta-subs">—</span><span class="kpi-note">较区间首日</span><span class="kpi-spark" id="spark-subs"></span></div>
+        </article>
+        <article class="kpi-card">
+          <div class="kpi-head"><span class="kpi-tag">CHURN</span><span class="kpi-sub">月流失率</span></div>
+          <div class="kpi-value" id="kpi-churn">—</div>
+          <div class="kpi-foot"><span class="kpi-delta flat" id="delta-churn">—</span><span class="kpi-note">较区间首日</span><span class="kpi-spark" id="spark-churn"></span></div>
+        </article>
+        <article class="kpi-card">
+          <div class="kpi-head"><span class="kpi-tag">ARPU</span><span class="kpi-sub">每账户平均收入</span></div>
+          <div class="kpi-value" id="kpi-arpu">—</div>
+          <div class="kpi-foot"><span class="kpi-delta flat" id="delta-arpu">—</span><span class="kpi-note">较区间首日</span><span class="kpi-spark" id="spark-arpu"></span></div>
+        </article>
+      </section>
+
+      <section class="panel chart-panel" id="chart">
+        <div class="panel-head">
+          <div>
+            <h2>营收趋势</h2>
+            <p>按日统计 · 悬停图表查看每日明细</p>
+          </div>
+          <div class="chart-controls">
+            <span class="range-label" id="rangeLabel">近 30 天</span>
+            <div class="metric-tabs" role="group" aria-label="图表指标">
+              <button type="button" class="metric-btn is-active" data-metric="mrr">MRR 营收</button>
+              <button type="button" class="metric-btn" data-metric="newSubs">新增订阅</button>
+            </div>
+          </div>
+        </div>
+        <div class="chart-wrap" id="chartWrap">
+          <svg class="chart-svg" id="chartSvg" role="img" aria-label="每日趋势图"></svg>
+          <div class="chart-cross" id="chartCross" aria-hidden="true"></div>
+          <div class="chart-dot" id="chartDot" aria-hidden="true"></div>
+          <div class="chart-tip" id="chartTip" role="status" hidden></div>
+        </div>
+      </section>
+
+      <section class="panel customers-panel" id="customers">
+        <div class="panel-head customers-head">
+          <div>
+            <h2>最近客户</h2>
+            <p>新签约与试用中的订阅账户</p>
+          </div>
+          <div class="customer-tools">
+            <label class="search-wrap">
+              <span class="sr-only">搜索客户</span>
+              <input id="customerSearch" type="search" placeholder="搜索姓名 / 邮箱 / 方案" autocomplete="off">
+            </label>
+            <select id="statusFilter" aria-label="按状态筛选客户">
+              <option value="all">全部状态</option>
+              <option value="active">活跃</option>
+              <option value="trial">试用</option>
+              <option value="churned">流失</option>
+            </select>
+            <span class="count-label">显示 <b id="customerCount">0 / 0</b></span>
+          </div>
+        </div>
+        <div class="table-scroll">
+          <table class="cust-table">
+            <thead>
+              <tr>
+                <th><button type="button" class="sort-btn" data-sort="name" data-label="客户">客户</button></th>
+                <th>方案</th>
+                <th>状态</th>
+                <th><button type="button" class="sort-btn" data-sort="mrr" data-label="MRR">MRR</button></th>
+                <th><button type="button" class="sort-btn" data-sort="date" data-label="开始日期">开始日期</button></th>
+              </tr>
+            </thead>
+            <tbody id="customerBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  function esc(value) {
+    return String(value == null ? '' : value)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  function buildDays() {
+    var seed = 20261214;
+    function rnd() {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      return seed / 4294967296;
+    }
+    function pad(n) { return n < 10 ? '0' + n : String(n); }
+    var end = new Date(2026, 11, 14);
+    var days = [];
+    var mrr = 43800;
+    var subs = 1210;
+    for (var i = 0; i < 90; i++) {
+      var t = i / 89;
+      mrr = mrr * (1 + 0.0027 + (rnd() - 0.5) * 0.004) + 85 + Math.sin(i / 6) * 35;
+      subs = subs * (1 + 0.0016 + (rnd() - 0.5) * 0.003) + Math.sin(i / 9) * 4 + 1.2;
+      var churn = 2.55 + Math.sin(i / 8) * 0.28 + (rnd() - 0.5) * 0.35 - t * 0.25;
+      var newSubs = Math.round(23 + Math.sin(i / 4) * 6 + t * 14 + (rnd() - 0.5) * 12);
+      var date = new Date(end.getTime() - (89 - i) * 86400000);
+      var mrrVal = Math.max(1000, Math.round(mrr));
+      var subsVal = Math.max(10, Math.round(subs));
+      days.push({
+        date: pad(date.getMonth() + 1) + '/' + pad(date.getDate()),
+        mrr: mrrVal,
+        activeSubs: subsVal,
+        churn: Math.max(1.2, Number(churn.toFixed(2))),
+        newSubs: Math.max(5, newSubs),
+        arpu: mrrVal / subsVal
+      });
+    }
+    return days;
+  }
+
+  var ALL_DAYS = buildDays();
+  var state = { range: 30, metric: 'mrr', search: '', status: 'all', sortKey: 'date', sortDir: 'desc' };
+
+  var CUSTOMERS = [
+    { name: '林知夏', email: 'zhixia@northwind.io', plan: '企业版', status: 'active', mrr: 2680, date: '2026-11-28' },
+    { name: '周远', email: 'zhouyuan@atlas.dev', plan: '专业版', status: 'active', mrr: 980, date: '2026-11-25' },
+    { name: 'Maya Chen', email: 'maya@lumen.studio', plan: '成长版', status: 'trial', mrr: 0, date: '2026-11-22' },
+    { name: '陈默', email: 'chenmo@paperplane.cn', plan: '专业版', status: 'active', mrr: 1280, date: '2026-11-19' },
+    { name: 'Sofia Rossi', email: 'sofia@northstar.co', plan: '成长版', status: 'churned', mrr: 0, date: '2026-11-12' },
+    { name: '何川', email: 'hechuan@datamoss.io', plan: '企业版', status: 'active', mrr: 3420, date: '2026-11-08' },
+    { name: 'Alex Kim', email: 'alex@parcel.app', plan: '成长版', status: 'active', mrr: 640, date: '2026-11-03' },
+    { name: '顾南', email: 'gunan@tinyhabit.cn', plan: '专业版', status: 'trial', mrr: 0, date: '2026-10-30' },
+    { name: 'Priya Nair', email: 'priya@orbitly.ai', plan: '企业版', status: 'active', mrr: 2860, date: '2026-10-24' },
+    { name: '赵一', email: 'zhaoyi@mono.studio', plan: '成长版', status: 'churned', mrr: 0, date: '2026-10-18' },
+    { name: 'Lucas Meyer', email: 'lucas@fieldnotes.de', plan: '专业版', status: 'active', mrr: 1120, date: '2026-10-11' },
+    { name: '苏晴', email: 'suqing@paperboat.cn', plan: '成长版', status: 'active', mrr: 720, date: '2026-10-05' }
+  ];
+
+  var KPI_META = {
+    mrr: { format: function (v) { return '¥' + Math.round(v).toLocaleString('en-US'); }, series: function (d) { return d.mrr; }, color: '#5eead4' },
+    subs: { format: function (v) { return Math.round(v).toLocaleString('en-US') + ' 位'; }, series: function (d) { return d.activeSubs; }, color: '#818cf8' },
+    churn: { format: function (v) { return v.toFixed(2) + '%'; }, series: function (d) { return d.churn; }, color: '#fbbf24', invert: true },
+    arpu: { format: function (v) { return '¥' + v.toFixed(1); }, series: function (d) { return d.arpu; }, color: '#5eead4' }
+  };
+
+  var chartWrap = document.getElementById('chartWrap');
+  var chartSvg = document.getElementById('chartSvg');
+  var chartCross = document.getElementById('chartCross');
+  var chartDot = document.getElementById('chartDot');
+  var chartTip = document.getElementById('chartTip');
+  var rangeLabel = document.getElementById('rangeLabel');
+  var customerBody = document.getElementById('customerBody');
+  var customerCount = document.getElementById('customerCount');
+  var customerSearch = document.getElementById('customerSearch');
+  var statusFilter = document.getElementById('statusFilter');
+  var sidebar = document.getElementById('sidebar');
+  var sidebarBackdrop = document.getElementById('sidebarBackdrop');
+  var menuBtn = document.getElementById('menuBtn');
+
+  var chartGeom = null;
+
+  function daysForRange(n) {
+    return ALL_DAYS.slice(ALL_DAYS.length - n);
+  }
+
+  function sparkline(values, color) {
+    var w = 78, h = 28, pad = 3;
+    var min = Math.min.apply(null, values);
+    var max = Math.max.apply(null, values);
+    var span = max - min || 1;
+    var step = values.length > 1 ? (w - pad * 2) / (values.length - 1) : 0;
+    var pts = values.map(function (v, i) {
+      return (pad + i * step).toFixed(1) + ',' + (h - pad - ((v - min) / span) * (h - pad * 2)).toFixed(1);
+    }).join(' ');
+    return '<svg viewBox="0 0 ' + w + ' ' + h + '" width="' + w + '" height="' + h + '" aria-hidden="true">' +
+      '<polyline points="' + pts + '" fill="none" stroke="' + color + '" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></polyline>' +
+      '</svg>';
+  }
+
+  function renderKpis() {
+    var range = daysForRange(state.range);
+    var first = range[0];
+    var last = range[range.length - 1];
+    Object.keys(KPI_META).forEach(function (key) {
+      var meta = KPI_META[key];
+      var current = meta.series(last);
+      var begin = meta.series(first);
+      var delta = begin ? ((current - begin) / begin) * 100 : 0;
+      var valueEl = document.getElementById('kpi-' + key);
+      if (valueEl) valueEl.textContent = meta.format(current);
+      var deltaEl = document.getElementById('delta-' + key);
+      if (deltaEl) {
+        var positive = meta.invert ? delta <= 0 : delta >= 0;
+        deltaEl.className = 'kpi-delta ' + (Math.abs(delta) < 0.05 ? 'flat' : (positive ? 'good' : 'bad'));
+        deltaEl.textContent = (Math.abs(delta) < 0.05 ? '•' : (delta > 0 ? '▲' : '▼')) + ' ' + Math.abs(delta).toFixed(1) + '%';
+      }
+      var sparkEl = document.getElementById('spark-' + key);
+      if (sparkEl) sparkEl.innerHTML = sparkline(range.map(meta.series), meta.color);
+    });
+  }
+
+  function formatChartValue(value, metric) {
+    if (metric === 'mrr') return '¥' + Math.round(value).toLocaleString('en-US');
+    return Math.round(value) + ' 位新增';
+  }
+
+  function formatAxis(value, metric) {
+    if (metric === 'mrr') return '¥' + Math.round(value / 1000) + 'k';
+    return String(Math.round(value));
+  }
+
+  function hideChartHover() {
+    chartCross.style.display = 'none';
+    chartDot.style.display = 'none';
+    chartTip.hidden = true;
+  }
+
+  function renderChart() {
+    var pts = daysForRange(state.range);
+    var W = Math.max(240, Math.round(chartWrap.clientWidth || 640));
+    var H = W < 480 ? 196 : 216;
+    var metric = state.metric;
+    var color = metric === 'mrr' ? '#5eead4' : '#818cf8';
+    var vals = pts.map(function (d) { return metric === 'mrr' ? d.mrr : d.newSubs; });
+    var padL = W < 420 ? 36 : 46;
+    var padR = 12;
+    var padT = 14;
+    var padB = 26;
+    var min = Math.min.apply(null, vals);
+    var max = Math.max.apply(null, vals);
+    if (min === max) { min -= 1; max += 1; }
+    var span = max - min;
+    min -= span * 0.14;
+    max += span * 0.14;
+    var plotW = W - padL - padR;
+    var plotH = H - padT - padB;
+    var coords = vals.map(function (v, i) {
+      var x = padL + (pts.length === 1 ? 0 : (i / (pts.length - 1)) * plotW);
+      var y = padT + (1 - (v - min) / (max - min)) * plotH;
+      return { x: x, y: y, v: v, label: pts[i].date };
+    });
+
+    var svg = [];
+    svg.push('<defs><linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0" stop-color="' + color + '" stop-opacity="0.3"></stop>' +
+      '<stop offset="1" stop-color="' + color + '" stop-opacity="0"></stop>' +
+      '</linearGradient></defs>');
+
+    for (var g = 0; g <= 4; g++) {
+      var gy = padT + (plotH * g) / 4;
+      var gv = max - ((max - min) * g) / 4;
+      svg.push('<line x1="' + padL + '" y1="' + gy.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + gy.toFixed(1) + '" stroke="rgba(148,163,210,0.11)" stroke-width="1"' + (g === 4 ? '' : ' stroke-dasharray="3 4"') + '></line>');
+      svg.push('<text x="' + (padL - 7) + '" y="' + (gy + 3).toFixed(1) + '" text-anchor="end">' + esc(formatAxis(gv, metric)) + '</text>');
+    }
+
+    var linePath = coords.map(function (p, i) {
+      return (i === 0 ? 'M' : 'L') + p.x.toFixed(1) + ' ' + p.y.toFixed(1);
+    }).join(' ');
+    var baseY = (padT + plotH).toFixed(1);
+    var areaPath = linePath + ' L' + coords[coords.length - 1].x.toFixed(1) + ' ' + baseY +
+      ' L' + coords[0].x.toFixed(1) + ' ' + baseY + ' Z';
+    svg.push('<path d="' + areaPath + '" fill="url(#areaGrad)"></path>');
+    svg.push('<path d="' + linePath + '" fill="none" stroke="' + color + '" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"></path>');
+    var lastPoint = coords[coords.length - 1];
+    svg.push('<circle cx="' + lastPoint.x.toFixed(1) + '" cy="' + lastPoint.y.toFixed(1) + '" r="3.4" fill="' + color + '" stroke="#0b1322" stroke-width="1.8"></circle>');
+
+    var tickCount = W < 430 ? 2 : 3;
+    var seen = {};
+    for (var t = 0; t <= tickCount; t++) {
+      var idx = Math.round((t * (pts.length - 1)) / tickCount);
+      if (seen[idx]) continue;
+      seen[idx] = true;
+      var p = coords[idx];
+      var anchor = t === 0 ? 'start' : (t === tickCount ? 'end' : 'middle');
+      var tx = t === 0 ? padL : (t === tickCount ? W - padR : p.x);
+      svg.push('<text x="' + tx.toFixed(1) + '" y="' + (H - 7) + '" text-anchor="' + anchor + '">' + esc(p.label) + '</text>');
+    }
+
+    chartSvg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    chartSvg.setAttribute('height', String(H));
+    chartSvg.innerHTML = svg.join('');
+    chartGeom = { coords: coords, W: W, H: H, padT: padT, padB: padB, metric: metric };
+    hideChartHover();
+  }
+
+  function handleChartMove(event) {
+    if (!chartGeom || !chartGeom.coords.length) return;
+    var rect = chartWrap.getBoundingClientRect();
+    var x = event.clientX - rect.left;
+    var best = 0;
+    var bestDist = Infinity;
+    for (var i = 0; i < chartGeom.coords.length; i++) {
+      var dist = Math.abs(chartGeom.coords[i].x - x);
+      if (dist < bestDist) { bestDist = dist; best = i; }
+    }
+    var p = chartGeom.coords[best];
+    chartCross.style.display = 'block';
+    chartCross.style.left = p.x.toFixed(1) + 'px';
+    chartCross.style.top = chartGeom.padT + 'px';
+    chartCross.style.height = (chartGeom.H - chartGeom.padT - chartGeom.padB) + 'px';
+    chartDot.style.display = 'block';
+    chartDot.style.left = p.x.toFixed(1) + 'px';
+    chartDot.style.top = p.y.toFixed(1) + 'px';
+    chartTip.hidden = false;
+    chartTip.innerHTML = '<b>' + esc(p.label) + '</b><span>' + esc(formatChartValue(p.v, chartGeom.metric)) + '</span>';
+    var tipW = 118;
+    var left = Math.min(Math.max(p.x - tipW / 2, 6), Math.max(6, chartGeom.W - tipW - 6));
+    var top = Math.max(4, p.y - 54);
+    chartTip.style.left = left.toFixed(1) + 'px';
+    chartTip.style.top = top.toFixed(1) + 'px';
+  }
+
+  function syncSortButtons() {
+    document.querySelectorAll('.sort-btn').forEach(function (btn) {
+      var key = btn.getAttribute('data-sort');
+      var label = btn.getAttribute('data-label') || btn.textContent;
+      var active = key === state.sortKey;
+      btn.textContent = label + (active ? (state.sortDir === 'asc' ? ' ↑' : ' ↓') : '');
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+  }
+
+  function renderCustomers() {
+    var q = state.search.trim().toLowerCase();
+    var rows = CUSTOMERS.filter(function (c) {
+      if (state.status !== 'all' && c.status !== state.status) return false;
+      if (q) {
+        var hay = (c.name + ' ' + c.email + ' ' + c.plan).toLowerCase();
+        if (hay.indexOf(q) === -1) return false;
+      }
+      return true;
+    });
+    rows.sort(function (a, b) {
+      var cmp;
+      if (state.sortKey === 'name') cmp = a.name.localeCompare(b.name, 'zh-Hans-CN');
+      else if (state.sortKey === 'mrr') cmp = a.mrr - b.mrr;
+      else cmp = a.date < b.date ? -1 : (a.date > b.date ? 1 : 0);
+      if (cmp === 0) cmp = a.name.localeCompare(b.name);
+      return state.sortDir === 'asc' ? cmp : -cmp;
+    });
+    customerCount.textContent = rows.length + ' / ' + CUSTOMERS.length;
+    if (!rows.length) {
+      customerBody.innerHTML = '<tr><td colspan="5" class="empty-cell">没有匹配的客户，试试调整搜索词或状态筛选。</td></tr>';
+    } else {
+      customerBody.innerHTML = rows.map(function (c) {
+        var statusLabel = c.status === 'active' ? '活跃' : (c.status === 'trial' ? '试用' : '流失');
+        return '<tr>' +
+          '<td><div class="cust-name">' + esc(c.name) + '</div><div class="cust-email">' + esc(c.email) + '</div></td>' +
+          '<td><span class="plan-pill">' + esc(c.plan) + '</span></td>' +
+          '<td><span class="status-badge ' + c.status + '"><i></i>' + statusLabel + '</span></td>' +
+          '<td class="num">' + (c.mrr > 0 ? '¥' + c.mrr.toLocaleString('en-US') : '—') + '</td>' +
+          '<td class="date-cell">' + esc(c.date) + '</td>' +
+        '</tr>';
+      }).join('');
+    }
+    syncSortButtons();
+  }
+
+  function setRange(range) {
+    state.range = range;
+    document.querySelectorAll('.range-btn').forEach(function (btn) {
+      btn.classList.toggle('is-active', Number(btn.getAttribute('data-range')) === range);
+    });
+    rangeLabel.textContent = '近 ' + range + ' 天';
+    renderKpis();
+    renderChart();
+  }
+
+  function setMetric(metric) {
+    state.metric = metric;
+    document.querySelectorAll('.metric-btn').forEach(function (btn) {
+      btn.classList.toggle('is-active', btn.getAttribute('data-metric') === metric);
+    });
+    renderChart();
+  }
+
+  function setSidebar(open) {
+    sidebar.classList.toggle('open', open);
+    menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    sidebarBackdrop.hidden = !open;
+    document.body.classList.toggle('sidebar-open', open);
+  }
+
+  document.querySelectorAll('.range-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      setRange(Number(btn.getAttribute('data-range')));
+    });
+  });
+  document.querySelectorAll('.metric-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      setMetric(btn.getAttribute('data-metric'));
+    });
+  });
+
+  chartWrap.addEventListener('pointermove', handleChartMove);
+  chartWrap.addEventListener('pointerleave', hideChartHover);
+
+  customerSearch.addEventListener('input', function () {
+    state.search = customerSearch.value;
+    renderCustomers();
+  });
+  statusFilter.addEventListener('change', function () {
+    state.status = statusFilter.value;
+    renderCustomers();
+  });
+  document.querySelectorAll('.sort-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var key = btn.getAttribute('data-sort');
+      if (state.sortKey === key) {
+        state.sortDir = state.sortDir === 'asc' ? 'desc' : 'asc';
+      } else {
+        state.sortKey = key;
+        state.sortDir = key === 'name' ? 'asc' : 'desc';
+      }
+      renderCustomers();
+    });
+  });
+
+  menuBtn.addEventListener('click', function () {
+    setSidebar(!sidebar.classList.contains('open'));
+  });
+  sidebarBackdrop.addEventListener('click', function () { setSidebar(false); });
+  sidebar.querySelectorAll('a').forEach(function (link) {
+    link.addEventListener('click', function () {
+      sidebar.querySelectorAll('a').forEach(function (x) { x.classList.toggle('is-active', x === link); });
+      setSidebar(false);
+    });
+  });
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') setSidebar(false);
+  });
+
+  if (typeof ResizeObserver !== 'undefined') {
+    var ro = new ResizeObserver(function () {
+      var w = Math.max(240, Math.round(chartWrap.clientWidth || 640));
+      if (!chartGeom || Math.abs(w - chartGeom.W) > 2) renderChart();
+    });
+    ro.observe(chartWrap);
+  }
+  window.addEventListener('resize', function () {
+    var w = Math.max(240, Math.round(chartWrap.clientWidth || 640));
+    if (chartGeom && Math.abs(w - chartGeom.W) > 2) renderChart();
+  });
+
+  renderKpis();
+  renderChart();
+  renderCustomers();
+  rangeLabel.textContent = '近 30 天';
+})();
+</script>
+</body>
+</html>

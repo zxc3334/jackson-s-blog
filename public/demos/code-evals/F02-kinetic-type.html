@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TYPE / MOTION — 动态排版实验</title>
+<style>
+  :root {
+    --bg: #08080a;
+    --panel: #0e0e11;
+    --ink: #f2efe6;
+    --muted: #8b8a82;
+    --faint: #5b5a55;
+    --line: rgba(242, 239, 230, 0.14);
+    --lime: #d7ff3f;
+    --orange: #ff7a45;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Noto Sans SC", "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  button, input { font: inherit; color: inherit; }
+  .app { min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; }
+
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 13px 24px;
+    border-bottom: 1px solid var(--line);
+    background: var(--bg);
+  }
+  .brand { display: flex; align-items: center; gap: 11px; min-width: 0; }
+  .brand-glyph {
+    width: 34px; height: 34px;
+    border-radius: 50%;
+    border: 1px solid var(--line);
+    display: grid; place-items: center;
+    font-family: Georgia, "Times New Roman", "Songti SC", serif;
+    font-style: italic;
+    font-size: 13px;
+    letter-spacing: -0.06em;
+    color: var(--lime);
+    flex: 0 0 auto;
+  }
+  .brand-text {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .brand-text em { font-style: normal; color: var(--muted); font-weight: 500; }
+  .top-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 10px;
+    letter-spacing: 0.11em;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .live-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--lime);
+    box-shadow: 0 0 10px rgba(215, 255, 63, 0.7);
+    animation: pulse 1.8s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+  .stage {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 320px;
+    overflow: hidden;
+    background: #0a0a0c;
+  }
+  #canvas {
+    position: absolute;
+    inset: 0;
+    display: block;
+  }
+  .stage-grid {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background-image:
+      linear-gradient(rgba(242,239,230,.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(242,239,230,.05) 1px, transparent 1px);
+    background-size: 96px 96px;
+    background-position: center center;
+    -webkit-mask-image: radial-gradient(ellipse at center, transparent 15%, black 115%);
+    mask-image: radial-gradient(ellipse at center, transparent 15%, black 115%);
+    opacity: 0.75;
+  }
+  .stage-vignette {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background: radial-gradient(ellipse at 50% 48%, transparent 50%, rgba(0, 0, 0, 0.5) 100%);
+  }
+  .overlay {
+    position: absolute;
+    z-index: 2;
+    pointer-events: none;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .overlay.tl { top: 16px; left: 20px; flex-wrap: wrap; }
+  .overlay.tr { top: 16px; right: 20px; max-width: 46%; justify-content: flex-end; }
+  .overlay.bl { bottom: 16px; left: 20px; }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(215, 255, 63, 0.28);
+    background: rgba(215, 255, 63, 0.07);
+    color: var(--lime);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+  }
+  .pill i {
+    width: 5px; height: 5px; border-radius: 50%;
+    background: var(--lime);
+  }
+  .pill.is-paused {
+    border-color: rgba(255, 122, 69, 0.35);
+    background: rgba(255, 122, 69, 0.08);
+    color: var(--orange);
+  }
+  .pill.is-paused i { background: var(--orange); }
+  .mode-readout {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10px;
+    letter-spacing: 0.13em;
+    color: var(--ink);
+    padding: 5px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: rgba(10, 10, 12, 0.55);
+    backdrop-filter: blur(6px);
+  }
+  .text-readout {
+    font-family: Georgia, "Times New Roman", "Songti SC", serif;
+    font-style: italic;
+    font-size: 12.5px;
+    letter-spacing: 0.03em;
+    color: rgba(242, 239, 230, 0.66);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding: 5px 11px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: rgba(10, 10, 12, 0.55);
+    backdrop-filter: blur(6px);
+  }
+  .stage-hint {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    color: var(--faint);
+  }
+
+  .controls {
+    display: grid;
+    grid-template-columns: minmax(230px, 1.4fr) auto auto;
+    align-items: end;
+    gap: 22px;
+    padding: 15px 24px 17px;
+    border-top: 1px solid var(--line);
+    background: var(--panel);
+  }
+  .control-group { min-width: 0; }
+  .field-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 8px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 9.5px;
+    font-weight: 600;
+    letter-spacing: 0.13em;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+  .field-label .accent { color: var(--lime); }
+  .text-input {
+    width: 100%;
+    height: 40px;
+    padding: 0 12px;
+    border-radius: 9px;
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.035);
+    color: var(--ink);
+    font-size: 13.5px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    outline: none;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .text-input::placeholder { color: var(--faint); }
+  .text-input:focus {
+    border-color: rgba(215, 255, 63, 0.65);
+    box-shadow: 0 0 0 3px rgba(215, 255, 63, 0.11);
+  }
+  .segmented {
+    display: flex;
+    gap: 3px;
+    padding: 3px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.025);
+    height: 40px;
+  }
+  .segmented button {
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    padding: 0 13px;
+    border-radius: 7px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background .15s, color .15s;
+  }
+  .segmented button:hover { color: var(--ink); background: rgba(255,255,255,0.05); }
+  .segmented button.is-active {
+    background: var(--lime);
+    color: #0a0a0c;
+  }
+  .segmented button:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
+
+  .transport { display: flex; align-items: flex-end; gap: 13px; }
+  .play-btn {
+    width: 40px; height: 40px;
+    flex: 0 0 auto;
+    border-radius: 50%;
+    border: 0;
+    background: var(--ink);
+    color: #0a0a0c;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    transition: transform .15s, background .15s;
+  }
+  .play-btn:hover { transform: scale(1.05); background: #ffffff; }
+  .play-btn:focus-visible { outline: 2px solid var(--lime); outline-offset: 3px; }
+  .play-btn svg { width: 14px; height: 14px; display: block; }
+  .speed-box { min-width: 128px; }
+  .speed-box .field-label { margin-bottom: 8px; }
+  .speed-input {
+    -webkit-appearance: none;
+    appearance: none;
+    display: block;
+    width: 100%;
+    height: 18px;
+    margin: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+  .speed-input::-webkit-slider-runnable-track {
+    height: 3px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, rgba(215,255,63,.75), rgba(242,239,230,.25));
+  }
+  .speed-input::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 13px; height: 13px;
+    margin-top: -5px;
+    border-radius: 50%;
+    background: var(--lime);
+    border: 2px solid #0e0e11;
+    box-shadow: 0 0 0 2px rgba(215, 255, 63, 0.28);
+  }
+  .speed-input::-moz-range-track {
+    height: 3px; border-radius: 999px;
+    background: linear-gradient(90deg, rgba(215,255,63,.75), rgba(242,239,230,.25));
+  }
+  .speed-input::-moz-range-thumb {
+    width: 12px; height: 12px; border-radius: 50%;
+    background: var(--lime); border: 2px solid #0e0e11;
+  }
+  .speed-input:focus-visible { outline: 2px solid var(--lime); outline-offset: 4px; border-radius: 6px; }
+
+  @media (max-width: 900px) {
+    .controls {
+      grid-template-columns: 1fr auto;
+      gap: 14px 18px;
+      padding: 14px 20px 16px;
+    }
+    .text-group { grid-column: 1 / -1; }
+  }
+  @media (max-width: 640px) {
+    .topbar { padding: 11px 16px; }
+    .meta-long { display: none; }
+    .brand { gap: 9px; }
+    .brand-glyph { width: 30px; height: 30px; font-size: 12px; }
+    .brand-text { font-size: 11px; letter-spacing: 0.1em; }
+    .overlay.tl { top: 12px; left: 14px; gap: 7px; }
+    .overlay.tr { top: 12px; right: 14px; max-width: 44%; }
+    .text-readout { font-size: 11px; padding: 4px 8px; }
+    .pill, .mode-readout { padding: 4px 8px; font-size: 9px; }
+    .overlay.bl { display: none; }
+    .stage { min-height: 340px; }
+    .controls {
+      grid-template-columns: 1fr;
+      gap: 13px;
+      padding: 13px 16px 16px;
+    }
+    .text-group { grid-column: auto; }
+    .segmented { width: 100%; }
+    .segmented button { flex: 1; padding: 0 6px; }
+    .transport { align-items: flex-end; justify-content: space-between; }
+    .speed-box { flex: 1; min-width: 0; }
+    .play-btn { width: 38px; height: 38px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .live-dot { animation: none; }
+    * { transition-duration: 0.01ms !important; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-glyph">T/M</span>
+      <span class="brand-text">TYPE / MOTION <em>LAB</em></span>
+    </div>
+    <div class="top-meta">
+      <span class="live-dot"></span>
+      <span class="meta-long">LIVE EXPERIMENT / </span>001
+    </div>
+  </header>
+
+  <main class="stage" id="stage">
+    <canvas id="canvas" aria-label="动态排版画布"></canvas>
+    <div class="stage-grid" aria-hidden="true"></div>
+    <div class="stage-vignette" aria-hidden="true"></div>
+    <div class="overlay tl">
+      <span class="pill" id="runPill"><i></i><span id="runLabel">RUNNING</span></span>
+      <span class="mode-readout" id="modeReadout">01 / SCROLL</span>
+    </div>
+    <div class="overlay tr">
+      <span class="text-readout" id="textReadout">“MOTION IS A LANGUAGE”</span>
+    </div>
+    <div class="overlay bl">
+      <span class="stage-hint">输入文字 · 切换动效 · 调整速度 · 实时重排</span>
+    </div>
+  </main>
+
+  <footer class="controls">
+    <div class="control-group text-group">
+      <label class="field-label" for="textInput">
+        <span>Text / 文本</span>
+        <span class="accent">max 28 chars</span>
+      </label>
+      <input class="text-input" id="textInput" type="text" value="MOTION IS A LANGUAGE" maxlength="28" autocomplete="off" spellcheck="false" aria-label="自定义展示文本">
+    </div>
+
+    <div class="control-group">
+      <div class="field-label"><span>Mode / 动效</span></div>
+      <div class="segmented" role="group" aria-label="动效模式">
+        <button type="button" data-mode="swarm" aria-pressed="false">SWARM</button>
+        <button type="button" data-mode="scroll" aria-pressed="true" class="is-active">SCROLL</button>
+        <button type="button" data-mode="bounce" aria-pressed="false">BOUNCE</button>
+      </div>
+    </div>
+
+    <div class="control-group transport">
+      <button class="play-btn" id="playBtn" type="button" aria-label="暂停动画" aria-pressed="true">
+        <svg id="playIcon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"></rect><rect x="14" y="5" width="4" height="14" rx="1"></rect></svg>
+      </button>
+      <div class="speed-box">
+        <label class="field-label" for="speedInput">
+          <span>Speed</span>
+          <span class="accent" id="speedVal">1×</span>
+        </label>
+        <input class="speed-input" id="speedInput" type="range" min="0.25" max="2.5" step="0.05" value="1" aria-label="动画速度">
+      </div>
+    </div>
+  </footer>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  const DEFAULT_TEXT = 'MOTION IS A LANGUAGE';
+  const MODES = ['swarm', 'scroll', 'bounce'];
+  const MODE_LABELS = {
+    scroll: '01 / SCROLL',
+    bounce: '02 / BOUNCE',
+    swarm: '03 / SWARM'
+  };
+  const FONT_STACK = '"Arial Black", "Helvetica Neue", "PingFang SC", "Noto Sans SC", Arial, sans-serif';
+  const PALETTE = ['#f2efe6', '#f2efe6', '#f2efe6', '#d7ff3f', '#f2efe6', '#ff7a45'];
+
+  const stageEl = document.getElementById('stage');
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+  const textInput = document.getElementById('textInput');
+  const textReadout = document.getElementById('textReadout');
+  const modeReadout = document.getElementById('modeReadout');
+  const modeButtons = Array.from(document.querySelectorAll('.segmented button'));
+  const playBtn = document.getElementById('playBtn');
+  const playIcon = document.getElementById('playIcon');
+  const speedInput = document.getElementById('speedInput');
+  const speedVal = document.getElementById('speedVal');
+  const runPill = document.getElementById('runPill');
+  const runLabel = document.getElementById('runLabel');
+
+  const ICON_PAUSE = '<rect x="6" y="5" width="4" height="14" rx="1"></rect><rect x="14" y="5" width="4" height="14" rx="1"></rect>';
+  const ICON_PLAY = '<path d="M8 5.5v13a1 1 0 0 0 1.52.85l10.2-6.5a1 1 0 0 0 0-1.7L9.52 4.65A1 1 0 0 0 8 5.5z"></path>';
+
+  const state = {
+    mode: 'scroll',
+    text: textInput.value,
+    playing: true,
+    speed: 1,
+    t: 0
+  };
+
+  let W = 0;
+  let H = 0;
+  let DPR = 1;
+  let particles = [];
+  let bounceLayout = null;
+
+  function displayText() {
+    const value = String(state.text || '').trim();
+    return (value || DEFAULT_TEXT).toUpperCase();
+  }
+
+  function fontString(size) {
+    return '900 ' + size + 'px ' + FONT_STACK;
+  }
+
+  function resize() {
+    const rect = stageEl.getBoundingClientRect();
+    const nw = Math.max(1, Math.floor(rect.width));
+    const nh = Math.max(1, Math.floor(rect.height));
+    const ndpr = Math.min(2, window.devicePixelRatio || 1);
+    if (nw === W && nh === H && ndpr === DPR) return;
+    W = nw;
+    H = nh;
+    DPR = ndpr;
+    canvas.width = Math.round(W * DPR);
+    canvas.height = Math.round(H * DPR);
+    canvas.style.width = W + 'px';
+    canvas.style.height = H + 'px';
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    rebuild();
+  }
+
+  function rebuild() {
+    if (!W || !H) return;
+    if (state.mode === 'bounce') {
+      bounceLayout = computeBounceLayout();
+    } else if (state.mode === 'swarm') {
+      buildSwarm();
+    }
+  }
+
+  /* ---------- SCROLL ---------- */
+  function drawScroll(t) {
+    ctx.fillStyle = '#0a0a0c';
+    ctx.fillRect(0, 0, W, H);
+
+    const glow = ctx.createRadialGradient(W * 0.5, H * 0.48, 0, W * 0.5, H * 0.48, Math.max(W, H) * 0.62);
+    glow.addColorStop(0, 'rgba(215, 255, 63, 0.065)');
+    glow.addColorStop(0.55, 'rgba(255, 122, 69, 0.028)');
+    glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, W, H);
+
+    const text = displayText();
+    const sep = '  ✦  ';
+    const full = text + sep;
+    const size = Math.max(44, Math.min(H * 0.27, W * 0.23, 190));
+    const size2 = size * 0.82;
+
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'left';
+
+    // Row 1: solid cream, moving right
+    ctx.font = fontString(size);
+    const w1 = Math.max(1, ctx.measureText(full).width);
+    const off1 = ((t * size * 0.7) % w1 + w1) % w1;
+    ctx.fillStyle = '#f2efe6';
+    for (let x = -w1 + off1; x < W + w1; x += w1) {
+      ctx.fillText(full, x, H * 0.34);
+    }
+
+    // Row 2: lime outline, moving left
+    ctx.font = fontString(size2);
+    const w2 = Math.max(1, ctx.measureText(full).width);
+    const off2 = ((t * size2 * 0.55) % w2 + w2) % w2;
+    ctx.strokeStyle = '#d7ff3f';
+    ctx.lineWidth = Math.max(1.5, size2 * 0.016);
+    ctx.lineJoin = 'round';
+    for (let x = -off2; x < W + w2; x += w2) {
+      ctx.strokeText(full, x, H * 0.67);
+    }
+
+    // Divider + registration marks
+    ctx.strokeStyle = 'rgba(242, 239, 230, 0.14)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(0, H * 0.505);
+    ctx.lineTo(W, H * 0.505);
+    ctx.stroke();
+
+    const tick = Math.min(14, W * 0.03);
+    ctx.strokeStyle = 'rgba(242, 239, 230, 0.38)';
+    ctx.beginPath();
+    ctx.moveTo(W * 0.06, H * 0.505 - tick);
+    ctx.lineTo(W * 0.06, H * 0.505 + tick);
+    ctx.moveTo(W * 0.94, H * 0.505 - tick);
+    ctx.lineTo(W * 0.94, H * 0.505 + tick);
+    ctx.stroke();
+
+    // Small accent square
+    const sq = Math.max(6, Math.min(10, W * 0.01));
+    ctx.fillStyle = '#ff7a45';
+    ctx.fillRect(W * 0.06 - sq / 2, H * 0.505 - tick - sq - 4, sq, sq);
+  }
+
+  /* ---------- BOUNCE ---------- */
+  function computeBounceLayout() {
+    const chars = Array.from(displayText());
+    let size = Math.min(H * 0.34, 210);
+    const maxW = W * (W < 600 ? 0.86 : 0.82);
+    ctx.font = fontString(size);
+    let widths = chars.map((ch) => ctx.measureText(ch).width);
+    let tracking = size * 0.015;
+    let total = widths.reduce((a, b) => a + b, 0) + tracking * Math.max(0, chars.length - 1);
+    if (total > maxW) {
+      const scale = maxW / total;
+      size *= scale;
+      ctx.font = fontString(size);
+      widths = chars.map((ch) => ctx.measureText(ch).width);
+      tracking = size * 0.015;
+      total = widths.reduce((a, b) => a + b, 0) + tracking * Math.max(0, chars.length - 1);
+    }
+    return { chars, widths, size, tracking, total };
+  }
+
+  function drawBounce(t) {
+    ctx.fillStyle = '#0a0a0c';
+    ctx.fillRect(0, 0, W, H);
+
+    const glow = ctx.createRadialGradient(W * 0.5, H * 0.56, 0, W * 0.5, H * 0.56, Math.max(W, H) * 0.58);
+    glow.addColorStop(0, 'rgba(255, 122, 69, 0.085)');
+    glow.addColorStop(0.55, 'rgba(215, 255, 63, 0.035)');
+    glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, W, H);
+
+    const L = bounceLayout || computeBounceLayout();
+    const baseY = H * 0.55;
+    const amplitude = Math.min(H * 0.16, L.size * 0.55);
+
+    // baseline
+    ctx.strokeStyle = 'rgba(242, 239, 230, 0.16)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(W * 0.07, baseY + L.size * 0.6);
+    ctx.lineTo(W * 0.93, baseY + L.size * 0.6);
+    ctx.stroke();
+
+    ctx.font = fontString(L.size);
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+
+    let x = (W - L.total) / 2;
+    for (let i = 0; i < L.chars.length; i++) {
+      const ch = L.chars[i];
+      const w = L.widths[i];
+      const phase = t * 3.1 + i * 0.52;
+      const bounce = Math.abs(Math.sin(phase));
+      const squash = 1 + 0.07 * Math.sin(phase * 2);
+      const rot = Math.sin(phase * 0.9 + i) * 0.065;
+      const y = baseY - bounce * amplitude;
+
+      if (ch !== ' ') {
+        ctx.save();
+        ctx.translate(x + w / 2, y);
+        ctx.rotate(rot);
+        ctx.scale(1, squash);
+        const colorIdx = i % 6;
+        ctx.fillStyle = colorIdx === 2 ? '#d7ff3f' : (colorIdx === 5 ? '#ff7a45' : '#f2efe6');
+        ctx.fillText(ch, -w / 2, 0);
+        ctx.restore();
+      }
+      x += w + L.tracking;
+    }
+
+    // little index markers
+    ctx.fillStyle = 'rgba(242, 239, 230, 0.4)';
+    ctx.font = '10px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.textAlign = 'left';
+    for (let i = 0; i < 12; i++) {
+      const mx = W * 0.07 + ((W * 0.86) / 11) * i;
+      ctx.fillRect(mx, H * 0.82, 1, i % 3 === 0 ? 9 : 5);
+    }
+  }
+
+  /* ---------- SWARM ---------- */
+  function buildSwarm() {
+    const text = displayText();
+    const fontSize = Math.max(52, Math.min(168, W * 0.12, H * 0.25));
+    const off = document.createElement('canvas');
+    off.width = Math.max(1, W);
+    off.height = Math.max(1, H);
+    const octx = off.getContext('2d', { willReadFrequently: true });
+    octx.clearRect(0, 0, W, H);
+    octx.textAlign = 'center';
+    octx.textBaseline = 'middle';
+    octx.fillStyle = '#ffffff';
+    octx.font = fontString(fontSize);
+
+    const maxWidth = W * 0.84;
+    const tokens = text.includes(' ') ? text.split(/\s+/) : Array.from(text);
+    const joiner = text.includes(' ') ? ' ' : '';
+    const lines = [];
+    let line = '';
+    for (const token of tokens) {
+      const candidate = line ? line + joiner + token : token;
+      if (!line || octx.measureText(candidate).width <= maxWidth) {
+        line = candidate;
+      } else {
+        lines.push(line);
+        line = token;
+      }
+    }
+    if (line) lines.push(line);
+
+    const lineHeight = fontSize * 1.04;
+    const totalHeight = lines.length * lineHeight;
+    let dy = H * 0.48 - totalHeight / 2 + lineHeight / 2;
+    for (const l of lines) {
+      octx.fillText(l, W / 2, dy);
+      dy += lineHeight;
+    }
+
+    const data = octx.getImageData(0, 0, W, H).data;
+    const step = W < 600 ? 3 : 4;
+    const points = [];
+    const start = Math.ceil(step / 2);
+    for (let yy = start; yy < H; yy += step) {
+      for (let xx = start; xx < W; xx += step) {
+        if (data[(yy * W + xx) * 4 + 3] > 128) points.push([xx, yy]);
+      }
+    }
+
+    const maxParticles = Math.max(240, Math.min(820, Math.round((W * H) / 950)));
+    let chosen = points;
+    if (points.length > maxParticles) {
+      const stride = points.length / maxParticles;
+      chosen = [];
+      for (let i = 0; i < maxParticles; i++) {
+        chosen.push(points[Math.floor(i * stride)]);
+      }
+    }
+    if (!chosen.length) chosen = [[W / 2, H / 2]];
+
+    const basis = Math.max(W, H);
+    particles = chosen.map((pt, i) => {
+      const angle = Math.random() * Math.PI * 2;
+      const radius = basis * (0.22 + Math.random() * 0.6);
+      const particle = {
+        x: W / 2 + Math.cos(angle) * radius,
+        y: H * 0.48 + Math.sin(angle) * radius,
+        tx: pt[0],
+        ty: pt[1],
+        size: 1.6 + Math.random() * 1.9,
+        phase: Math.random() * Math.PI * 2,
+        color: PALETTE[i % PALETTE.length],
+        ease: 2.9 + Math.random() * 1.9
+      };
+      if (!state.playing) {
+        particle.x = particle.tx;
+        particle.y = particle.ty;
+      }
+      return particle;
+    });
+  }
+
+  function drawSwarm(t, dt) {
+    ctx.fillStyle = '#0a0a0c';
+    ctx.fillRect(0, 0, W, H);
+
+    const glow = ctx.createRadialGradient(W / 2, H * 0.48, 0, W / 2, H * 0.48, Math.max(W, H) * 0.58);
+    glow.addColorStop(0, 'rgba(215, 255, 63, 0.07)');
+    glow.addColorStop(0.6, 'rgba(255, 122, 69, 0.03)');
+    glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, W, H);
+
+    // Reticle circles
+    ctx.strokeStyle = 'rgba(242, 239, 230, 0.075)';
+    ctx.lineWidth = 1;
+    const cx = W / 2;
+    const cy = H * 0.48;
+    const minDim = Math.min(W, H);
+    ctx.beginPath();
+    ctx.arc(cx, cy, minDim * 0.33, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(cx, cy, minDim * 0.43, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(cx - minDim * 0.47, cy);
+    ctx.lineTo(cx - minDim * 0.35, cy);
+    ctx.moveTo(cx + minDim * 0.35, cy);
+    ctx.lineTo(cx + minDim * 0.47, cy);
+    ctx.stroke();
+
+    for (const p of particles) {
+      if (dt > 0) {
+        const k = 1 - Math.exp(-p.ease * 2.1 * dt);
+        p.x += (p.tx - p.x) * k;
+        p.y += (p.ty - p.y) * k;
+      }
+      const wobbleX = Math.sin(t * 1.5 + p.phase) * 0.65;
+      const wobbleY = Math.cos(t * 1.25 + p.phase * 1.7) * 0.65;
+      ctx.fillStyle = p.color;
+      ctx.globalAlpha = 0.9;
+      ctx.fillRect(p.x + wobbleX - p.size / 2, p.y + wobbleY - p.size / 2, p.size, p.size);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /* ---------- state / UI ---------- */
+  function drawFrame(t, dt) {
+    if (state.mode === 'scroll') drawScroll(t);
+    else if (state.mode === 'bounce') drawBounce(t);
+    else drawSwarm(t, dt);
+  }
+
+  function setMode(mode) {
+    if (!MODES.includes(mode)) return;
+    state.mode = mode;
+    state.t = 0;
+    modeReadout.textContent = MODE_LABELS[mode];
+    modeButtons.forEach((btn) => {
+      const on = btn.dataset.mode === mode;
+      btn.classList.toggle('is-active', on);
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    rebuild();
+    drawFrame(0, 0);
+  }
+
+  function setPlaying(playing) {
+    state.playing = playing;
+    playIcon.innerHTML = playing ? ICON_PAUSE : ICON_PLAY;
+    playBtn.setAttribute('aria-label', playing ? '暂停动画' : '播放动画');
+    playBtn.setAttribute('aria-pressed', playing ? 'true' : 'false');
+    runPill.classList.toggle('is-paused', !playing);
+    runLabel.textContent = playing ? 'RUNNING' : 'PAUSED';
+    if (playing && state.mode === 'swarm') {
+      // ensure no particles are stuck exactly at targets after pause; normal easing resumes fine
+    }
+  }
+
+  function updateTextReadout() {
+    textReadout.textContent = '“' + displayText() + '”';
+  }
+
+  textInput.addEventListener('input', () => {
+    state.text = textInput.value;
+    updateTextReadout();
+    rebuild();
+  });
+
+  modeButtons.forEach((btn) => {
+    btn.addEventListener('click', () => setMode(btn.dataset.mode));
+  });
+
+  playBtn.addEventListener('click', () => setPlaying(!state.playing));
+
+  speedInput.addEventListener('input', () => {
+    const value = Number(speedInput.value);
+    state.speed = Number.isFinite(value) && value > 0 ? value : 1;
+    speedVal.textContent = Number(state.speed.toFixed(2)) + '×';
+  });
+
+  let lastFrame = performance.now();
+  function frame(now) {
+    const rawDt = Math.min(0.05, Math.max(0, (now - lastFrame) / 1000));
+    lastFrame = now;
+    const dt = state.playing ? rawDt * state.speed : 0;
+    state.t += dt;
+    drawFrame(state.t, dt);
+    requestAnimationFrame(frame);
+  }
+
+  if (typeof ResizeObserver !== 'undefined') {
+    const ro = new ResizeObserver(() => resize());
+    ro.observe(stageEl);
+  }
+  window.addEventListener('resize', resize);
+
+  // Init
+  resize();
+  setMode('scroll');
+  updateTextReadout();
+  speedVal.textContent = '1×';
+  requestAnimationFrame((now) => {
+    lastFrame = now;
+    requestAnimationFrame(frame);
+  });
+})();
+</script>
+</body>
+</html>

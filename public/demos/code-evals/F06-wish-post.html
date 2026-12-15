@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WISH POST · 心愿邮局</title>
+<style>
+  :root {
+    --cream: #fdf6ec;
+    --cream-soft: rgba(253, 246, 236, 0.72);
+    --subtle: rgba(253, 246, 236, 0.5);
+    --line: rgba(255, 232, 200, 0.18);
+    --orange: #ff9d6c;
+    --gold: #ffcf8a;
+    --mint: #86e3c6;
+    --serif: "Iowan Old Style", "Palatino Linotype", "Songti SC", "Noto Serif SC", Georgia, "Times New Roman", serif;
+    --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Noto Sans SC", "Segoe UI", sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: #0f1433;
+    color: var(--cream);
+    font-family: var(--sans);
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+  button, textarea { font: inherit; color: inherit; }
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+  }
+  .app {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background:
+      radial-gradient(ellipse 55% 35% at 82% 36%, rgba(255, 186, 130, 0.22), transparent 65%),
+      linear-gradient(180deg, #0d1230 0%, #1c1b45 32%, #3d2f5c 56%, #7d4a63 76%, #d17d62 92%, #ec9c68 100%);
+    background-attachment: fixed;
+    position: relative;
+  }
+
+  .topbar {
+    position: relative;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 13px 28px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(11, 14, 38, 0.28);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--serif);
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    white-space: nowrap;
+  }
+  .brand-seal {
+    width: 30px; height: 30px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 213, 168, 0.55);
+    display: grid; place-items: center;
+    color: var(--gold);
+    font-size: 13px;
+    flex: 0 0 auto;
+  }
+  .brand small {
+    font-family: var(--sans);
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    color: var(--subtle);
+  }
+  .top-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--mono);
+    font-size: 9.5px;
+    letter-spacing: 0.12em;
+    color: var(--cream-soft);
+    white-space: nowrap;
+  }
+  .top-meta i {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--gold);
+    box-shadow: 0 0 10px rgba(255, 207, 138, 0.8);
+    animation: pulse 2.4s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+  .stage {
+    position: relative;
+    flex: 1;
+    width: 100%;
+    min-height: calc(100vh - 57px);
+    overflow: hidden;
+  }
+  .stars { position: absolute; inset: 0; pointer-events: none; z-index: 0; }
+  .star {
+    position: absolute;
+    border-radius: 50%;
+    background: #fff7e6;
+    animation: twinkle 3.4s ease-in-out infinite;
+  }
+  @keyframes twinkle { 0%, 100% { opacity: 0.25; transform: scale(0.9); } 50% { opacity: 0.9; transform: scale(1.15); } }
+  .moon {
+    position: absolute;
+    z-index: 0;
+    right: 9%;
+    top: 56px;
+    width: 92px; height: 92px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 36% 34%, #fff4d6, #f6c985 68%, #e4a064);
+    box-shadow: 0 0 90px rgba(255, 210, 140, 0.35);
+    opacity: 0.92;
+    pointer-events: none;
+  }
+  .hills {
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: 160px;
+    z-index: 0;
+    pointer-events: none;
+  }
+  .hills svg { width: 100%; height: 100%; display: block; }
+
+  .stage-inner {
+    position: relative;
+    z-index: 2;
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 26px 28px 152px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 348px;
+    gap: 30px;
+    align-items: start;
+  }
+  .main-col { min-width: 0; }
+  .hero { padding-top: 4px; }
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    font-family: var(--mono);
+    font-size: 9.5px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 12px;
+  }
+  .eyebrow::before { content: ""; width: 26px; height: 1px; background: rgba(255, 207, 138, 0.75); }
+  .hero h1 {
+    font-family: var(--serif);
+    font-size: clamp(2.5rem, 5vw, 4.05rem);
+    line-height: 1.08;
+    letter-spacing: -0.035em;
+    margin: 0 0 13px;
+    font-weight: 700;
+    text-shadow: 0 6px 30px rgba(15, 10, 40, 0.35);
+  }
+  .hero h1 em { font-style: italic; color: #ffc38f; }
+  .hero p {
+    margin: 0;
+    max-width: 510px;
+    color: var(--cream-soft);
+    font-size: 13px;
+    line-height: 1.85;
+  }
+
+  .composer-card {
+    margin-top: 18px;
+    max-width: 640px;
+    background: rgba(18, 20, 52, 0.55);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: 15px 17px 13px;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 26px 60px -30px rgba(0, 0, 0, 0.8);
+  }
+  .composer-card.shake { animation: shake 0.36s ease; }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-5px); }
+    55% { transform: translateX(4px); }
+    80% { transform: translateX(-2px); }
+  }
+  .composer-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .composer-head label {
+    font-family: var(--serif);
+    font-size: 14px;
+    letter-spacing: 0.01em;
+    color: var(--cream);
+  }
+  .char-count { font-family: var(--mono); font-size: 9.5px; color: var(--subtle); letter-spacing: 0.05em; }
+  .char-count b { color: var(--gold); font-weight: 600; }
+  #wishInput {
+    display: block;
+    width: 100%;
+    margin-top: 8px;
+    padding: 9px 12px;
+    min-height: 68px;
+    resize: none;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--cream);
+    font-family: var(--serif);
+    font-size: 18px;
+    line-height: 1.55;
+    outline: none;
+    transition: border-color .18s, box-shadow .18s, background .18s;
+  }
+  #wishInput::placeholder { color: rgba(253, 246, 236, 0.35); }
+  #wishInput:focus {
+    border-color: rgba(255, 195, 143, 0.7);
+    background: rgba(255, 255, 255, 0.085);
+    box-shadow: 0 0 0 3px rgba(255, 157, 108, 0.16);
+  }
+  .compose-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 14px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+  }
+  .send-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 40px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #ffa472, #ffd08c);
+    color: #2a1a2b;
+    font-size: 12.5px;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    box-shadow: 0 12px 26px -12px rgba(255, 157, 108, 0.7);
+    transition: transform .16s, box-shadow .16s, filter .16s;
+    white-space: nowrap;
+  }
+  .send-btn:hover { transform: translateY(-1px); filter: brightness(1.04); }
+  .send-btn:active { transform: translateY(0); }
+  .send-btn:focus-visible { outline: 2px solid #fff3e2; outline-offset: 3px; }
+  .send-btn:disabled { cursor: wait; opacity: 0.7; transform: none; filter: saturate(0.75); }
+  .send-btn svg { width: 14px; height: 14px; display: block; flex: 0 0 auto; }
+  .swatch-group { display: inline-flex; align-items: center; gap: 7px; }
+  .swatch-label {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.1em;
+    color: var(--subtle);
+    margin-right: 1px;
+  }
+  .swatch-radio { position: absolute; opacity: 0; pointer-events: none; }
+  .swatch {
+    width: 24px; height: 24px;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, 0.16);
+    cursor: pointer;
+    display: block;
+    transition: transform .16s, border-color .16s, box-shadow .16s;
+  }
+  .swatch:hover { transform: scale(1.08); }
+  .swatch-radio:focus-visible + .swatch { outline: 2px solid #fff; outline-offset: 2px; }
+  .swatch-radio:checked + .swatch {
+    border-color: #fff;
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.16);
+    transform: scale(1.06);
+  }
+  .s-sunset { background: #ff9d6c; }
+  .s-mint { background: #86e3c6; }
+  .s-moon { background: #ffd98a; }
+  .compose-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 14px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px dashed rgba(255, 255, 255, 0.13);
+  }
+  .inspire-btn {
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: transparent;
+    color: rgba(253, 246, 236, 0.75);
+    border-radius: 999px;
+    padding: 5px 11px;
+    font-size: 10.5px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: border-color .15s, color .15s, background .15s;
+  }
+  .inspire-btn:hover { border-color: rgba(255, 207, 138, 0.65); color: var(--cream); background: rgba(255, 255, 255, 0.05); }
+  .form-hint { min-height: 16px; font-size: 11px; line-height: 1.5; color: var(--cream-soft); flex: 1; min-width: 150px; text-align: right; }
+  .form-hint.error { color: #ffb4a2; }
+  .form-hint.ok { color: #b6f0d8; }
+
+  .wish-panel {
+    align-self: start;
+    background: rgba(16, 18, 46, 0.48);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: 15px 16px 12px;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 26px 60px -32px rgba(0, 0, 0, 0.8);
+    min-width: 0;
+  }
+  .wish-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    padding-bottom: 10px;
+    margin-bottom: 10px;
+  }
+  .wish-eyebrow { font-family: var(--mono); font-size: 8.5px; letter-spacing: 0.14em; color: #ffb98c; margin-bottom: 4px; }
+  .wish-head h2 { font-family: var(--serif); font-size: 19px; margin: 0; font-weight: 700; letter-spacing: -0.01em; }
+  .wish-count {
+    width: 26px; height: 26px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 213, 168, 0.4);
+    display: grid; place-items: center;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--gold);
+    flex: 0 0 auto;
+  }
+  .wish-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 7px; }
+  .wish-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    padding: 8px 9px;
+    border-radius: 11px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    animation: wishIn .36s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  @keyframes wishIn {
+    from { opacity: 0; transform: translateY(-7px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .wish-dot { width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; flex: 0 0 auto; box-shadow: 0 0 8px rgba(255, 255, 255, 0.18); }
+  .wish-text { font-size: 12px; line-height: 1.55; color: rgba(253, 246, 236, 0.93); word-break: break-word; }
+  .wish-time { font-family: var(--mono); font-size: 8.5px; color: var(--subtle); margin-top: 3px; }
+  .wish-empty { font-size: 11.5px; color: var(--subtle); padding: 10px 2px; }
+  .wish-foot {
+    margin-top: 10px;
+    padding-top: 9px;
+    border-top: 1px dashed rgba(255, 255, 255, 0.12);
+    font-size: 10px;
+    letter-spacing: 0.03em;
+    color: var(--subtle);
+  }
+
+  .mailbox {
+    position: absolute;
+    left: 26px;
+    bottom: 12px;
+    z-index: 4;
+    width: 140px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    pointer-events: none;
+  }
+  .mailbox svg {
+    width: 100%;
+    height: auto;
+    display: block;
+    filter: drop-shadow(0 18px 22px rgba(8, 6, 24, 0.45));
+    transition: filter .35s ease;
+  }
+  .mailbox .flag {
+    transform-box: view-box;
+    transform-origin: 120px 86px;
+    transition: transform .42s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .mailbox.delivered .flag { transform: rotate(-26deg); }
+  .mailbox.delivered svg { filter: drop-shadow(0 0 20px rgba(255, 196, 130, 0.55)); }
+  .delivered-badge {
+    position: absolute;
+    top: 2px;
+    left: 50%;
+    transform: translate(-50%, 6px) scale(0.88);
+    opacity: 0;
+    background: #9aefd0;
+    color: #0f3229;
+    font-size: 10px;
+    font-weight: 800;
+    padding: 4px 10px;
+    border-radius: 999px;
+    white-space: nowrap;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
+    transition: opacity .25s ease, transform .25s ease;
+    z-index: 2;
+  }
+  .mailbox.delivered .delivered-badge { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  .mail-caption {
+    margin-top: 3px;
+    font-family: var(--mono);
+    font-size: 8px;
+    letter-spacing: 0.13em;
+    color: rgba(253, 246, 236, 0.52);
+    white-space: nowrap;
+  }
+
+  .plane {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 6;
+    width: 56px;
+    height: 56px;
+    opacity: 0;
+    pointer-events: none;
+    transform: translate(-999px, -999px);
+    will-change: transform;
+    --plane-color: #ff9d6c;
+  }
+  .plane svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.38)); }
+  .plane .p-main { fill: var(--plane-color); }
+  .plane .p-fold { fill: rgba(20, 10, 30, 0.22); }
+  .trail-layer { position: absolute; inset: 0; z-index: 5; pointer-events: none; overflow: hidden; }
+  .trail-dot {
+    position: absolute;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    animation: trailFade 0.8s ease-out forwards;
+  }
+  @keyframes trailFade {
+    from { opacity: 0.85; transform: translate(-50%, -50%) scale(1); }
+    to { opacity: 0; transform: translate(-50%, -50%) scale(0.2); }
+  }
+
+  @media (max-width: 900px) {
+    .stage-inner {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 16px;
+      padding: 22px 20px 142px;
+    }
+    .wish-panel { max-width: none; }
+    .moon { width: 72px; height: 72px; right: 7%; top: 44px; }
+  }
+  @media (max-width: 560px) {
+    .topbar { padding: 11px 16px; }
+    .brand { font-size: 16px; gap: 8px; }
+    .brand-seal { width: 26px; height: 26px; font-size: 11px; }
+    .brand small { font-size: 9px; }
+    .top-meta { font-size: 8px; letter-spacing: 0.06em; }
+    .meta-long { display: none; }
+    .brand small { display: none; }
+    .stage { min-height: calc(100vh - 49px); }
+    .stage-inner { padding: 18px 16px 128px; gap: 13px; }
+    .hero h1 { font-size: clamp(2.15rem, 10.8vw, 2.9rem); margin-bottom: 10px; }
+    .hero p { font-size: 12px; line-height: 1.75; }
+    .composer-card { margin-top: 14px; padding: 13px 13px 11px; border-radius: 16px; }
+    #wishInput { font-size: 16px; min-height: 62px; padding: 8px 10px; }
+    .send-btn { height: 38px; padding: 0 15px; font-size: 12px; }
+    .swatch { width: 22px; height: 22px; }
+    .form-hint { text-align: left; font-size: 10.5px; }
+    .wish-panel { padding: 13px 13px 11px; border-radius: 16px; }
+    .wish-head h2 { font-size: 17px; }
+    .wish-item { padding: 7px 8px; }
+    .wish-text { font-size: 11.5px; }
+    .mailbox { left: 9px; bottom: 7px; width: 108px; }
+    .mail-caption { font-size: 7px; letter-spacing: 0.09em; }
+    .delivered-badge { font-size: 9px; padding: 3px 8px; }
+    .moon { width: 58px; height: 58px; right: 6%; top: 54px; }
+    .hills { height: 120px; }
+    .plane { width: 48px; height: 48px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .star, .top-meta i { animation: none; }
+    * { transition-duration: 0.01ms !important; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-seal">✉</span>
+      <span>WISH POST <small>/ 心愿邮局</small></span>
+    </div>
+    <div class="top-meta"><i></i> <span class="meta-long">NIGHT DELIVERY · </span>今晚 20:00 寄出</div>
+  </header>
+
+  <main class="stage" id="stage">
+    <div class="stars" id="stars" aria-hidden="true"></div>
+    <div class="moon" aria-hidden="true"></div>
+    <div class="hills" aria-hidden="true">
+      <svg viewBox="0 0 1440 220" preserveAspectRatio="none">
+        <path d="M0 140 C220 70 380 100 560 140 C760 185 920 80 1140 100 C1280 112 1380 140 1440 130 L1440 220 L0 220 Z" fill="#2a2145" opacity="0.72"></path>
+        <path d="M0 180 C160 120 340 150 520 172 C720 196 880 130 1080 146 C1240 158 1360 180 1440 170 L1440 220 L0 220 Z" fill="#171331"></path>
+      </svg>
+    </div>
+
+    <div class="stage-inner">
+      <div class="main-col">
+        <section class="hero">
+          <div class="eyebrow">WISH POST OFFICE · 把心愿折成纸飞机</div>
+          <h1>把心愿折成<br><em>纸飞机</em>，寄出去。</h1>
+          <p>写下一句此刻最想实现的愿望，选一张喜欢的信纸颜色，看着它飞进邮筒。</p>
+        </section>
+
+        <section class="composer-card" id="composerCard" aria-label="书写心愿">
+          <div class="composer-head">
+            <label for="wishInput">写下你的心愿</label>
+            <span class="char-count"><b id="charCount">0</b> / 40</span>
+          </div>
+          <textarea id="wishInput" maxlength="40" rows="2" placeholder="例如：愿今年勇敢一点，去看更大的世界。" spellcheck="false">愿每一次出发，都有好天气。</textarea>
+          <div class="compose-actions">
+            <button class="send-btn" id="sendBtn" type="button" aria-label="寄出心愿">
+              <span id="sendLabel">寄出心愿</span>
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2.6 11.2 21.1 3.4c.6-.3 1.2.3.9.9l-7.8 18.5c-.3.7-1.3.6-1.5-.1l-2-6.1-6.1-2c-.7-.2-.8-1.2 0-1.4Z"></path></svg>
+            </button>
+            <div class="swatch-group" role="radiogroup" aria-label="选择纸飞机信纸颜色">
+              <span class="swatch-label">信纸</span>
+              <input class="swatch-radio" type="radio" name="ink" id="ink-sunset" value="sunset" checked>
+              <label class="swatch s-sunset" for="ink-sunset" title="落日橘"><span class="sr-only">落日橘</span></label>
+              <input class="swatch-radio" type="radio" name="ink" id="ink-mint" value="mint">
+              <label class="swatch s-mint" for="ink-mint" title="薄荷绿"><span class="sr-only">薄荷绿</span></label>
+              <input class="swatch-radio" type="radio" name="ink" id="ink-moon" value="moon">
+              <label class="swatch s-moon" for="ink-moon" title="月光金"><span class="sr-only">月光金</span></label>
+            </div>
+          </div>
+          <div class="compose-foot">
+            <button class="inspire-btn" id="inspireBtn" type="button">换一句灵感 ✦</button>
+            <div class="form-hint" id="formHint" role="status" aria-live="polite"></div>
+          </div>
+        </section>
+      </div>
+
+      <aside class="wish-panel" aria-label="已寄出的心愿">
+        <div class="wish-head">
+          <div>
+            <div class="wish-eyebrow">WISH LOG</div>
+            <h2>已寄出的心愿</h2>
+          </div>
+          <span class="wish-count" id="wishCount">0</span>
+        </div>
+        <ul class="wish-list" id="wishList"></ul>
+        <div class="wish-foot">邮筒会在今晚 20:00 统一寄出 ✦ 最多保留最近 5 条</div>
+      </aside>
+    </div>
+
+    <div class="mailbox" id="mailbox" aria-label="心愿邮筒">
+      <span class="delivered-badge">已送达</span>
+      <svg viewBox="0 0 140 150" role="img" aria-label="心愿邮筒插画">
+        <ellipse cx="70" cy="142" rx="46" ry="6" fill="rgba(10, 8, 26, 0.35)"></ellipse>
+        <rect x="64" y="88" width="12" height="50" rx="4" fill="#2c2448"></rect>
+        <rect x="46" y="132" width="48" height="8" rx="4" fill="#231c3c"></rect>
+        <g class="flag">
+          <rect x="118" y="34" width="4" height="52" rx="2" fill="#4b3a63"></rect>
+          <path d="M122 36 L138 42 L122 50 Z" fill="#ffb07a"></path>
+        </g>
+        <rect x="16" y="30" width="108" height="64" rx="26" fill="#f3e4c8"></rect>
+        <path d="M16 54 C16 39 30 30 70 30 C110 30 124 39 124 54 Z" fill="#fff6e6" opacity="0.55"></path>
+        <rect x="38" y="48" width="64" height="12" rx="6" fill="#211a3a"></rect>
+        <rect x="44" y="51" width="52" height="3" rx="1.5" fill="#0f0c22" opacity="0.85"></rect>
+        <text x="70" y="78" text-anchor="middle" font-family="Georgia, serif" font-size="10" letter-spacing="1.8" fill="#6b5236">WISH POST</text>
+        <circle cx="30" cy="70" r="4" fill="#d9a05b" opacity="0.55"></circle>
+        <circle cx="110" cy="70" r="4" fill="#d9a05b" opacity="0.55"></circle>
+      </svg>
+      <div class="mail-caption">WISH POST · 心愿邮筒</div>
+    </div>
+
+    <div class="plane" id="plane" aria-hidden="true">
+      <svg viewBox="0 0 64 64">
+        <path class="p-main" d="M2 10 L62 32 L2 54 L16 32 Z"></path>
+        <path class="p-fold" d="M16 32 L62 32 L30 44 Z"></path>
+      </svg>
+    </div>
+    <div class="trail-layer" id="trailLayer" aria-hidden="true"></div>
+  </main>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var COLORS = { sunset: '#ff9d6c', mint: '#86e3c6', moon: '#ffd98a' };
+  var INSPIRATIONS = [
+    '愿今年勇敢一点，去看更大的世界。',
+    '希望家人平安健康，四季顺遂。',
+    '想学会一件一直拖着没开始的事。',
+    '愿每一次出发，都有好天气。',
+    '希望明年此时，已经在想去的城市生活。',
+    '愿所有认真生活的人，都被温柔以待。'
+  ];
+
+  var stage = document.getElementById('stage');
+  var starsBox = document.getElementById('stars');
+  var input = document.getElementById('wishInput');
+  var charCount = document.getElementById('charCount');
+  var composer = document.getElementById('composerCard');
+  var sendBtn = document.getElementById('sendBtn');
+  var sendLabel = document.getElementById('sendLabel');
+  var inspireBtn = document.getElementById('inspireBtn');
+  var formHint = document.getElementById('formHint');
+  var wishPanelList = document.getElementById('wishList');
+  var wishCount = document.getElementById('wishCount');
+  var mailbox = document.getElementById('mailbox');
+  var mailboxSvg = mailbox.querySelector('svg');
+  var plane = document.getElementById('plane');
+  var trailLayer = document.getElementById('trailLayer');
+
+  var wishes = [
+    { text: '愿家人平安健康，四季顺遂。', color: COLORS.mint, time: '昨晚 21:04' },
+    { text: '希望今年能去看一次海。', color: COLORS.moon, time: '昨晚 20:17' }
+  ];
+  var flying = false;
+  var inspirationIndex = 0;
+
+  function esc(value) {
+    return String(value == null ? '' : value)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  // Deterministic starfield
+  (function makeStars() {
+    var seed = 20261214;
+    function rnd() {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      return seed / 4294967296;
+    }
+    var frag = document.createDocumentFragment();
+    for (var i = 0; i < 44; i++) {
+      var star = document.createElement('span');
+      star.className = 'star';
+      star.style.left = (rnd() * 100).toFixed(1) + '%';
+      star.style.top = (rnd() * 64).toFixed(1) + '%';
+      var size = (1 + rnd() * 1.8).toFixed(1);
+      star.style.width = size + 'px';
+      star.style.height = size + 'px';
+      star.style.opacity = (0.25 + rnd() * 0.55).toFixed(2);
+      star.style.animationDelay = (rnd() * 4).toFixed(2) + 's';
+      star.style.animationDuration = (2.6 + rnd() * 2.6).toFixed(2) + 's';
+      frag.appendChild(star);
+    }
+    starsBox.appendChild(frag);
+  })();
+
+  function selectedColor() {
+    var checked = document.querySelector('input[name="ink"]:checked');
+    return COLORS[checked ? checked.value : 'sunset'] || COLORS.sunset;
+  }
+
+  function updateCount() {
+    charCount.textContent = String(input.value.length);
+  }
+
+  function setHint(message, type) {
+    formHint.textContent = message || '';
+    formHint.className = 'form-hint' + (type ? ' ' + type : '');
+  }
+
+  function renderWishes() {
+    wishCount.textContent = String(wishes.length);
+    if (!wishes.length) {
+      wishPanelList.innerHTML = '<li class="wish-empty">还没有寄出的心愿，写下第一句吧。</li>';
+      return;
+    }
+    wishPanelList.innerHTML = wishes.map(function (w) {
+      return '<li class="wish-item">' +
+        '<span class="wish-dot" style="background:' + w.color + '"></span>' +
+        '<div class="wish-main">' +
+          '<div class="wish-text">' + esc(w.text) + '</div>' +
+          '<div class="wish-time">' + esc(w.time) + '</div>' +
+        '</div>' +
+      '</li>';
+    }).join('');
+  }
+
+  function spawnTrail(x, y, color, progress) {
+    var dot = document.createElement('span');
+    dot.className = 'trail-dot';
+    var size = 3 + Math.random() * 4.5;
+    dot.style.left = (x + (Math.random() * 14 - 7)).toFixed(1) + 'px';
+    dot.style.top = (y + (Math.random() * 14 - 7)).toFixed(1) + 'px';
+    dot.style.width = size.toFixed(1) + 'px';
+    dot.style.height = size.toFixed(1) + 'px';
+    dot.style.background = color;
+    dot.style.opacity = String(Math.max(0.25, 0.85 - progress * 0.35));
+    trailLayer.appendChild(dot);
+    setTimeout(function () {
+      if (dot.parentNode) dot.parentNode.removeChild(dot);
+    }, 850);
+  }
+
+  function finishFlight(text, color) {
+    plane.style.opacity = '0';
+    plane.style.transform = 'translate(-999px, -999px)';
+    mailbox.classList.add('delivered');
+    wishes.unshift({ text: text, color: color, time: '刚刚' });
+    if (wishes.length > 5) wishes.length = 5;
+    renderWishes();
+    input.value = '';
+    updateCount();
+    flying = false;
+    sendBtn.disabled = false;
+    sendBtn.classList.remove('flying');
+    sendLabel.textContent = '寄出心愿';
+    setHint('已送达邮筒，心愿会在今晚 20:00 寄出 ✦', 'ok');
+  }
+
+  function startFlight() {
+    if (flying) return;
+    var text = input.value.trim();
+    if (!text) {
+      setHint('先写下一个心愿，再让纸飞机出发吧。', 'error');
+      composer.classList.remove('shake');
+      void composer.offsetWidth;
+      composer.classList.add('shake');
+      input.focus();
+      return;
+    }
+    flying = true;
+    mailbox.classList.remove('delivered');
+    sendBtn.disabled = true;
+    sendBtn.classList.add('flying');
+    sendLabel.textContent = '飞行中…';
+    setHint('纸飞机正在穿过暮色，飞向邮筒…', '');
+    trailLayer.innerHTML = '';
+
+    var color = selectedColor();
+    plane.style.setProperty('--plane-color', color);
+    var stageRect = stage.getBoundingClientRect();
+    var btnRect = sendBtn.getBoundingClientRect();
+    var svgRect = mailboxSvg.getBoundingClientRect();
+    var start = {
+      x: btnRect.left - stageRect.left + btnRect.width * 0.72,
+      y: btnRect.top - stageRect.top + btnRect.height * 0.5
+    };
+    var end = {
+      x: svgRect.left - stageRect.left + svgRect.width * 0.5,
+      y: svgRect.top - stageRect.top + svgRect.height * (54 / 150)
+    };
+    var dx = end.x - start.x;
+    var control = {
+      x: start.x + dx * 0.3,
+      y: Math.min(start.y, end.y) - Math.max(90, stageRect.height * 0.2)
+    };
+    var duration = 1500;
+    var startedAt = null;
+    var lastTrail = 0;
+    plane.style.opacity = '1';
+
+    function frame(now) {
+      if (startedAt === null) startedAt = now;
+      var t = Math.min(1, (now - startedAt) / duration);
+      var e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      var u = 1 - e;
+      var x = u * u * start.x + 2 * u * e * control.x + e * e * end.x;
+      var y = u * u * start.y + 2 * u * e * control.y + e * e * end.y;
+      var tx = 2 * u * (control.x - start.x) + 2 * e * (end.x - control.x);
+      var ty = 2 * u * (control.y - start.y) + 2 * e * (end.y - control.y);
+      var angle = Math.atan2(ty, tx) * 180 / Math.PI;
+      var scale = 1 - 0.22 * e;
+      plane.style.transform = 'translate(' + (x - 28).toFixed(1) + 'px, ' + (y - 28).toFixed(1) + 'px) rotate(' + angle.toFixed(1) + 'deg) scale(' + scale.toFixed(2) + ')';
+      if (now - lastTrail > 36) {
+        spawnTrail(x, y, color, e);
+        lastTrail = now;
+      }
+      if (t < 1) {
+        requestAnimationFrame(frame);
+      } else {
+        finishFlight(text, color);
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+
+  input.addEventListener('input', function () {
+    updateCount();
+    if (formHint.classList.contains('error')) setHint('', '');
+  });
+
+  sendBtn.addEventListener('click', startFlight);
+
+  inspireBtn.addEventListener('click', function () {
+    if (flying) return;
+    var next = INSPIRATIONS[inspirationIndex % INSPIRATIONS.length];
+    inspirationIndex += 1;
+    input.value = next.slice(0, 40);
+    updateCount();
+    setHint('已填入一句灵感，也可以改成你自己的话。', '');
+    input.focus();
+  });
+
+  input.addEventListener('keydown', function (event) {
+    if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
+      event.preventDefault();
+      startFlight();
+    }
+  });
+
+  updateCount();
+  renderWishes();
+})();
+</script>
+</body>
+</html>

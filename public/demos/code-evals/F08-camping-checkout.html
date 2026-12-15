@@ -1,0 +1,1080 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>野行 WILDGO — 露营装备租赁结账</title>
+<style>
+  :root {
+    --bg: #f3ede2;
+    --surface: #fdfaf4;
+    --surface-2: #eee7da;
+    --ink: #1d2a22;
+    --muted: #657067;
+    --subtle: #8a938b;
+    --line: rgba(29, 42, 34, 0.12);
+    --line-strong: rgba(29, 42, 34, 0.24);
+    --forest: #1f3b2f;
+    --forest-2: #2c5341;
+    --clay: #c2623c;
+    --clay-soft: #f7e5db;
+    --gold: #a97c32;
+    --gold-soft: #f4e9d3;
+    --bad: #b33a2f;
+    --bad-soft: #fae3df;
+    --serif: "Iowan Old Style", "Palatino Linotype", "Songti SC", "Noto Serif SC", Georgia, "Times New Roman", serif;
+    --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Noto Sans SC", "Segoe UI", sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background-color: var(--bg);
+    background-image: radial-gradient(rgba(29, 42, 34, 0.045) 0.55px, transparent 0.65px);
+    background-size: 6px 6px;
+    color: var(--ink);
+    font-family: var(--sans);
+    line-height: 1.6;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+  [hidden] { display: none !important; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  .container { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+
+  .topbar { border-bottom: 1px solid var(--line); background: rgba(243, 237, 226, 0.9); backdrop-filter: blur(10px); position: sticky; top: 0; z-index: 30; }
+  .topbar-inner { max-width: 1120px; margin: 0 auto; padding: 12px 24px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink); min-width: 0; }
+  .brand-mark { width: 34px; height: 34px; border-radius: 10px; background: var(--forest); color: var(--surface); display: grid; place-items: center; font-family: var(--serif); font-size: 15px; font-weight: 700; flex: 0 0 auto; }
+  .brand-text { display: flex; flex-direction: column; line-height: 1.1; }
+  .brand-name { font-family: var(--serif); font-size: 18px; font-weight: 700; white-space: nowrap; }
+  .brand-name span { font-family: var(--sans); font-size: 8.5px; font-weight: 500; letter-spacing: 0.16em; color: var(--subtle); margin-left: 5px; }
+  .brand-sub { font-size: 9.5px; letter-spacing: 0.08em; color: var(--muted); margin-top: 3px; white-space: nowrap; }
+  .top-pill { font-size: 10px; letter-spacing: 0.05em; color: var(--forest); border: 1px solid rgba(31, 59, 47, 0.24); background: rgba(31, 59, 47, 0.06); border-radius: 999px; padding: 5px 10px; white-space: nowrap; }
+
+  .page { padding: 24px 24px 42px; max-width: 1120px; margin: 0 auto; }
+  .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px 28px; flex-wrap: wrap; margin-bottom: 16px; }
+  .eyebrow { display: inline-flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 9px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--clay); margin-bottom: 7px; }
+  .eyebrow::before { content: ""; width: 24px; height: 1px; background: var(--clay); }
+  .page-head h1 { font-family: var(--serif); font-size: clamp(1.9rem, 3.4vw, 2.65rem); line-height: 1.12; letter-spacing: -0.03em; margin: 0; }
+  .page-head h1 em { font-style: italic; color: var(--clay); }
+  .page-head p { margin: 0; max-width: 350px; font-size: 11.5px; line-height: 1.8; color: var(--muted); }
+
+  .checkout-grid { display: grid; grid-template-columns: minmax(0, 1fr) 328px; gap: 18px; align-items: start; }
+  .checkout-main { min-width: 0; }
+
+  .stepper { list-style: none; margin: 0 0 12px; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .step-item { min-width: 0; }
+  .step-static, .step-btn {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 9px 10px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: rgba(253, 250, 244, 0.62);
+    text-align: left;
+    min-height: 54px;
+    min-width: 0;
+  }
+  .step-btn { cursor: pointer; transition: border-color .15s, background .15s; }
+  .step-btn:hover { border-color: var(--forest); background: var(--surface); }
+  .step-btn:focus-visible { outline: 2px solid var(--forest); outline-offset: 2px; }
+  .step-item.current .step-static, .step-item.current .step-btn {
+    background: var(--surface);
+    border-color: rgba(31, 59, 47, 0.55);
+    box-shadow: 0 10px 26px -22px rgba(29, 42, 34, 0.5);
+  }
+  .step-item.done .step-static, .step-item.done .step-btn { background: rgba(31, 59, 47, 0.06); border-color: rgba(31, 59, 47, 0.2); }
+  .step-num {
+    width: 25px; height: 25px;
+    border-radius: 50%;
+    display: grid; place-items: center;
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 700;
+    background: var(--surface-2);
+    color: var(--muted);
+    flex: 0 0 auto;
+  }
+  .step-item.current .step-num { background: var(--forest); color: var(--surface); }
+  .step-item.done .step-num { background: var(--clay); color: var(--surface); }
+  .step-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+  .step-text b { font-size: 11.5px; font-weight: 700; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .step-text small { font-size: 8.5px; color: var(--subtle); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .step-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 19px;
+    padding: 20px 22px 18px;
+    box-shadow: 0 1px 2px rgba(29, 42, 34, 0.04), 0 24px 50px -34px rgba(29, 42, 34, 0.38);
+  }
+  .step-head { margin-bottom: 15px; }
+  .step-kicker { font-family: var(--mono); font-size: 9px; font-weight: 600; letter-spacing: 0.12em; color: var(--clay); margin-bottom: 4px; }
+  .step-head h2 { font-family: var(--serif); font-size: 23px; line-height: 1.18; letter-spacing: -0.02em; margin: 0 0 4px; }
+  .step-head p { margin: 0; font-size: 11.5px; color: var(--muted); line-height: 1.7; }
+
+  .date-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; align-items: end; }
+  .field label, .field-label { display: block; font-family: var(--mono); font-size: 8.5px; font-weight: 600; letter-spacing: 0.09em; text-transform: uppercase; color: var(--subtle); margin-bottom: 5px; }
+  .field input, .field select, .field textarea {
+    width: 100%;
+    min-width: 0;
+    border: 1px solid var(--line-strong);
+    background: var(--surface);
+    border-radius: 10px;
+    padding: 0 11px;
+    height: 40px;
+    font-size: 12.5px;
+    outline: none;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .field textarea { height: auto; padding: 9px 11px; resize: vertical; min-height: 64px; line-height: 1.6; }
+  .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--forest); box-shadow: 0 0 0 3px rgba(31, 59, 47, 0.1); }
+  .field input.invalid { border-color: var(--bad); background: #fffaf9; }
+  .field input.invalid:focus { box-shadow: 0 0 0 3px rgba(179, 58, 47, 0.12); }
+  .quick-days { display: flex; gap: 5px; }
+  .quick-btn {
+    height: 40px;
+    padding: 0 11px;
+    border-radius: 10px;
+    border: 1px solid var(--line-strong);
+    background: transparent;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+    transition: background .15s, color .15s, border-color .15s;
+  }
+  .quick-btn:hover { border-color: var(--forest); color: var(--ink); }
+  .quick-btn.is-active { background: var(--forest); border-color: var(--forest); color: var(--surface); }
+  .quick-btn:focus-visible { outline: 2px solid var(--clay); outline-offset: 2px; }
+  .inline-error { margin-top: 8px; font-size: 11px; color: var(--bad); min-height: 17px; line-height: 1.5; }
+
+  .gear-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 15px 0 8px; }
+  .gear-head h3 { margin: 0; font-size: 12.5px; font-weight: 700; letter-spacing: 0.01em; }
+  .gear-head span { font-size: 10px; color: var(--muted); }
+  .gear-head b { color: var(--forest); font-family: var(--mono); }
+  .gear-list { display: flex; flex-direction: column; gap: 8px; }
+  .gear-row {
+    display: grid;
+    grid-template-columns: 38px minmax(0, 1fr) auto;
+    gap: 11px;
+    align-items: center;
+    border: 1px solid var(--line);
+    background: rgba(238, 231, 218, 0.35);
+    border-radius: 13px;
+    padding: 10px 12px;
+    transition: border-color .15s, background .15s;
+  }
+  .gear-row.has-items { border-color: rgba(31, 59, 47, 0.32); background: rgba(31, 59, 47, 0.035); }
+  .gear-icon { width: 38px; height: 38px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); display: grid; place-items: center; color: var(--forest); flex: 0 0 auto; }
+  .gear-icon svg { width: 21px; height: 21px; display: block; }
+  .gear-info { min-width: 0; }
+  .gear-name { font-size: 12.5px; font-weight: 700; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .gear-spec { font-size: 10px; color: var(--muted); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .gear-price { font-family: var(--mono); font-size: 10px; color: var(--clay); margin-top: 3px; font-weight: 600; }
+  .gear-price small { color: var(--subtle); font-weight: 400; }
+  .gear-side { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; flex: 0 0 auto; }
+  .qty-ctrl { display: inline-flex; align-items: center; gap: 1px; border: 1px solid var(--line-strong); border-radius: 9px; background: var(--surface); padding: 2px; }
+  .qty-btn { width: 26px; height: 26px; border-radius: 7px; border: 0; background: transparent; color: var(--forest); font-size: 15px; line-height: 1; display: grid; place-items: center; }
+  .qty-btn:hover:not(:disabled) { background: rgba(31, 59, 47, 0.1); }
+  .qty-btn:disabled { color: #c4c9c2; cursor: not-allowed; }
+  .qty-btn:focus-visible { outline: 2px solid var(--clay); outline-offset: 1px; }
+  .qty-num { width: 24px; text-align: center; font-family: var(--mono); font-size: 11px; font-weight: 700; }
+  .gear-sub { font-family: var(--mono); font-size: 9.5px; color: var(--muted); white-space: nowrap; }
+
+  .step-actions { margin-top: 15px; padding-top: 13px; border-top: 1px dashed var(--line); display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .primary-btn {
+    height: 42px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: 11px;
+    background: var(--forest);
+    color: var(--surface);
+    font-size: 12px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    white-space: nowrap;
+    transition: background .18s, transform .15s;
+  }
+  .primary-btn:hover { background: var(--forest-2); transform: translateY(-1px); }
+  .primary-btn:active { transform: translateY(0); }
+  .primary-btn:focus-visible { outline: 2px solid var(--clay); outline-offset: 2px; }
+  .primary-btn span { font-family: var(--mono); font-size: 11px; font-weight: 600; opacity: 0.9; }
+  .ghost-btn {
+    height: 42px;
+    padding: 0 14px;
+    border-radius: 11px;
+    border: 1px solid var(--line-strong);
+    background: transparent;
+    color: var(--muted);
+    font-size: 11.5px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .ghost-btn:hover { border-color: var(--forest); color: var(--ink); }
+
+  .addon-list { display: flex; flex-direction: column; gap: 8px; }
+  .addon-card {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 11px 12px;
+    cursor: pointer;
+    transition: border-color .15s, background .15s;
+    background: rgba(238, 231, 218, 0.3);
+  }
+  .addon-card:hover { border-color: var(--line-strong); }
+  .addon-card.checked { border-color: rgba(31, 59, 47, 0.38); background: rgba(31, 59, 47, 0.045); }
+  .addon-card input { position: absolute; opacity: 0; pointer-events: none; }
+  .addon-check { width: 19px; height: 19px; border-radius: 6px; border: 1.5px solid var(--line-strong); background: var(--surface); display: grid; place-items: center; color: transparent; font-size: 11px; flex: 0 0 auto; transition: background .15s, border-color .15s; }
+  .addon-card input:checked + .addon-check { background: var(--forest); border-color: var(--forest); color: var(--surface); }
+  .addon-card input:focus-visible + .addon-check { outline: 2px solid var(--clay); outline-offset: 2px; }
+  .addon-info { flex: 1; min-width: 0; }
+  .addon-info b { display: block; font-size: 12px; font-weight: 700; line-height: 1.35; }
+  .addon-info small { display: block; font-size: 10px; color: var(--muted); margin-top: 1px; }
+  .addon-price { font-family: var(--mono); font-size: 11px; font-weight: 700; color: var(--forest); white-space: nowrap; }
+
+  .promo-block { margin-top: 15px; padding-top: 13px; border-top: 1px dashed var(--line); }
+  .promo-row { display: flex; gap: 7px; margin-top: 6px; }
+  .promo-row input { flex: 1; min-width: 0; height: 40px; border: 1px solid var(--line-strong); background: var(--surface); border-radius: 10px; padding: 0 11px; font-family: var(--mono); font-size: 11.5px; outline: none; text-transform: uppercase; }
+  .promo-row input::placeholder { font-family: var(--sans); text-transform: none; color: var(--subtle); }
+  .promo-row input:focus { border-color: var(--forest); box-shadow: 0 0 0 3px rgba(31, 59, 47, 0.1); }
+  .promo-row button { height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--forest); background: transparent; color: var(--forest); font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+  .promo-row button:hover { background: var(--forest); color: var(--surface); }
+  .promo-box { margin-top: 9px; }
+  .promo-chip { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; border: 1px solid rgba(31, 59, 47, 0.26); background: rgba(31, 59, 47, 0.05); border-radius: 10px; padding: 8px 10px; font-size: 11px; }
+  .promo-code { font-family: var(--mono); font-weight: 700; color: var(--forest); }
+  .promo-desc { color: var(--muted); flex: 1; min-width: 100px; }
+  .promo-chip b { font-family: var(--mono); font-size: 11px; color: var(--clay); white-space: nowrap; }
+  .promo-remove { border: 0; background: transparent; color: var(--subtle); font-size: 10px; text-decoration: underline; padding: 2px; white-space: nowrap; }
+  .promo-remove:hover { color: var(--bad); }
+  .promo-hint { font-size: 10px; color: var(--subtle); line-height: 1.6; }
+  .promo-hint code { font-family: var(--mono); font-size: 10px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 5px; padding: 1px 5px; color: var(--muted); }
+  .promo-error { margin-top: 6px; font-size: 10.5px; color: var(--bad); min-height: 15px; }
+
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .form-field { min-width: 0; }
+  .form-field.span-2 { grid-column: 1 / -1; }
+  .form-field > label { display: block; font-size: 11px; font-weight: 600; margin-bottom: 5px; color: var(--ink); }
+  .form-field > label em { color: var(--clay); font-style: normal; }
+  .form-field input, .form-field select, .form-field textarea { width: 100%; min-width: 0; border: 1px solid var(--line-strong); background: var(--surface); border-radius: 10px; height: 40px; padding: 0 11px; font-size: 12.5px; outline: none; transition: border-color .15s, box-shadow .15s; }
+  .form-field textarea { height: auto; min-height: 66px; padding: 9px 11px; resize: vertical; line-height: 1.6; }
+  .form-field input:focus, .form-field select:focus, .form-field textarea:focus { border-color: var(--forest); box-shadow: 0 0 0 3px rgba(31, 59, 47, 0.1); }
+  .form-field input.invalid, .form-field select.invalid { border-color: var(--bad); background: #fffaf9; }
+  .field-error { font-size: 10.5px; color: var(--bad); min-height: 16px; margin-top: 4px; line-height: 1.45; }
+  .pickup-group { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .pickup-opt { position: relative; display: block; }
+  .pickup-opt input { position: absolute; opacity: 0; pointer-events: none; }
+  .pickup-card { display: flex; flex-direction: column; gap: 2px; border: 1px solid var(--line-strong); border-radius: 10px; padding: 8px 10px; cursor: pointer; min-height: 46px; transition: border-color .15s, background .15s; }
+  .pickup-card b { font-size: 11.5px; font-weight: 700; }
+  .pickup-card small { font-size: 9.5px; color: var(--muted); }
+  .pickup-opt input:checked + .pickup-card { border-color: var(--forest); background: rgba(31, 59, 47, 0.06); box-shadow: inset 0 0 0 1px var(--forest); }
+  .pickup-opt input:focus-visible + .pickup-card { outline: 2px solid var(--clay); outline-offset: 2px; }
+
+  .summary-card {
+    background: var(--forest);
+    color: var(--surface);
+    border-radius: 19px;
+    padding: 18px 18px 16px;
+    position: sticky;
+    top: 72px;
+    box-shadow: 0 26px 54px -30px rgba(29, 42, 34, 0.62);
+    min-width: 0;
+  }
+  .summary-eyebrow { font-family: var(--mono); font-size: 8px; letter-spacing: 0.14em; color: rgba(253, 250, 244, 0.52); margin-bottom: 4px; }
+  .summary-card h2 { font-family: var(--serif); font-size: 21px; margin: 0 0 12px; font-weight: 700; letter-spacing: -0.01em; color: var(--surface); }
+  .sum-period { border: 1px solid rgba(253, 250, 244, 0.15); background: rgba(253, 250, 244, 0.06); border-radius: 11px; padding: 9px 11px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+  .sum-period span { display: block; font-family: var(--mono); font-size: 8px; letter-spacing: 0.09em; color: rgba(253, 250, 244, 0.5); text-transform: uppercase; margin-bottom: 2px; }
+  .sum-period b { font-family: var(--mono); font-size: 10.5px; font-weight: 600; color: var(--surface); }
+  .sum-tag { font-size: 9px; font-weight: 700; border-radius: 999px; padding: 3px 7px; background: rgba(255, 190, 140, 0.2); color: #ffcf9f; white-space: nowrap; }
+  .sum-items { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-direction: column; gap: 5px; }
+  .sum-items li { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: 11px; line-height: 1.5; }
+  .sum-items li span { color: rgba(253, 250, 244, 0.78); min-width: 0; }
+  .sum-items li span b { color: var(--surface); font-weight: 600; }
+  .sum-items li i { font-style: normal; font-family: var(--mono); font-size: 10px; color: rgba(253, 250, 244, 0.62); white-space: nowrap; }
+  .sum-empty { font-size: 10.5px; color: rgba(253, 250, 244, 0.55); padding: 6px 0 10px; }
+  .sum-lines { margin: 0; padding: 10px 0 0; border-top: 1px dashed rgba(253, 250, 244, 0.2); display: flex; flex-direction: column; gap: 5px; }
+  .sum-lines div { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: 10.5px; color: rgba(253, 250, 244, 0.68); }
+  .sum-lines dt { margin: 0; }
+  .sum-lines dd { margin: 0; font-family: var(--mono); font-size: 10.5px; color: rgba(253, 250, 244, 0.86); white-space: nowrap; }
+  .sum-lines .minus dd { color: #ffc08f; }
+  .sum-total { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-top: 11px; padding-top: 11px; border-top: 1px solid rgba(253, 250, 244, 0.24); }
+  .sum-total span { font-size: 11.5px; color: rgba(253, 250, 244, 0.8); }
+  .sum-total b { font-family: var(--serif); font-size: 28px; font-weight: 700; line-height: 1; letter-spacing: -0.02em; color: #fff6e8; }
+  .sum-note { margin-top: 11px; font-size: 9.5px; line-height: 1.65; color: rgba(253, 250, 244, 0.46); }
+  .sum-trust { margin-top: 10px; padding-top: 9px; border-top: 1px dashed rgba(253, 250, 244, 0.16); display: flex; gap: 5px 11px; flex-wrap: wrap; font-size: 9px; color: rgba(253, 250, 244, 0.56); }
+  .sum-trust span::before { content: "✓ "; color: #ffc08f; }
+
+  .success-view { max-width: 720px; margin: 0 auto; }
+  .success-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    padding: 30px 28px 26px;
+    box-shadow: 0 26px 60px -38px rgba(29, 42, 34, 0.5);
+    text-align: left;
+  }
+  .success-badge { display: inline-flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 9.5px; font-weight: 700; letter-spacing: 0.06em; color: var(--forest); background: rgba(31, 59, 47, 0.09); border: 1px solid rgba(31, 59, 47, 0.24); border-radius: 999px; padding: 5px 11px; margin-bottom: 14px; }
+  .success-card h2 { font-family: var(--serif); font-size: clamp(1.7rem, 3.4vw, 2.4rem); line-height: 1.15; letter-spacing: -0.025em; margin: 0 0 8px; }
+  .success-sub { margin: 0 0 18px; font-size: 12px; color: var(--muted); line-height: 1.75; }
+  .success-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; border: 1px solid var(--line); background: rgba(238, 231, 218, 0.45); border-radius: 13px; padding: 13px 14px; margin-bottom: 14px; }
+  .success-meta div { min-width: 0; }
+  .success-meta span { display: block; font-family: var(--mono); font-size: 8px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--subtle); margin-bottom: 2px; }
+  .success-meta b { font-size: 11.5px; font-weight: 600; word-break: break-word; }
+  .success-items { list-style: none; margin: 0 0 14px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+  .success-items li { display: flex; justify-content: space-between; gap: 12px; font-size: 11.5px; color: var(--muted); border-bottom: 1px dashed var(--line); padding-bottom: 6px; }
+  .success-items li:last-child { border-bottom: 0; }
+  .success-items li b { color: var(--ink); font-weight: 600; }
+  .success-total { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+  .success-total span { font-size: 11.5px; color: var(--muted); }
+  .success-total b { font-family: var(--serif); font-size: 28px; color: var(--forest); letter-spacing: -0.02em; }
+  .success-note { font-size: 10px; color: var(--subtle); line-height: 1.7; margin: 0 0 18px; }
+
+  @media (max-width: 900px) {
+    .checkout-grid { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+    .summary-card { position: static; }
+  }
+  @media (max-width: 620px) {
+    .container, .topbar-inner, .page { padding-left: 14px; padding-right: 14px; }
+    .topbar-inner { padding-top: 10px; padding-bottom: 10px; }
+    .brand-sub { display: none; }
+    .brand-mark { width: 30px; height: 30px; font-size: 13px; }
+    .brand-name { font-size: 16px; }
+    .top-pill { font-size: 9px; padding: 4px 8px; }
+    .page { padding-top: 18px; padding-bottom: 30px; }
+    .page-head { margin-bottom: 12px; gap: 6px; }
+    .page-head h1 { font-size: clamp(1.75rem, 9vw, 2.2rem); }
+    .page-head p { font-size: 10.5px; max-width: none; }
+    .stepper { gap: 5px; margin-bottom: 10px; }
+    .step-static, .step-btn { padding: 7px 6px; gap: 5px; min-height: 46px; border-radius: 10px; }
+    .step-num { width: 20px; height: 20px; font-size: 9px; }
+    .step-text b { font-size: 10px; }
+    .step-text small { display: none; }
+    .step-card { padding: 15px 13px 14px; border-radius: 16px; }
+    .step-head { margin-bottom: 12px; }
+    .step-head h2 { font-size: 20px; }
+    .date-row { grid-template-columns: 1fr 1fr; gap: 8px; }
+    .date-row .quick-days { grid-column: 1 / -1; }
+    .quick-days { gap: 5px; }
+    .quick-btn { flex: 1; height: 36px; padding: 0 6px; }
+    .gear-row { grid-template-columns: 32px minmax(0, 1fr) auto; gap: 8px; padding: 9px 8px; }
+    .gear-icon { width: 32px; height: 32px; border-radius: 8px; }
+    .gear-icon svg { width: 17px; height: 17px; }
+    .gear-name { font-size: 11.5px; }
+    .gear-spec { font-size: 9px; }
+    .qty-btn { width: 24px; height: 24px; }
+    .qty-num { width: 20px; font-size: 10px; }
+    .form-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+    .form-field.span-2 { grid-column: auto; }
+    .pickup-group { grid-template-columns: 1fr; }
+    .step-actions { gap: 8px; }
+    .primary-btn { padding: 0 14px; font-size: 11.5px; }
+    .summary-card { padding: 15px 15px 13px; border-radius: 16px; }
+    .summary-card h2 { font-size: 19px; margin-bottom: 9px; }
+    .success-card { padding: 22px 17px 20px; border-radius: 18px; }
+    .success-meta { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition-duration: 0.01ms !important; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="#">
+      <span class="brand-mark">野</span>
+      <span class="brand-text">
+        <span class="brand-name">野行 WILDGO<span>RENTAL</span></span>
+        <span class="brand-sub">轻量露营装备租赁 · 上海 / 杭州</span>
+      </span>
+    </a>
+    <span class="top-pill">周末轻装出发 · 押金归还退回</span>
+  </div>
+</header>
+
+<main class="page">
+  <div class="page-head">
+    <div>
+      <div class="eyebrow">Rental Checkout · 3 步完成预订</div>
+      <h1>把周末，交给<em>山野</em>。</h1>
+    </div>
+    <p>选好租期与装备，我们会提前完成清洁与安全检查。轻装出发，把时间留给风、树影和篝火。</p>
+  </div>
+
+  <div class="checkout-grid" id="checkoutGrid">
+    <div class="checkout-main">
+      <ol class="stepper" id="stepper" aria-label="结账步骤"></ol>
+
+      <section class="step-card" id="step1" data-step="1">
+        <div class="step-head">
+          <div class="step-kicker">STEP 01 / 3</div>
+          <h2>先定下出发的日子。</h2>
+          <p>租满 3 天租金 9 折，租满 5 天租金 8 折。数量以门店库存为准。</p>
+        </div>
+
+        <div class="date-row">
+          <div class="field">
+            <label for="startDate">取用日期</label>
+            <input type="date" id="startDate" value="2026-12-19">
+          </div>
+          <div class="field">
+            <label for="endDate">归还日期</label>
+            <input type="date" id="endDate" value="2026-12-22">
+          </div>
+          <div class="quick-days" role="group" aria-label="快捷租期">
+            <button type="button" class="quick-btn" data-days="2">2 天</button>
+            <button type="button" class="quick-btn" data-days="3">3 天</button>
+            <button type="button" class="quick-btn" data-days="5">5 天</button>
+          </div>
+        </div>
+        <div class="inline-error" id="dateError" role="alert"></div>
+
+        <div class="gear-head">
+          <h3>选择装备</h3>
+          <span>已选 <b id="gearCount">0</b> 件 · 单件价格按天计算</span>
+        </div>
+        <div class="gear-list" id="gearList"></div>
+
+        <div class="step-actions">
+          <div class="inline-error" id="step1Error" role="alert" style="margin-top:0;"></div>
+          <button type="button" class="primary-btn" id="next1">下一步：附加服务 <span aria-hidden="true">→</span></button>
+        </div>
+      </section>
+
+      <section class="step-card" id="step2" data-step="2" hidden>
+        <div class="step-head">
+          <div class="step-kicker">STEP 02 / 3</div>
+          <h2>让露营更省心一点。</h2>
+          <p>可选保障与送达服务；如果有优惠码，可以在这里使用。</p>
+        </div>
+
+        <div class="addon-list">
+          <label class="addon-card" id="addonCardInsurance">
+            <input type="checkbox" id="addonInsurance">
+            <span class="addon-check" aria-hidden="true">✓</span>
+            <span class="addon-info">
+              <b>安心保障</b>
+              <small>装备意外损坏或丢失，最高赔付 ¥2,000（单笔订单）</small>
+            </span>
+            <span class="addon-price">+ ¥30</span>
+          </label>
+          <label class="addon-card" id="addonCardDelivery">
+            <input type="checkbox" id="addonDelivery">
+            <span class="addon-check" aria-hidden="true">✓</span>
+            <span class="addon-info">
+              <b>营地送达与回收</b>
+              <small>市区 30km 内送达营地，行程结束后上门回收</small>
+            </span>
+            <span class="addon-price">+ ¥25</span>
+          </label>
+        </div>
+
+        <div class="promo-block">
+          <label class="field-label" for="promoInput">优惠码 / Promo Code</label>
+          <div class="promo-row">
+            <input type="text" id="promoInput" placeholder="输入优惠码，例如 WILD10" autocomplete="off" spellcheck="false" maxlength="20">
+            <button type="button" id="applyPromo">应用</button>
+          </div>
+          <div class="promo-error" id="promoError" role="alert"></div>
+          <div class="promo-box" id="promoBox"></div>
+        </div>
+
+        <div class="step-actions">
+          <button type="button" class="ghost-btn" id="back2">← 上一步</button>
+          <button type="button" class="primary-btn" id="next2">下一步：联系与确认 <span aria-hidden="true">→</span></button>
+        </div>
+      </section>
+
+      <section class="step-card" id="step3" data-step="3" hidden>
+        <div class="step-head">
+          <div class="step-kicker">STEP 03 / 3</div>
+          <h2>最后，确认一下出发信息。</h2>
+          <p>请填写取还装备时需要核对的信息，带 * 为必填项。</p>
+        </div>
+
+        <form id="contactForm" novalidate>
+          <div class="form-grid">
+            <div class="form-field">
+              <label for="contactName">姓名 <em>*</em></label>
+              <input type="text" id="contactName" autocomplete="name" placeholder="取装备时核对身份">
+              <div class="field-error" id="err-contactName" role="alert"></div>
+            </div>
+            <div class="form-field">
+              <label for="contactPhone">手机号 <em>*</em></label>
+              <input type="tel" id="contactPhone" inputmode="numeric" autocomplete="tel" placeholder="11 位手机号">
+              <div class="field-error" id="err-contactPhone" role="alert"></div>
+            </div>
+            <div class="form-field span-2">
+              <label for="contactEmail">邮箱 <em>*</em></label>
+              <input type="email" id="contactEmail" autocomplete="email" placeholder="用于接收预订确认与归还提醒">
+              <div class="field-error" id="err-contactEmail" role="alert"></div>
+            </div>
+            <div class="form-field span-2">
+              <span class="field-label" style="display:block; margin-bottom:5px;">取还方式</span>
+              <div class="pickup-group" role="radiogroup" aria-label="取还方式">
+                <label class="pickup-opt">
+                  <input type="radio" name="pickup" id="pickupPickup" value="pickup" checked>
+                  <span class="pickup-card"><b>门店自取</b><small>静安店 · 徐汇店 · 免费</small></span>
+                </label>
+                <label class="pickup-opt">
+                  <input type="radio" name="pickup" id="pickupDelivery" value="delivery">
+                  <span class="pickup-card"><b>配送上门</b><small>需搭配「营地送达」服务</small></span>
+                </label>
+              </div>
+            </div>
+            <div class="form-field span-2">
+              <label for="contactNote">备注（可选）</label>
+              <textarea id="contactNote" rows="2" maxlength="160" placeholder="例如：需要儿童睡袋、晚到取件等"></textarea>
+            </div>
+          </div>
+
+          <div class="step-actions">
+            <button type="button" class="ghost-btn" id="back3">← 上一步</button>
+            <button type="submit" class="primary-btn" id="submitBtn">确认并提交订单 <span id="submitAmount">¥0.00</span></button>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <aside class="summary-card" id="summaryCard" aria-label="费用明细"></aside>
+  </div>
+
+  <section class="success-view" id="successView" hidden></section>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  var GEAR = [
+    { id: 'tent', name: '云杉 2P 双层帐', spec: '双人 · 2.1kg · 防雨 3000mm', price: 68, stock: 4, icon: 'tent' },
+    { id: 'bag', name: '羽绒木乃伊睡袋', spec: '舒适温标 -5°C · 850g', price: 32, stock: 6, icon: 'bag' },
+    { id: 'lamp', name: '萤火氛围营地灯', spec: '暖光三档 · 续航 18h', price: 18, stock: 8, icon: 'lamp' },
+    { id: 'chair', name: '轻量月亮椅', spec: '承重 120kg · 0.9kg', price: 22, stock: 5, icon: 'chair' }
+  ];
+  var ICONS = {
+    tent: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4 2.5 20h19L12 4Z"></path><path d="m12 4 3.6 16"></path><path d="M8.6 14h6.8"></path></svg>',
+    bag: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="3" width="12" height="18" rx="5"></rect><path d="M9 8h6"></path><path d="M9 12h4"></path></svg>',
+    lamp: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="5"></circle><path d="M12 14v4"></path><path d="M8 21h8"></path><path d="M12 2v1"></path></svg>',
+    chair: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v9h10V4"></path><path d="M4 13h16"></path><path d="m7 13 2 7"></path><path d="m17 13-2 7"></path></svg>'
+  };
+  var PROMOS = {
+    WILD10: { desc: '折后租金立减 10%' },
+    FIRST50: { desc: '首单立减 ¥50' }
+  };
+  var STEPS = [
+    { n: 1, label: '租期与装备', sub: '选择日期与装备' },
+    { n: 2, label: '附加服务与优惠', sub: '保障、送达与优惠码' },
+    { n: 3, label: '联系与确认', sub: '填写联系信息并提交' }
+  ];
+  var DEFAULTS = {
+    start: '2026-12-19',
+    end: '2026-12-22',
+    qty: { tent: 1, bag: 2, lamp: 0, chair: 0 }
+  };
+
+  var state = {
+    step: 1,
+    start: DEFAULTS.start,
+    end: DEFAULTS.end,
+    qty: Object.assign({}, DEFAULTS.qty),
+    insurance: false,
+    delivery: false,
+    promo: null,
+    contact: { name: '', phone: '', email: '', pickup: 'pickup', note: '' },
+    orderNo: null
+  };
+
+  var checkoutGrid = document.getElementById('checkoutGrid');
+  var successView = document.getElementById('successView');
+  var stepper = document.getElementById('stepper');
+  var gearList = document.getElementById('gearList');
+  var summaryCard = document.getElementById('summaryCard');
+  var startDate = document.getElementById('startDate');
+  var endDate = document.getElementById('endDate');
+  var dateError = document.getElementById('dateError');
+  var step1Error = document.getElementById('step1Error');
+  var gearCountEl = document.getElementById('gearCount');
+  var promoBox = document.getElementById('promoBox');
+  var promoInput = document.getElementById('promoInput');
+  var promoError = document.getElementById('promoError');
+  var addonInsurance = document.getElementById('addonInsurance');
+  var addonDelivery = document.getElementById('addonDelivery');
+  var addonCardInsurance = document.getElementById('addonCardInsurance');
+  var addonCardDelivery = document.getElementById('addonCardDelivery');
+  var contactName = document.getElementById('contactName');
+  var contactPhone = document.getElementById('contactPhone');
+  var contactEmail = document.getElementById('contactEmail');
+  var contactNote = document.getElementById('contactNote');
+
+  function esc(value) {
+    return String(value == null ? '' : value)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  function money(value) {
+    var n = Math.max(0, Math.round(value * 100) / 100);
+    return '¥' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  function parseDate(str) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(str || '');
+    if (!m) return null;
+    var d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    if (d.getFullYear() !== Number(m[1]) || d.getMonth() !== Number(m[2]) - 1 || d.getDate() !== Number(m[3])) return null;
+    return d;
+  }
+
+  function formatDate(d) {
+    function p(n) { return n < 10 ? '0' + n : String(n); }
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+  }
+
+  function addDays(startStr, n) {
+    var d = parseDate(startStr);
+    if (!d) return state.end;
+    d.setDate(d.getDate() + n);
+    return formatDate(d);
+  }
+
+  function rentalDays() {
+    var s = parseDate(state.start);
+    var e = parseDate(state.end);
+    if (!s || !e) return 0;
+    var diff = Math.round((e.getTime() - s.getTime()) / 86400000);
+    return diff >= 1 ? diff : 0;
+  }
+
+  function computeSummary() {
+    var days = rentalDays();
+    var lines = [];
+    var itemCount = 0;
+    var rentalSubtotal = 0;
+    GEAR.forEach(function (g) {
+      var q = state.qty[g.id] || 0;
+      if (q > 0) {
+        itemCount += q;
+        var sub = g.price * q * days;
+        rentalSubtotal += sub;
+        lines.push({ gear: g, qty: q, sub: sub });
+      }
+    });
+    var durationRate = days >= 5 ? 0.8 : (days >= 3 ? 0.9 : 1.0);
+    var durationDiscount = rentalSubtotal * (1 - durationRate);
+    var afterDuration = rentalSubtotal - durationDiscount;
+    var addons = (state.insurance ? 30 : 0) + (state.delivery ? 25 : 0);
+    var beforePromo = afterDuration + addons;
+    var promoDiscount = 0;
+    var promoInfo = null;
+    if (state.promo === 'WILD10') {
+      promoDiscount = afterDuration * 0.1;
+      promoInfo = { code: 'WILD10', desc: PROMOS.WILD10.desc, amount: promoDiscount };
+    } else if (state.promo === 'FIRST50') {
+      promoDiscount = Math.min(50, beforePromo);
+      promoInfo = { code: 'FIRST50', desc: PROMOS.FIRST50.desc, amount: promoDiscount };
+    }
+    var total = Math.max(0, beforePromo - promoDiscount);
+    return {
+      days: days, lines: lines, itemCount: itemCount,
+      rentalSubtotal: rentalSubtotal, durationRate: durationRate,
+      durationDiscount: durationDiscount, afterDuration: afterDuration,
+      addons: addons, beforePromo: beforePromo,
+      promoInfo: promoInfo, promoDiscount: promoDiscount, total: total
+    };
+  }
+
+  function renderStepper() {
+    stepper.innerHTML = STEPS.map(function (s) {
+      var cls = s.n < state.step ? 'done' : (s.n === state.step ? 'current' : 'upcoming');
+      var inner = '<span class="step-num">' + (s.n < state.step ? '✓' : s.n) + '</span>' +
+        '<span class="step-text"><b>' + esc(s.label) + '</b><small>' + esc(s.sub) + '</small></span>';
+      var body = s.n < state.step
+        ? '<button type="button" class="step-btn" data-go="' + s.n + '">' + inner + '</button>'
+        : '<div class="step-static">' + inner + '</div>';
+      return '<li class="step-item ' + cls + '"' + (s.n === state.step ? ' aria-current="step"' : '') + '>' + body + '</li>';
+    }).join('');
+  }
+
+  function setStep(n) {
+    state.step = n;
+    document.querySelectorAll('.step-card').forEach(function (sec) {
+      sec.hidden = Number(sec.getAttribute('data-step')) !== n;
+    });
+    renderStepper();
+    updateSummary();
+    checkoutGrid.scrollIntoView({ block: 'nearest' });
+  }
+
+  function renderGearList() {
+    gearList.innerHTML = GEAR.map(function (g) {
+      return '<div class="gear-row" data-id="' + g.id + '">' +
+        '<div class="gear-icon" aria-hidden="true">' + ICONS[g.icon] + '</div>' +
+        '<div class="gear-info">' +
+          '<div class="gear-name">' + esc(g.name) + '</div>' +
+          '<div class="gear-spec">' + esc(g.spec) + '</div>' +
+          '<div class="gear-price">¥' + g.price + ' <small>/ 天 · 库存 ' + g.stock + '</small></div>' +
+        '</div>' +
+        '<div class="gear-side">' +
+          '<div class="qty-ctrl">' +
+            '<button type="button" class="qty-btn" data-id="' + g.id + '" data-delta="-1" aria-label="减少 ' + esc(g.name) + '">−</button>' +
+            '<span class="qty-num" id="qty-' + g.id + '">0</span>' +
+            '<button type="button" class="qty-btn" data-id="' + g.id + '" data-delta="1" aria-label="增加 ' + esc(g.name) + '">+</button>' +
+          '</div>' +
+          '<div class="gear-sub" id="sub-' + g.id + '">—</div>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+  }
+
+  function updateGearUI() {
+    var days = rentalDays();
+    var count = 0;
+    GEAR.forEach(function (g) {
+      var q = state.qty[g.id] || 0;
+      count += q;
+      var qtyEl = document.getElementById('qty-' + g.id);
+      if (qtyEl) qtyEl.textContent = String(q);
+      var subEl = document.getElementById('sub-' + g.id);
+      if (subEl) subEl.textContent = q > 0 && days > 0 ? money(g.price * q * days) : '—';
+      var row = gearList.querySelector('.gear-row[data-id="' + g.id + '"]');
+      if (row) row.classList.toggle('has-items', q > 0);
+      var btns = gearList.querySelectorAll('.qty-btn[data-id="' + g.id + '"]');
+      btns.forEach(function (btn) {
+        var delta = Number(btn.getAttribute('data-delta'));
+        btn.disabled = delta > 0 ? q >= g.stock : q <= 0;
+      });
+    });
+    gearCountEl.textContent = String(count);
+  }
+
+  function renderPromoUI() {
+    var days = rentalDays();
+    var summary = computeSummary();
+    if (state.promo && PROMOS[state.promo]) {
+      promoBox.innerHTML = '<div class="promo-chip">' +
+        '<span class="promo-code">' + esc(state.promo) + '</span>' +
+        '<span class="promo-desc">' + esc(PROMOS[state.promo].desc) + '</span>' +
+        '<b>−' + money(summary.promoDiscount) + '</b>' +
+        '<button type="button" class="promo-remove" id="promoRemove">移除</button>' +
+      '</div>';
+    } else {
+      promoBox.innerHTML = '<div class="promo-hint">可用优惠码：<code>WILD10</code> 租金 9 折或 <code>FIRST50</code> 立减 ¥50</div>';
+    }
+    return days;
+  }
+
+  function updateSummary() {
+    var s = computeSummary();
+    var days = s.days;
+    var validDates = days > 0;
+    dateError.textContent = validDates ? '' : '归还日期必须晚于取用日期。';
+    document.querySelectorAll('.quick-btn').forEach(function (btn) {
+      btn.classList.toggle('is-active', validDates && Number(btn.getAttribute('data-days')) === days);
+    });
+
+    var periodText = state.start + ' → ' + state.end + ' · ' + (validDates ? days + ' 天' : '— 天');
+    var discountTag = '';
+    if (validDates && days >= 5) discountTag = '<span class="sum-tag">5 天 8 折</span>';
+    else if (validDates && days >= 3) discountTag = '<span class="sum-tag">3 天 9 折</span>';
+
+    var itemsHtml = s.lines.length
+      ? '<ul class="sum-items">' + s.lines.map(function (line) {
+          return '<li><span>' + esc(line.gear.name) + ' <i>× ' + line.qty + '</i></span><i>' + money(line.sub) + '</i></li>';
+        }).join('') + '</ul>'
+      : '<div class="sum-empty">还没有选择装备</div>';
+
+    var lineRows = [];
+    lineRows.push('<div><dt>租金小计' + (validDates ? '（' + days + ' 天）' : '') + '</dt><dd>' + money(s.rentalSubtotal) + '</dd></div>');
+    if (s.durationDiscount > 0) {
+      lineRows.push('<div class="minus"><dt>租期折扣（' + (days >= 5 ? '8 折' : '9 折') + '）</dt><dd>−' + money(s.durationDiscount) + '</dd></div>');
+    }
+    if (state.insurance) lineRows.push('<div><dt>安心保障</dt><dd>' + money(30) + '</dd></div>');
+    if (state.delivery) lineRows.push('<div><dt>营地送达与回收</dt><dd>' + money(25) + '</dd></div>');
+    if (s.promoInfo) lineRows.push('<div class="minus"><dt>优惠码 ' + esc(s.promoInfo.code) + '</dt><dd>−' + money(s.promoDiscount) + '</dd></div>');
+
+    summaryCard.innerHTML =
+      '<div class="summary-eyebrow">ORDER SUMMARY</div>' +
+      '<h2>费用明细</h2>' +
+      '<div class="sum-period"><div><span>租期 / Rental Period</span><b>' + esc(periodText) + '</b></div>' + discountTag + '</div>' +
+      itemsHtml +
+      '<dl class="sum-lines">' + lineRows.join('') + '</dl>' +
+      '<div class="sum-total"><span>应付合计</span><b>' + money(s.total) + '</b></div>' +
+      '<div class="sum-note">另含 ¥300 押金，归还验收后原路退回，不计入合计。取消订单请在取用前 24 小时操作。</div>' +
+      '<div class="sum-trust"><span>出发前清洁消毒</span><span>装备损坏可赔</span><span>支持改期一次</span></div>';
+
+    var submitAmount = document.getElementById('submitAmount');
+    if (submitAmount) submitAmount.textContent = money(s.total);
+    renderPromoUI();
+    updateGearUI();
+  }
+
+  function updateAddonCards() {
+    addonInsurance.checked = state.insurance;
+    addonDelivery.checked = state.delivery;
+    addonCardInsurance.classList.toggle('checked', state.insurance);
+    addonCardDelivery.classList.toggle('checked', state.delivery);
+  }
+
+  function applyPromo() {
+    var code = (promoInput.value || '').trim().toUpperCase();
+    promoError.textContent = '';
+    promoError.style.color = '';
+    if (!code) {
+      promoError.textContent = '请输入优惠码。';
+      return;
+    }
+    if (!PROMOS[code]) {
+      promoError.textContent = '优惠码无效，请检查后重试。';
+      return;
+    }
+    state.promo = code;
+    promoInput.value = '';
+    updateSummary();
+    promoError.textContent = '已应用优惠码 ' + code + '。';
+    promoError.style.color = 'var(--forest)';
+  }
+
+  function applyQuickDays(days) {
+    state.end = addDays(state.start, days);
+    endDate.value = state.end;
+    step1Error.textContent = '';
+    updateSummary();
+  }
+
+  function validateContact() {
+    var errors = {};
+    var name = (state.contact.name || '').trim();
+    var phone = (state.contact.phone || '').trim();
+    var email = (state.contact.email || '').trim();
+    if (name.length < 2) errors.name = '请填写至少 2 个字符的姓名。';
+    if (!/^1\d{10}$/.test(phone)) errors.phone = '请输入 11 位手机号（以 1 开头）。';
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.email = '请输入有效的邮箱地址。';
+    return errors;
+  }
+
+  function clearFieldErrors() {
+    ['contactName', 'contactPhone', 'contactEmail'].forEach(function (id) {
+      var input = document.getElementById(id);
+      var err = document.getElementById('err-' + id);
+      if (input) input.classList.remove('invalid');
+      if (input) input.removeAttribute('aria-invalid');
+      if (err) err.textContent = '';
+    });
+  }
+
+  function submitOrder() {
+    var errors = validateContact();
+    clearFieldErrors();
+    var firstInvalid = null;
+    var fieldMap = { name: 'contactName', phone: 'contactPhone', email: 'contactEmail' };
+    Object.keys(errors).forEach(function (key) {
+      var input = document.getElementById(fieldMap[key]);
+      var err = document.getElementById('err-' + fieldMap[key]);
+      if (input) {
+        input.classList.add('invalid');
+        input.setAttribute('aria-invalid', 'true');
+        if (!firstInvalid) firstInvalid = input;
+      }
+      if (err) err.textContent = errors[key];
+    });
+    if (firstInvalid) {
+      firstInvalid.focus();
+      return;
+    }
+    var summary = computeSummary();
+    var compactDate = state.start.replace(/-/g, '').slice(2);
+    state.orderNo = 'WG-' + compactDate + '-' + String(1000 + Math.floor(Math.random() * 9000));
+    var pickupLabel = state.contact.pickup === 'delivery' ? '配送上门' : '门店自取（静安店）';
+    var items = summary.lines.map(function (line) {
+      return '<li><span><b>' + esc(line.gear.name) + '</b> × ' + line.qty + '</span><span>' + money(line.sub) + '</span></li>';
+    }).join('');
+    successView.innerHTML = '<div class="success-card">' +
+      '<div class="success-badge">✓ 预订成功 · BOOKING CONFIRMED</div>' +
+      '<h2>山野已为你留好位置。</h2>' +
+      '<p class="success-sub">确认信息已发送至 ' + esc(state.contact.email.trim()) + '，请于取用日携带有效身份证件。出发前 24 小时可免费取消。</p>' +
+      '<div class="success-meta">' +
+        '<div><span>订单号 / Order</span><b>' + esc(state.orderNo) + '</b></div>' +
+        '<div><span>租期 / Dates</span><b>' + esc(state.start + ' → ' + state.end + ' · ' + summary.days + ' 天') + '</b></div>' +
+        '<div><span>联系人 / Contact</span><b>' + esc(state.contact.name.trim() + ' · ' + state.contact.phone.trim()) + '</b></div>' +
+        '<div><span>取还方式 / Pickup</span><b>' + esc(pickupLabel) + '</b></div>' +
+      '</div>' +
+      '<ul class="success-items">' + (items || '<li><span>暂无装备</span></li>') + '</ul>' +
+      '<div class="success-total"><span>应付合计（到店 / 线上支付）</span><b>' + money(summary.total) + '</b></div>' +
+      '<p class="success-note">另含 ¥300 押金，归还验收后原路退回。如需修改订单，请提前联系门店或回复确认邮件。</p>' +
+      '<button type="button" class="primary-btn" id="resetBooking">重新预订 <span aria-hidden="true">↺</span></button>' +
+    '</div>';
+    checkoutGrid.hidden = true;
+    successView.hidden = false;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function resetBooking() {
+    state = {
+      step: 1,
+      start: DEFAULTS.start,
+      end: DEFAULTS.end,
+      qty: Object.assign({}, DEFAULTS.qty),
+      insurance: false,
+      delivery: false,
+      promo: null,
+      contact: { name: '', phone: '', email: '', pickup: 'pickup', note: '' },
+      orderNo: null
+    };
+    startDate.value = state.start;
+    endDate.value = state.end;
+    addonInsurance.checked = false;
+    addonDelivery.checked = false;
+    addonCardInsurance.classList.remove('checked');
+    addonCardDelivery.classList.remove('checked');
+    promoInput.value = '';
+    promoError.textContent = '';
+    promoError.style.color = '';
+    contactName.value = '';
+    contactPhone.value = '';
+    contactEmail.value = '';
+    contactNote.value = '';
+    document.getElementById('pickupPickup').checked = true;
+    document.getElementById('pickupDelivery').checked = false;
+    clearFieldErrors();
+    step1Error.textContent = '';
+    updateAddonCards();
+    successView.hidden = true;
+    checkoutGrid.hidden = false;
+    setStep(1);
+    updateSummary();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // ---------- Event wiring ----------
+  renderGearList();
+  startDate.value = state.start;
+  endDate.value = state.end;
+  addonInsurance.checked = state.insurance;
+  addonDelivery.checked = state.delivery;
+  renderStepper();
+  updateSummary();
+  document.querySelectorAll('.step-card').forEach(function (sec) {
+    sec.hidden = Number(sec.getAttribute('data-step')) !== state.step;
+  });
+
+  startDate.addEventListener('change', function () {
+    state.start = startDate.value;
+    step1Error.textContent = '';
+    updateSummary();
+  });
+  endDate.addEventListener('change', function () {
+    state.end = endDate.value;
+    step1Error.textContent = '';
+    updateSummary();
+  });
+  document.querySelectorAll('.quick-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      applyQuickDays(Number(btn.getAttribute('data-days')));
+    });
+  });
+
+  gearList.addEventListener('click', function (event) {
+    var btn = event.target.closest('.qty-btn');
+    if (!btn) return;
+    var id = btn.getAttribute('data-id');
+    var delta = Number(btn.getAttribute('data-delta'));
+    var gear = GEAR.filter(function (g) { return g.id === id; })[0];
+    if (!gear) return;
+    var current = state.qty[id] || 0;
+    state.qty[id] = Math.max(0, Math.min(gear.stock, current + delta));
+    step1Error.textContent = '';
+    updateSummary();
+  });
+
+  document.getElementById('next1').addEventListener('click', function () {
+    var s = computeSummary();
+    if (s.days === 0) {
+      step1Error.textContent = '请检查租期：归还日期必须晚于取用日期。';
+      return;
+    }
+    if (s.itemCount === 0) {
+      step1Error.textContent = '请至少选择一件装备再继续。';
+      return;
+    }
+    step1Error.textContent = '';
+    setStep(2);
+  });
+
+  stepper.addEventListener('click', function (event) {
+    var btn = event.target.closest('.step-btn');
+    if (!btn) return;
+    var target = Number(btn.getAttribute('data-go'));
+    if (target >= 1 && target < state.step) setStep(target);
+  });
+
+  addonInsurance.addEventListener('change', function () {
+    state.insurance = addonInsurance.checked;
+    addonCardInsurance.classList.toggle('checked', state.insurance);
+    updateSummary();
+  });
+  addonDelivery.addEventListener('change', function () {
+    state.delivery = addonDelivery.checked;
+    addonCardDelivery.classList.toggle('checked', state.delivery);
+    updateSummary();
+  });
+  document.getElementById('applyPromo').addEventListener('click', applyPromo);
+  promoInput.addEventListener('keydown', function (event) {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      applyPromo();
+    }
+  });
+  promoBox.addEventListener('click', function (event) {
+    var btn = event.target.closest('#promoRemove');
+    if (!btn) return;
+    state.promo = null;
+    promoError.textContent = '';
+    promoError.style.color = '';
+    updateSummary();
+  });
+
+  document.getElementById('back2').addEventListener('click', function () { setStep(1); });
+  document.getElementById('next2').addEventListener('click', function () { setStep(3); });
+  document.getElementById('back3').addEventListener('click', function () { setStep(2); });
+
+  document.getElementById('contactForm').addEventListener('submit', function (event) {
+    event.preventDefault();
+    submitOrder();
+  });
+  document.getElementById('contactForm').addEventListener('input', function (event) {
+    var t = event.target;
+    if (t.id === 'contactName') state.contact.name = t.value;
+    else if (t.id === 'contactPhone') state.contact.phone = t.value;
+    else if (t.id === 'contactEmail') state.contact.email = t.value;
+    else if (t.id === 'contactNote') state.contact.note = t.value;
+    if (t.classList && t.classList.contains('invalid')) {
+      t.classList.remove('invalid');
+      t.removeAttribute('aria-invalid');
+      var err = document.getElementById('err-' + t.id);
+      if (err) err.textContent = '';
+    }
+  });
+  document.getElementById('contactForm').addEventListener('change', function (event) {
+    var t = event.target;
+    if (t.name === 'pickup') state.contact.pickup = t.value;
+  });
+
+  successView.addEventListener('click', function (event) {
+    if (event.target.closest('#resetBooking')) resetBooking();
+  });
+})();
+</script>
+</body>
+</html>
