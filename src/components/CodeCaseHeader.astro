@@ -1,14 +1,22 @@
 ---
-import type { CodeCase } from '../data/codeEvals';
 import { formatBytes } from '../lib/format';
 
+interface HeaderItem {
+	id: string;
+	type: 'frontend' | 'backend' | '3d';
+	title: string;
+	tags: string[];
+	prompt: string;
+	artifact: { lines: number | null; bytes: number | null };
+}
+
 interface Props {
-	item: CodeCase;
+	item: HeaderItem;
 	badge: string;
 }
 
 const { item: c, badge } = Astro.props;
-const typeLabel = c.type === 'frontend' ? '前端 · HTML' : '后端 · Python';
+const typeLabel = c.type === 'frontend' ? '前端 · HTML' : c.type === '3d' ? '3D · Blender' : '后端 · Python';
 ---
 
 <header class="bench-card__head">

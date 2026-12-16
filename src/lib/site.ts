@@ -11,6 +11,7 @@ export const NAV_LINKS = [
 	{ href: '', label: '首页' },
 	{ href: 'image-bench/', label: '生图评测' },
 	{ href: 'code-bench/', label: '编程评测' },
+	{ href: '3d-bench/', label: '3D评测' },
 	{ href: 'tags/', label: '标签' },
 	{ href: 'search/', label: '搜索' },
 	{ href: 'about/', label: '关于' },
