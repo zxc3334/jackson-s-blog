@@ -9,6 +9,7 @@ export const SITE = {
 
 export const NAV_LINKS = [
 	{ href: '', label: '首页' },
+	{ href: 'notes/', label: '笔记' },
 	{ href: 'image-bench/', label: '生图评测' },
 	{ href: 'code-bench/', label: '编程评测' },
 	{ href: '3d-bench/', label: '3D评测' },

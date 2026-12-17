@@ -10,6 +10,7 @@ const posts = defineCollection({
     tags: z.array(z.string()),
     draft: z.boolean(),
     description: z.string().optional(),
+    interactive: z.string().optional(),
   }),
 });
 

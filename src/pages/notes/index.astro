@@ -1,0 +1,22 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PostList from '../../components/PostList.astro';
+import { getPublishedPosts } from '../../lib/posts';
+import { absoluteUrl, url } from '../../lib/site';
+
+const allPosts = await getPublishedPosts();
+const notes = allPosts.filter((post) => post.id.startsWith('notes/') || post.data.tags.includes('Notes'));
+---
+
+<BaseLayout
+	title="技术笔记"
+	description="前沿 AI、Agent 与底层工程架构的深度拆解笔记（含交互式精排版）。"
+	canonical={absoluteUrl('notes/', Astro.site)}
+>
+	<h1>技术笔记</h1>
+	<p class="page-intro">
+		收录前沿 AI、Agent 与系统底层架构的深度拆解笔记（共 {notes.length} 篇），带「交互精排版」标记的篇目内置可互动架构图解与滑动目录。
+		· <a href={url('posts/')}>查看全部文章</a>
+	</p>
+	<PostList posts={notes} showExcerpt />
+</BaseLayout>

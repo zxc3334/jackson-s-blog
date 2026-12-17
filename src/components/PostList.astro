@@ -1,6 +1,7 @@
 ---
 import type { Post } from '../lib/posts';
 import { formatDate, makeExcerpt, postPath, readingTime, tagPath } from '../lib/posts';
+import { url } from '../lib/site';
 
 interface Props {
 	posts: Post[];
@@ -18,6 +19,14 @@ const { posts, showExcerpt = false } = Astro.props;
 				<span class="post-date">
 					<time datetime={formatDate(post.data.date)}>{formatDate(post.data.date)}</time>
 					· {readingTime(post.body ?? '')}
+					{
+						post.data.interactive && (
+							<>
+								{' '}
+								· <a href={url(post.data.interactive)}>交互精排版 ↗</a>
+							</>
+						)
+					}
 				</span>
 				{showExcerpt && makeExcerpt(post) && <p class="post-excerpt">{makeExcerpt(post)}</p>}
 				<ul class="tag-list">

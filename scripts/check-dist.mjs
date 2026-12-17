@@ -24,7 +24,7 @@ const files = [];
 })(DIST);
 
 const rel = files.map((f) => f.slice(DIST.length + 1));
-const required = ['index.html', '404.html', 'about/index.html', 'tags/index.html', 'posts/index.html', 'search/index.html', 'image-bench/index.html', 'code-bench/index.html', '3d-bench/index.html', 'rss.xml', 'favicon.svg'];
+const required = ['index.html', '404.html', 'about/index.html', 'tags/index.html', 'posts/index.html', 'notes/index.html', 'search/index.html', 'image-bench/index.html', 'code-bench/index.html', '3d-bench/index.html', 'rss.xml', 'favicon.svg'];
 check(
 	required.every((f) => rel.includes(f)),
 	'必需产物齐备',
