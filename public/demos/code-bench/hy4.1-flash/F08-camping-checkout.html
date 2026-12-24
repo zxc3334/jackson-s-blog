@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>野行 WILDGO · 露营装备租赁结账</title>
+<style>
+  :root {
+    --primary: #2F5233;
+    --primary-dark: #223D25;
+    --primary-light: #E8EFE9;
+    --accent: #D97745;
+    --bg: #F7F5F0;
+    --card: #FFFFFF;
+    --border: #E5E0D8;
+    --text: #2C2A26;
+    --text-muted: #6B655C;
+    --error: #D93025;
+    --error-bg: #FDECEA;
+    --radius: 12px;
+    --shadow: 0 4px 20px rgba(44, 42, 38, 0.05);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  input, button, textarea { font-family: inherit; font-size: inherit; }
+  button { cursor: pointer; }
+
+  /* Header */
+  .site-header {
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+  .header-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand svg { width: 28px; height: 28px; color: var(--primary); }
+  .brand-name { font-size: 20px; font-weight: 700; letter-spacing: 1px; color: var(--primary); }
+  .brand-name small { font-size: 11px; font-weight: 600; letter-spacing: 2px; margin-left: 4px; opacity: 0.8; }
+  .slogan { font-size: 13px; color: var(--text-muted); letter-spacing: 1px; }
+
+  /* Layout */
+  .container { max-width: 1200px; margin: 0 auto; padding: 32px 24px 64px; }
+  .main-grid { display: grid; grid-template-columns: 1fr 360px; gap: 32px; align-items: start; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    box-shadow: var(--shadow);
+  }
+  h2 { font-size: 20px; font-weight: 700; margin-bottom: 16px; color: var(--text); }
+  h3 { font-size: 15px; font-weight: 600; margin: 28px 0 12px; color: var(--text); }
+
+  /* Stepper */
+  .stepper {
+    display: flex;
+    align-items: center;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 24px;
+    margin-bottom: 24px;
+    box-shadow: var(--shadow);
+  }
+  .step {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-muted);
+    white-space: nowrap;
+    background: none;
+    border: none;
+    padding: 4px;
+    transition: color 0.2s;
+  }
+  .step .num {
+    width: 26px; height: 26px;
+    border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: var(--bg); border: 1px solid var(--border);
+    font-size: 12px; font-weight: 700; color: var(--text-muted);
+    transition: all 0.2s;
+  }
+  .step.active { color: var(--primary); }
+  .step.active .num { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .step.done { color: var(--primary); cursor: pointer; }
+  .step.done .num { background: var(--primary-light); border-color: var(--primary); color: var(--primary); }
+  .step.done:hover { opacity: 0.8; }
+  .step-line { flex: 1; height: 1px; background: var(--border); margin: 0 16px; }
+
+  /* Form Controls */
+  .form-row { display: flex; gap: 16px; align-items: flex-end; flex-wrap: wrap; }
+  .form-group { flex: 1; min-width: 140px; }
+  label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: var(--text); }
+  input[type="date"], input[type="text"], input[type="email"], textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--text);
+    font-size: 14px;
+    transition: all 0.2s;
+  }
+  textarea { resize: vertical; min-height: 80px; }
+  input:focus, textarea:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(47, 82, 51, 0.1);
+  }
+  input.invalid, textarea.invalid {
+    border-color: var(--error);
+    background: var(--error-bg);
+  }
+  .error-msg { color: var(--error); font-size: 12px; margin-top: 8px; min-height: 0; }
+  .error-msg:empty { display: none; }
+  .field-error { color: var(--error); font-size: 12px; margin-top: 4px; display: none; }
+  .field-error.show { display: block; }
+
+  /* Quick Days */
+  .quick-days { display: flex; gap: 8px; margin-top: 12px; }
+  .quick-btn {
+    flex: 1;
+    padding: 8px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-muted);
+    transition: all 0.2s;
+  }
+  .quick-btn:hover { border-color: var(--primary); color: var(--primary); }
+  .quick-btn.active { background: var(--primary-light); border-color: var(--primary); color: var(--primary); }
+
+  /* Equipment */
+  .equip-list { display: flex; flex-direction: column; }
+  .equip-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    padding: 16px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .equip-item:first-child { padding-top: 0; }
+  .equip-item:last-child { padding-bottom: 0; border-bottom: none; }
+  .equip-info { flex: 1; min-width: 0; }
+  .equip-name { font-size: 15px; font-weight: 700; margin-bottom: 2px; }
+  .equip-spec { font-size: 12px; color: var(--text-muted); margin-bottom: 6px; }
+  .equip-price { font-size: 13px; color: var(--accent); font-weight: 600; }
+  .equip-price .stock { color: var(--text-muted); font-weight: 400; margin-left: 8px; font-size: 11px; }
+  .equip-ctrl { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; flex-shrink: 0; }
+  .stepper-mini {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    background: #fff;
+  }
+  .stepper-mini button {
+    width: 30px; height: 30px;
+    border: none; background: transparent;
+    font-size: 16px; color: var(--text);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .stepper-mini button:hover:not(:disabled) { background: var(--bg); }
+  .stepper-mini button:disabled { opacity: 0.35; cursor: not-allowed; }
+  .stepper-mini .qty-val { min-width: 30px; text-align: center; font-size: 13px; font-weight: 600; }
+  .equip-subtotal { font-size: 14px; font-weight: 700; color: var(--primary); min-width: 72px; text-align: right; }
+
+  /* Addons & Coupon */
+  .addon-item {
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 14px 0; border-bottom: 1px solid var(--border); cursor: pointer;
+  }
+  .addon-item:last-child { border-bottom: none; padding-bottom: 0; }
+  .addon-item:first-child { padding-top: 0; }
+  .addon-item input[type="checkbox"] {
+    width: 18px; height: 18px; accent-color: var(--primary); margin-top: 2px; flex-shrink: 0; cursor: pointer;
+  }
+  .addon-info { flex: 1; }
+  .addon-name { font-size: 14px; font-weight: 600; }
+  .addon-desc { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+  .addon-price { font-size: 14px; font-weight: 700; color: var(--text); flex-shrink: 0; }
+  .coupon-row { display: flex; gap: 8px; }
+  .coupon-row input { flex: 1; text-transform: uppercase; }
+  .coupon-tag-row {
+    display: flex; align-items: center; gap: 8px; margin-top: 12px;
+  }
+  .coupon-tag {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--primary-light); color: var(--primary);
+    border: 1px dashed var(--primary);
+    padding: 6px 10px; border-radius: 6px; font-size: 12px; font-weight: 600;
+  }
+  .remove-coupon {
+    background: none; border: none; color: var(--primary); font-size: 16px; line-height: 1; padding: 0 2px;
+  }
+  .remove-coupon:hover { color: var(--error); }
+
+  /* Radio */
+  .radio-group { display: flex; gap: 12px; }
+  .radio-label {
+    flex: 1; display: flex; align-items: center; gap: 8px;
+    padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px;
+    font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.2s;
+  }
+  .radio-label:has(input:checked) { border-color: var(--primary); background: var(--primary-light); color: var(--primary); }
+  .radio-label input { accent-color: var(--primary); }
+
+  /* Buttons */
+  .actions { display: flex; gap: 12px; margin-top: 24px; }
+  .btn {
+    padding: 12px 20px; border-radius: 8px; font-size: 14px; font-weight: 600;
+    border: 1px solid transparent; transition: all 0.2s; text-align: center;
+  }
+  .btn-primary { background: var(--primary); color: #fff; flex: 1; }
+  .btn-primary:hover { background: var(--primary-dark); }
+  .btn-outline { background: #fff; border-color: var(--border); color: var(--text); }
+  .btn-outline:hover { border-color: var(--primary); color: var(--primary); }
+
+  /* Summary */
+  .summary-card { position: sticky; top: 84px; }
+  .summary-header { padding-bottom: 16px; border-bottom: 1px solid var(--border); margin-bottom: 16px; }
+  .summary-header h3 { margin: 0; font-size: 17px; }
+  .sum-row { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; margin-bottom: 10px; gap: 12px; }
+  .sum-row span:first-child { color: var(--text-muted); }
+  .sum-row span:last-child { font-weight: 600; text-align: right; }
+  .sum-row.period { font-size: 13px; }
+  .sum-row.sub-item { font-size: 12px; color: var(--text-muted); margin-bottom: 6px; }
+  .sum-row.sub-item span:first-child { padding-left: 8px; }
+  .sum-row.sub-item span:last-child { color: var(--text); font-weight: 500; }
+  .sum-row.discount span:last-child { color: var(--accent); }
+  .sum-divider { height: 1px; background: var(--border); margin: 14px 0; }
+  .sum-row.total { margin: 0; font-size: 17px; font-weight: 700; color: var(--text); }
+  .sum-row.total span:first-child { color: var(--text); font-weight: 700; }
+  .sum-row.total span:last-child { color: var(--primary); font-size: 22px; }
+  .deposit-note {
+    margin-top: 18px; padding: 12px; border-radius: 8px;
+    background: var(--bg); font-size: 12px; color: var(--text-muted);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .deposit-note svg { width: 16px; height: 16px; flex-shrink: 0; color: var(--primary); }
+
+  /* Success */
+  .success-wrap { max-width: 640px; margin: 40px auto; text-align: center; }
+  .success-icon {
+    width: 64px; height: 64px; border-radius: 50%; background: var(--primary-light);
+    color: var(--primary); display: flex; align-items: center; justify-content: center; margin: 0 auto 20px;
+  }
+  .success-icon svg { width: 32px; height: 32px; }
+  .success-title { font-size: 24px; margin-bottom: 8px; }
+  .success-sub { color: var(--text-muted); font-size: 14px; margin-bottom: 28px; }
+  .success-card { text-align: left; margin-bottom: 24px; }
+  .success-block { padding: 14px 0; border-bottom: 1px dashed var(--border); }
+  .success-block:last-child { border-bottom: none; padding-bottom: 0; }
+  .success-block h4 { font-size: 13px; color: var(--text-muted); margin-bottom: 8px; font-weight: 600; }
+  .success-kv { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 4px; }
+  .success-kv span:last-child { font-weight: 600; text-align: right; }
+  .order-no { font-family: ui-monospace, monospace; background: var(--bg); padding: 4px 8px; border-radius: 4px; color: var(--primary); font-weight: 700; }
+
+  /* Mobile */
+  @media (max-width: 768px) {
+    .header-inner { padding: 12px 16px; }
+    .slogan { display: none; }
+    .container { padding: 20px 16px 48px; }
+    .main-grid { grid-template-columns: 1fr; gap: 20px; }
+    .summary-card { position: static; }
+    .card { padding: 18px; }
+    .stepper { padding: 14px 10px; }
+    .step { flex-direction: column; gap: 4px; font-size: 11px; }
+    .step-line { align-self: flex-start; margin: 13px 6px 0; }
+    .form-row { flex-direction: column; gap: 12px; align-items: stretch; }
+    .equip-item { gap: 10px; }
+    .equip-price .stock { display: block; margin-left: 0; margin-top: 2px; }
+    .actions { flex-direction: column-reverse; }
+    .actions .btn { width: 100%; }
+    .radio-group { flex-direction: column; }
+    .coupon-row { flex-direction: column; }
+    .coupon-row .btn { width: 100%; }
+  }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="header-inner">
+    <div class="brand">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 20l6-12 4 7 3-5 5 10H3z"/><path d="M12 8l2-4 2 4"/>
+      </svg>
+      <div class="brand-name">野行 <small>WILDGO</small></div>
+    </div>
+    <div class="slogan">奔赴山野，轻装出发</div>
+  </div>
+</header>
+
+<main class="container" id="checkout-view">
+  <div class="main-grid">
+    <div class="left-col">
+      <nav class="stepper" id="stepper">
+        <button class="step active" data-step="1"><span class="num">1</span><span>租期与装备</span></button>
+        <div class="step-line"></div>
+        <button class="step" data-step="2"><span class="num">2</span><span>附加服务与优惠</span></button>
+        <div class="step-line"></div>
+        <button class="step" data-step="3"><span class="num">3</span><span>联系与确认</span></button>
+      </nav>
+
+      <!-- STEP 1 -->
+      <section id="step-1">
+        <h2>选择租期与装备</h2>
+        <div class="card">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="start-date">取用日期</label>
+              <input type="date" id="start-date">
+            </div>
+            <div class="form-group">
+              <label for="end-date">归还日期</label>
+              <input type="date" id="end-date">
+            </div>
+          </div>
+          <div class="quick-days" id="quick-days">
+            <button type="button" class="quick-btn" data-days="2">2 天</button>
+            <button type="button" class="quick-btn" data-days="3">3 天</button>
+            <button type="button" class="quick-btn" data-days="5">5 天</button>
+          </div>
+          <div class="error-msg" id="date-error"></div>
+        </div>
+
+        <h3>可租装备</h3>
+        <div class="card equip-list" id="equipment-list"></div>
+        <div class="error-msg" id="step1-error" style="text-align:right;"></div>
+
+        <div class="actions">
+          <button class="btn btn-primary" id="to-step-2">下一步：附加服务与优惠</button>
+        </div>
+      </section>
+
+      <!-- STEP 2 -->
+      <section id="step-2" style="display:none;">
+        <h2>附加服务与优惠</h2>
+        <div class="card" id="addons-list"></div>
+
+        <h3>优惠码</h3>
+        <div class="card">
+          <div class="coupon-row">
+            <input type="text" id="coupon-input" placeholder="输入优惠码 (WILD10 / FIRST50)" autocomplete="off">
+            <button type="button" class="btn btn-outline" id="apply-coupon">应用</button>
+          </div>
+          <div class="error-msg" id="coupon-error"></div>
+          <div class="coupon-tag-row" id="coupon-tag-row" style="display:none;">
+            <span class="coupon-tag">
+              <span id="coupon-tag-text"></span>
+              <button type="button" class="remove-coupon" id="remove-coupon" title="移除优惠码">×</button>
+            </span>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button class="btn btn-outline" id="back-to-1">上一步</button>
+          <button class="btn btn-primary" id="to-step-3">下一步：联系与确认</button>
+        </div>
+      </section>
+
+      <!-- STEP 3 -->
+      <section id="step-3" style="display:none;">
+        <h2>联系与确认</h2>
+        <form id="checkout-form" class="card" novalidate>
+          <div class="form-row" style="margin-bottom: 16px;">
+            <div class="form-group">
+              <label for="f-name">姓名 <span style="color:var(--error)">*</span></label>
+              <input type="text" id="f-name" placeholder="请填写真实姓名">
+              <div class="field-error" id="err-name"></div>
+            </div>
+            <div class="form-group">
+              <label for="f-phone">手机号 <span style="color:var(--error)">*</span></label>
+              <input type="text" id="f-phone" placeholder="11 位手机号" maxlength="11" inputmode="numeric">
+              <div class="field-error" id="err-phone"></div>
+            </div>
+          </div>
+          <div class="form-row" style="margin-bottom: 16px;">
+            <div class="form-group">
+              <label for="f-email">邮箱 <span style="color:var(--error)">*</span></label>
+              <input type="email" id="f-email" placeholder="用于接收订单确认">
+              <div class="field-error" id="err-email"></div>
+            </div>
+          </div>
+          <div class="form-row" style="margin-bottom: 16px;">
+            <div class="form-group" style="width:100%;">
+              <label>取还方式</label>
+              <div class="radio-group">
+                <label class="radio-label"><input type="radio" name="delivery" value="门店自取" checked> 门店自取</label>
+                <label class="radio-label"><input type="radio" name="delivery" value="市区配送"> 市区配送</label>
+              </div>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group" style="width:100%;">
+              <label for="f-note">备注（选填）</label>
+              <textarea id="f-note" placeholder="如预计到达时间、特殊需求等"></textarea>
+            </div>
+          </div>
+        </form>
+
+        <div class="actions">
+          <button type="button" class="btn btn-outline" id="back-to-2">上一步</button>
+          <button type="button" class="btn btn-primary" id="submit-order">提交订单</button>
+        </div>
+      </section>
+    </div>
+
+    <div class="right-col">
+      <aside class="card summary-card" id="summary-panel">
+        <div class="summary-header"><h3>费用明细</h3></div>
+        <div class="sum-row period">
+          <span>租期</span>
+          <span id="sum-period">--</span>
+        </div>
+        <div class="sum-divider"></div>
+        <div id="sum-items"></div>
+        <div class="sum-row">
+          <span>租金小计</span>
+          <span id="sum-rental">¥0.00</span>
+        </div>
+        <div class="sum-row discount" id="sum-duration-row" style="display:none;">
+          <span id="sum-duration-label">租期折扣</span>
+          <span id="sum-duration">-¥0.00</span>
+        </div>
+        <div class="sum-divider"></div>
+        <div id="sum-addons"></div>
+        <div class="sum-row discount" id="sum-coupon-row" style="display:none;">
+          <span id="sum-coupon-label">优惠码</span>
+          <span id="sum-coupon">-¥0.00</span>
+        </div>
+        <div class="sum-divider"></div>
+        <div class="sum-row total">
+          <span>最终总计</span>
+          <span id="sum-total">¥0.00</span>
+        </div>
+        <div class="deposit-note">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M12 8v4"/><path d="M12 16h.01"/>
+          </svg>
+          <span>另含 ¥300 押金，归还后退回</span>
+        </div>
+      </aside>
+    </div>
+  </div>
+</main>
+
+<main class="container" id="success-view" style="display:none;">
+  <div class="success-wrap">
+    <div class="success-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="20 6 9 17 4 12"/>
+      </svg>
+    </div>
+    <h2 class="success-title">预订成功，准备出发！</h2>
+    <p class="success-sub">我们已收到您的订单，请留意接听确认电话</p>
+    <div class="card success-card" id="success-card"></div>
+    <button class="btn btn-primary" style="width:100%;" id="restart-btn">重新预订</button>
+  </div>
+</main>
+
+<script>
+(function() {
+  const INITIAL_ITEMS = [
+    { id: 'tent',  name: '专业户外帐篷', spec: '双人 / 防雨防风 / 含地钉风绳', price: 68, stock: 4, qty: 1 },
+    { id: 'bag',   name: '加厚保暖睡袋', spec: '温标 -5℃ / 抓绒内衬 / 可拼接', price: 32, stock: 6, qty: 2 },
+    { id: 'lamp',  name: '复古营地灯',   spec: 'USB充电 / 三档暖光 / 续航24h', price: 18, stock: 8, qty: 0 },
+    { id: 'chair', name: '月亮折叠椅',   spec: '铝合金支架 / 承重120kg',       price: 22, stock: 5, qty: 0 }
+  ];
+  const INITIAL_ADDONS = [
+    { id: 'insurance', name: '安心保障', desc: '覆盖装备意外损坏与丢失风险', price: 30, checked: false },
+    { id: 'delivery',  name: '营地送达与回收', desc: '指定营地点对点直达取还', price: 25, checked: false }
+  ];
+
+  let state;
+
+  function resetState() {
+    state = {
+      step: 1,
+      maxStep: 1,
+      startDate: '2026-12-19',
+      endDate: '2026-12-22',
+      items: JSON.parse(JSON.stringify(INITIAL_ITEMS)),
+      addons: JSON.parse(JSON.stringify(INITIAL_ADDONS)),
+      appliedCoupon: null,
+      contact: { name: '', phone: '', email: '', delivery: '门店自取', note: '' }
+    };
+  }
+  resetState();
+
+  const $ = id => document.getElementById(id);
+  const money = n => '¥' + Number(n || 0).toFixed(2);
+  function parseDate(s) {
+    if (!s) return null;
+    const [y, m, d] = s.split('-').map(Number);
+    return new Date(y, m - 1, d);
+  }
+  function toISO(d) {
+    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  }
+  function fmtCN(d) { return `${d.getMonth()+1}月${d.getDate()}日`; }
+
+  function getDays() {
+    const s = parseDate(state.startDate), e = parseDate(state.endDate);
+    if (!s || !e) return -1;
+    return Math.round((e - s) / 86400000);
+  }
+
+  function calc() {
+    const days = getDays();
+    const valid = days > 0;
+    const d = valid ? days : 0;
+    let rentalSubtotal = 0;
+    const itemLines = [];
+    state.items.forEach(it => {
+      const sub = it.price * it.qty * d;
+      rentalSubtotal += sub;
+      if (it.qty > 0) itemLines.push({ name: it.name, qty: it.qty, days: d, sub });
+    });
+    const rate = d >= 5 ? 0.8 : (d >= 3 ? 0.9 : 1);
+    const label = d >= 5 ? '满5天8折' : (d >= 3 ? '满3天9折' : '');
+    const durationDiscount = rentalSubtotal * (1 - rate);
+    const rentalAfter = rentalSubtotal - durationDiscount;
+
+    const addonsLines = state.addons.filter(a => a.checked);
+    const addonsTotal = addonsLines.reduce((s, a) => s + a.price, 0);
+    const beforeCoupon = rentalAfter + addonsTotal;
+
+    let couponDiscount = 0;
+    if (state.appliedCoupon === 'WILD10') couponDiscount = rentalAfter * 0.1;
+    else if (state.appliedCoupon === 'FIRST50') couponDiscount = Math.min(50, beforeCoupon);
+
+    const total = Math.max(0, beforeCoupon - couponDiscount);
+    return { days, valid, d, itemLines, rentalSubtotal, rate, label, durationDiscount, addonsLines, addonsTotal, couponDiscount, total };
+  }
+
+  /* ---------- Build Static DOM ---------- */
+  function buildEquipment() {
+    $('equipment-list').innerHTML = state.items.map(it => `
+      <div class="equip-item" data-id="${it.id}">
+        <div class="equip-info">
+          <div class="equip-name">${it.name}</div>
+          <div class="equip-spec">${it.spec}</div>
+          <div class="equip-price">${money(it.price)} / 天 <span class="stock">库存 ${it.stock}</span></div>
+        </div>
+        <div class="equip-ctrl">
+          <div class="stepper-mini">
+            <button type="button" class="qty-minus" aria-label="减少">−</button>
+            <span class="qty-val">${it.qty}</span>
+            <button type="button" class="qty-plus" aria-label="增加">+</button>
+          </div>
+          <div class="equip-subtotal">${money(0)}</div>
+        </div>
+      </div>`).join('');
+
+    $('equipment-list').addEventListener('click', e => {
+      const btn = e.target.closest('.qty-minus, .qty-plus');
+      if (!btn) return;
+      const row = btn.closest('.equip-item');
+      const it = state.items.find(x => x.id === row.dataset.id);
+      if (btn.classList.contains('qty-minus')) it.qty = Math.max(0, it.qty - 1);
+      else it.qty = Math.min(it.stock, it.qty + 1);
+      $('step1-error').textContent = '';
+      updateAll();
+    });
+  }
+
+  function buildAddons() {
+    $('addons-list').innerHTML = state.addons.map(a => `
+      <label class="addon-item">
+        <input type="checkbox" data-id="${a.id}" ${a.checked ? 'checked' : ''}>
+        <div class="addon-info">
+          <div class="addon-name">${a.name}</div>
+          <div class="addon-desc">${a.desc}</div>
+        </div>
+        <div class="addon-price">${money(a.price)}</div>
+      </label>`).join('');
+
+    $('addons-list').addEventListener('change', e => {
+      const cb = e.target;
+      if (cb.type !== 'checkbox') return;
+      const a = state.addons.find(x => x.id === cb.dataset.id);
+      a.checked = cb.checked;
+      updateAll();
+    });
+  }
+
+  /* ---------- Render Updates ---------- */
+  function updateEquipmentRows(c) {
+    state.items.forEach(it => {
+      const row = document.querySelector(`.equip-item[data-id="${it.id}"]`);
+      row.querySelector('.qty-val').textContent = it.qty;
+      row.querySelector('.qty-minus').disabled = it.qty <= 0;
+      row.querySelector('.qty-plus').disabled = it.qty >= it.stock;
+      row.querySelector('.equip-subtotal').textContent = money(it.price * it.qty * c.d);
+    });
+  }
+
+  function updateQuickDays() {
+    document.querySelectorAll('.quick-btn').forEach(b => {
+      b.classList.toggle('active', Number(b.dataset.days) === state.step >= 1 ? false : false);
+      b.classList.toggle('active', getDays() === Number(b.dataset.days));
+    });
+  }
+
+  function updateSummary(c) {
+    const s = parseDate(state.startDate), e = parseDate(state.endDate);
+    $('sum-period').textContent = (s && e) ? `${fmtCN(s)} - ${fmtCN(e)} (${c.d}天)` : '--';
+
+    $('sum-items').innerHTML = c.itemLines.length
+      ? c.itemLines.map(i => `<div class="sum-row sub-item"><span>${i.name} ×${i.qty} ×${i.days}天</span><span>${money(i.sub)}</span></div>`).join('')
+      : `<div class="sum-row sub-item"><span>暂未选择装备</span><span>${money(0)}</span></div>`;
+
+    $('sum-rental').textContent = money(c.rentalSubtotal);
+    if (c.durationDiscount > 0) {
+      $('sum-duration-row').style.display = 'flex';
+      $('sum-duration-label').textContent = c.label;
+      $('sum-duration').textContent = '-' + money(c.durationDiscount);
+    } else {
+      $('sum-duration-row').style.display = 'none';
+    }
+
+    $('sum-addons').innerHTML = c.addonsLines.length
+      ? c.addonsLines.map(a => `<div class="sum-row"><span>${a.name}</span><span>${money(a.price)}</span></div>`).join('')
+      : '';
+
+    if (c.couponDiscount > 0) {
+      $('sum-coupon-row').style.display = 'flex';
+      $('sum-coupon-label').textContent = `优惠码 (${state.appliedCoupon})`;
+      $('sum-coupon').textContent = '-' + money(c.couponDiscount);
+    } else {
+      $('sum-coupon-row').style.display = 'none';
+    }
+    $('sum-total').textContent = money(c.total);
+  }
+
+  function updateCouponTag(c) {
+    if (state.appliedCoupon && c.couponDiscount > 0) {
+      $('coupon-tag-row').style.display = 'flex';
+      $('coupon-tag-text').textContent = `${state.appliedCoupon} · 已减 ${money(c.couponDiscount)}`;
+    } else {
+      $('coupon-tag-row').style.display = 'none';
+    }
+  }
+
+  function updateStepper() {
+    document.querySelectorAll('.step').forEach(el => {
+      const n = Number(el.dataset.step);
+      el.classList.toggle('active', n === state.step);
+      el.classList.toggle('done', n < state.maxStep && n !== state.step);
+      const num = el.querySelector('.num');
+      num.textContent = (n < state.maxStep) ? '✓' : n;
+    });
+  }
+
+  function updateView() {
+    $('step-1').style.display = state.step === 1 ? 'block' : 'none';
+    $('step-2').style.display = state.step === 2 ? 'block' : 'none';
+    $('step-3').style.display = state.step === 3 ? 'block' : 'none';
+    updateStepper();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function updateAll() {
+    const c = calc();
+    $('start-date').value = state.startDate;
+    $('end-date').value = state.endDate;
+    $('end-date').min = state.startDate;
+
+    if (!c.valid) {
+      $('date-error').textContent = '归还日期必须晚于取用日期，请重新选择';
+    } else {
+      $('date-error').textContent = '';
+    }
+    updateQuickDays();
+    updateEquipmentRows(c);
+    updateSummary(c);
+    updateCouponTag(c);
+    return c;
+  }
+
+  /* ---------- Events ---------- */
+  $('start-date').addEventListener('change', e => {
+    const prevDays = getDays();
+    state.startDate = e.target.value;
+    if (prevDays > 0 && state.startDate) {
+      const ns = parseDate(state.startDate);
+      ns.setDate(ns.getDate() + prevDays);
+      state.endDate = toISO(ns);
+    }
+    $('step1-error').textContent = '';
+    updateAll();
+  });
+
+  $('end-date').addEventListener('change', e => {
+    state.endDate = e.target.value;
+    $('step1-error').textContent = '';
+    updateAll();
+  });
+
+  $('quick-days').addEventListener('click', e => {
+    const btn = e.target.closest('.quick-btn');
+    if (!btn || !state.startDate) return;
+    const s = parseDate(state.startDate);
+    s.setDate(s.getDate() + Number(btn.dataset.days));
+    state.endDate = toISO(s);
+    $('step1-error').textContent = '';
+    updateAll();
+  });
+
+  $('to-step-2').addEventListener('click', () => {
+    const c = calc();
+    const totalQty = state.items.reduce((s, i) => s + i.qty, 0);
+    if (!c.valid) { $('date-error').textContent = '请先设置合法的租期'; return; }
+    if (totalQty < 1) { $('step1-error').textContent = '请至少选择 1 件装备后再继续'; return; }
+    state.step = 2;
+    state.maxStep = Math.max(state.maxStep, 2);
+    updateView();
+  });
+
+  $('back-to-1').addEventListener('click', () => { state.step = 1; updateView(); });
+  $('to-step-3').addEventListener('click', () => {
+    state.step = 3;
+    state.maxStep = Math.max(state.maxStep, 3);
+    updateView();
+  });
+  $('back-to-2').addEventListener('click', () => { state.step = 2; updateView(); });
+
+  $('stepper').addEventListener('click', e => {
+    const btn = e.target.closest('.step');
+    if (!btn) return;
+    const target = Number(btn.dataset.step);
+    if (target < state.maxStep) {
+      state.step = target;
+      updateView();
+    }
+  });
+
+  function applyCoupon() {
+    const code = $('coupon-input').value.trim().toUpperCase();
+    $('coupon-error').textContent = '';
+    if (!code) { $('coupon-error').textContent = '请输入优惠码'; return; }
+    if (code !== 'WILD10' && code !== 'FIRST50') {
+      $('coupon-error').textContent = '无效优惠码，请检查后重试';
+      return;
+    }
+    state.appliedCoupon = code;
+    $('coupon-input').value = '';
+    updateAll();
+  }
+  $('apply-coupon').addEventListener('click', applyCoupon);
+  $('coupon-input').addEventListener('keydown', e => { if (e.key === 'Enter') applyCoupon(); });
+  $('coupon-input').addEventListener('input', () => { $('coupon-error').textContent = ''; });
+  $('remove-coupon').addEventListener('click', () => {
+    state.appliedCoupon = null;
+    updateAll();
+  });
+
+  ['f-name', 'f-phone', 'f-email'].forEach(id => {
+    $(id).addEventListener('input', () => {
+      $('err-' + id.slice(2)).classList.remove('show');
+      $(id).classList.remove('invalid');
+    });
+  });
+
+  function validateForm() {
+    const c = state.contact;
+    c.name  = $('f-name').value.trim();
+    c.phone = $('f-phone').value.trim();
+    c.email = $('f-email').value.trim();
+    c.delivery = document.querySelector('input[name="delivery"]:checked').value;
+    c.note  = $('f-note').value.trim();
+
+    const rules = {
+      name:  c.name.length >= 2 ? '' : '请填写至少 2 个字符的姓名',
+      phone: /^1\d{10}$/.test(c.phone) ? '' : '请输入正确的 11 位手机号',
+      email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.email) ? '' : '请输入有效的邮箱地址'
+    };
+    let firstErr = null;
+    Object.keys(rules).forEach(k => {
+      const el = $('err-' + k), input = $('f-' + k);
+      if (rules[k]) {
+        el.textContent = rules[k];
+        el.classList.add('show');
+        input.classList.add('invalid');
+        if (!firstErr) firstErr = input;
+      } else {
+        el.textContent = '';
+        el.classList.remove('show');
+        input.classList.remove('invalid');
+      }
+    });
+    if (firstErr) { firstErr.focus(); return false; }
+    return true;
+  }
+
+  $('submit-order').addEventListener('click', () => {
+    if (!validateForm()) return;
+    const c = calc();
+    const now = new Date();
+    const orderNo = `WG${now.getFullYear()}${String(now.getMonth()+1).padStart(2,'0')}${String(now.getDate()).padStart(2,'0')}${Math.floor(100000 + Math.random()*900000)}`;
+    const s = parseDate(state.startDate), e = parseDate(state.endDate);
+
+    const equipHtml = state.items.filter(i => i.qty > 0)
+      .map(i => `<div class="success-kv"><span>${i.name} × ${i.qty}</span><span>${money(i.price * i.qty * c.d)}</span></div>`).join('');
+    const addonHtml = c.addonsLines.length
+      ? `<div class="success-block"><h4>附加服务</h4>${c.addonsLines.map(a => `<div class="success-kv"><span>${a.name}</span><span>${money(a.price)}</span></div>`).join('')}</div>`
+      : '';
+    const couponHtml = c.couponDiscount > 0
+      ? `<div class="success-kv"><span>优惠码 (${state.appliedCoupon})</span><span style="color:var(--accent)">-${money(c.couponDiscount)}</span></div>` : '';
+
+    $('success-card').innerHTML = `
+      <div class="success-block">
+        <h4>订单编号</h4>
+        <div class="success-kv"><span class="order-no">${orderNo}</span><span>待确认</span></div>
+      </div>
+      <div class="success-block">
+        <h4>联系信息</h4>
+        <div class="success-kv"><span>联系人</span><span>${state.contact.name}</span></div>
+        <div class="success-kv"><span>手机号</span><span>${state.contact.phone}</span></div>
+        <div class="success-kv"><span>邮箱</span><span>${state.contact.email}</span></div>
+        <div class="success-kv"><span>取还方式</span><span>${state.contact.delivery}</span></div>
+        ${state.contact.note ? `<div class="success-kv"><span>备注</span><span style="max-width:65%;word-break:break-all;">${state.contact.note}</span></div>` : ''}
+      </div>
+      <div class="success-block">
+        <h4>租期与装备 · ${fmtCN(s)} - ${fmtCN(e)}（${c.d}天）</h4>
+        ${equipHtml}
+        ${addonHtml}
+        ${couponHtml}
+      </div>
+      <div class="success-block">
+        <div class="success-kv" style="font-size:17px;align-items:center;">
+          <span style="font-weight:700;">最终金额（另含 ¥300 押金）</span>
+          <span style="color:var(--primary);font-size:22px;font-weight:700;">${money(c.total)}</span>
+        </div>
+      </div>`;
+
+    $('checkout-view').style.display = 'none';
+    $('success-view').style.display = 'block';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
+  $('restart-btn').addEventListener('click', () => {
+    resetState();
+    $('coupon-input').value = '';
+    $('coupon-error').textContent = '';
+    $('f-name').value = ''; $('f-phone').value = ''; $('f-email').value = ''; $('f-note').value = '';
+    document.querySelector('input[name="delivery"][value="门店自取"]').checked = true;
+    document.querySelectorAll('.field-error').forEach(el => { el.classList.remove('show'); el.textContent = ''; });
+    document.querySelectorAll('.invalid').forEach(el => el.classList.remove('invalid'));
+    $('step1-error').textContent = '';
+    $('success-view').style.display = 'none';
+    $('checkout-view').style.display = 'block';
+    buildEquipment();
+    buildAddons();
+    updateAll();
+    updateView();
+  });
+
+  /* ---------- Init ---------- */
+  buildEquipment();
+  buildAddons();
+  updateAll();
+  updateView();
+})();
+</script>
+</body>
+</html>

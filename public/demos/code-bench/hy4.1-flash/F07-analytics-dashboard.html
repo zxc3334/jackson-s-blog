@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PULSE / METRICS - SaaS 营收分析</title>
+<style>
+  :root {
+    --bg-base: #0b0f19;
+    --bg-sidebar: #0f1422;
+    --bg-surface: #151c2c;
+    --bg-surface-hover: #1b2438;
+    --bg-input: #0d1220;
+    --border: #232c42;
+    --text-primary: #f1f5f9;
+    --text-secondary: #94a3b8;
+    --text-muted: #64748b;
+    --accent-cyan: #06b6d4;
+    --accent-indigo: #6366f1;
+    --gradient: linear-gradient(135deg, var(--accent-indigo), var(--accent-cyan));
+    --positive: #10b981;
+    --negative: #f43f5e;
+    --radius: 12px;
+    --sidebar-w: 248px;
+    --topbar-h: 72px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg-base);
+    color: var(--text-primary);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+  button:focus-visible, .input:focus-visible, .select:focus-visible, .nav-item:focus-visible {
+    outline: 2px solid var(--accent-cyan);
+    outline-offset: 2px;
+  }
+
+  .app { display: flex; height: 100vh; width: 100vw; }
+
+  /* ===== Sidebar ===== */
+  .sidebar {
+    width: var(--sidebar-w);
+    background: var(--bg-sidebar);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    z-index: 50;
+    transition: transform 0.3s ease;
+  }
+  .brand {
+    height: var(--topbar-h);
+    display: flex;
+    align-items: center;
+    padding: 0 24px;
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    border-bottom: 1px solid var(--border);
+  }
+  .brand span { font-weight: 400; color: var(--text-muted); font-size: 14px; letter-spacing: 0; margin-left: 2px; }
+  .nav { padding: 24px 16px; flex: 1; display: flex; flex-direction: column; gap: 4px; }
+  .nav-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 12px; border-radius: 8px;
+    color: var(--text-secondary); text-decoration: none;
+    transition: all 0.2s; cursor: pointer; position: relative;
+    border: none; background: none; width: 100%; text-align: left; font-size: 14px;
+  }
+  .nav-item svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .nav-item:hover { background: var(--bg-surface-hover); color: var(--text-primary); }
+  .nav-item.active { background: rgba(99, 102, 241, 0.1); color: var(--accent-cyan); }
+  .nav-item.active::before {
+    content: ''; position: absolute; left: 0; top: 20%; bottom: 20%; width: 3px;
+    background: var(--accent-cyan); border-radius: 0 3px 3px 0;
+  }
+  .usage-card {
+    margin: 16px; padding: 16px;
+    background: var(--bg-surface); border: 1px solid var(--border); border-radius: 10px;
+  }
+  .usage-title { font-size: 12px; color: var(--text-secondary); margin-bottom: 8px; display: flex; justify-content: space-between; font-weight: 500; }
+  .usage-bar-bg { height: 6px; background: var(--bg-base); border-radius: 3px; overflow: hidden; margin-bottom: 8px; }
+  .usage-bar-fill { height: 100%; width: 62%; background: var(--gradient); border-radius: 3px; }
+  .usage-desc { font-size: 11px; color: var(--text-muted); }
+
+  /* ===== Main & Topbar ===== */
+  .main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+  .topbar {
+    height: var(--topbar-h); flex-shrink: 0;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 32px; border-bottom: 1px solid var(--border);
+    background: rgba(11, 15, 25, 0.85); backdrop-filter: blur(8px);
+  }
+  .topbar-left, .topbar-right { display: flex; align-items: center; gap: 16px; }
+  .topbar h1 { font-size: 20px; font-weight: 600; }
+  .menu-btn { display: none; background: none; border: none; color: var(--text-primary); cursor: pointer; padding: 8px; margin-left: -8px; }
+  .menu-btn svg { width: 24px; height: 24px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; }
+  .date-switcher, .metric-switcher {
+    display: flex; background: var(--bg-surface); border: 1px solid var(--border); border-radius: 8px; padding: 4px;
+  }
+  .date-switcher button, .metric-switcher button {
+    background: none; border: none; color: var(--text-secondary);
+    padding: 6px 14px; border-radius: 6px; cursor: pointer; font-size: 13px;
+    transition: all 0.2s; font-weight: 500; white-space: nowrap;
+  }
+  .date-switcher button:hover, .metric-switcher button:hover { color: var(--text-primary); }
+  .date-switcher button.active, .metric-switcher button.active {
+    background: var(--bg-surface-hover); color: var(--accent-cyan);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+  }
+  .avatar {
+    width: 36px; height: 36px; border-radius: 50%; background: var(--gradient);
+    display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 13px; color: #fff;
+    cursor: pointer; user-select: none;
+  }
+
+  /* ===== Content & KPI Grid ===== */
+  .content { flex: 1; overflow-y: auto; padding: 32px; display: flex; flex-direction: column; gap: 24px; }
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+  .kpi-card {
+    background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 20px; display: flex; flex-direction: column; gap: 12px;
+    transition: border-color 0.2s, transform 0.2s;
+  }
+  .kpi-card:hover { border-color: #33415e; transform: translateY(-2px); }
+  .kpi-header { display: flex; justify-content: space-between; align-items: center; color: var(--text-secondary); font-size: 13px; font-weight: 500; }
+  .kpi-icon { width: 28px; height: 28px; border-radius: 6px; background: rgba(99, 102, 241, 0.1); color: var(--accent-indigo); display: flex; align-items: center; justify-content: center; }
+  .kpi-icon svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .kpi-body { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; }
+  .kpi-value { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.5px; }
+  .kpi-change { display: flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; padding-bottom: 4px; white-space: nowrap; }
+  .kpi-change.positive { color: var(--positive); }
+  .kpi-change.negative { color: var(--negative); }
+  .kpi-change svg { width: 12px; height: 12px; fill: currentColor; }
+  .kpi-sparkline { width: 100%; height: 36px; margin-top: 4px; }
+  .kpi-sparkline svg { width: 100%; height: 100%; overflow: visible; display: block; }
+
+  /* ===== Panels & Chart ===== */
+  .panel {
+    background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius);
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .panel-header {
+    padding: 20px 24px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+  }
+  .panel-header h2 { font-size: 16px; font-weight: 600; }
+  .metric-switcher { background: var(--bg-base); padding: 3px; }
+  
+  .chart-container { position: relative; padding: 20px 24px 24px; height: 320px; }
+  .chart-svg { width: 100%; height: 100%; display: block; }
+  .chart-tooltip {
+    position: absolute; pointer-events: none; background: rgba(15, 20, 34, 0.96);
+    border: 1px solid #33415e; border-radius: 8px; padding: 8px 12px;
+    font-size: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+    opacity: 0; transition: opacity 0.15s; transform: translate(-50%, -100%);
+    white-space: nowrap; z-index: 100;
+  }
+  .chart-tooltip.visible { opacity: 1; }
+  .tooltip-date { color: var(--text-secondary); margin-bottom: 4px; }
+  .tooltip-value { font-weight: 700; font-size: 14px; color: var(--accent-cyan); font-variant-numeric: tabular-nums; }
+
+  /* ===== Table ===== */
+  .table-controls { display: flex; gap: 12px; }
+  .input, .select {
+    background: var(--bg-input); border: 1px solid var(--border); color: var(--text-primary);
+    padding: 8px 12px; border-radius: 8px; font-size: 13px; outline: none;
+    transition: border-color 0.2s;
+  }
+  .input::placeholder { color: var(--text-muted); }
+  .input:focus, .select:focus { border-color: var(--accent-cyan); }
+  .select { cursor: pointer; min-width: 120px; }
+  
+  .table-scroll-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; text-align: left; min-width: 760px; }
+  th, td { padding: 14px 24px; border-bottom: 1px solid var(--border); }
+  th {
+    color: var(--text-secondary); font-weight: 500; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px;
+    background: rgba(11, 15, 25, 0.3); user-select: none;
+  }
+  th[data-sort] { cursor: pointer; transition: color 0.2s; }
+  th[data-sort]:hover { color: var(--text-primary); }
+  .sort-icon { display: inline-block; margin-left: 4px; font-size: 10px; color: var(--accent-cyan); width: 10px; }
+  td { font-size: 13px; font-variant-numeric: tabular-nums; }
+  tbody tr { transition: background 0.15s; }
+  tbody tr:hover { background: var(--bg-surface-hover); }
+  tbody tr:last-child td { border-bottom: none; }
+  .customer-cell { display: flex; align-items: center; gap: 10px; font-weight: 500; }
+  .customer-avatar {
+    width: 28px; height: 28px; border-radius: 50%; background: var(--bg-surface-hover); border: 1px solid var(--border); color: var(--text-secondary);
+    display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; flex-shrink: 0;
+  }
+  .badge {
+    display: inline-flex; align-items: center; padding: 3px 8px; border-radius: 99px;
+    font-size: 11px; font-weight: 600;
+  }
+  .badge.active { background: rgba(16, 185, 129, 0.15); color: var(--positive); }
+  .badge.trial { background: rgba(99, 102, 241, 0.15); color: #818cf8; }
+  .badge.churned { background: rgba(244, 63, 94, 0.15); color: var(--negative); }
+  .empty-state { text-align: center; padding: 48px 24px; color: var(--text-muted); font-size: 14px; }
+  .table-footer { padding: 12px 24px; border-top: 1px solid var(--border); color: var(--text-muted); font-size: 12px; }
+
+  /* ===== Overlay & Responsive ===== */
+  .sidebar-overlay {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 40; opacity: 0;
+    transition: opacity 0.3s ease;
+  }
+
+  @media (max-width: 1100px) {
+    .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 768px) {
+    .sidebar { position: fixed; height: 100%; transform: translateX(-100%); }
+    .sidebar.open { transform: translateX(0); }
+    .sidebar-overlay.active { display: block; opacity: 1; }
+    .menu-btn { display: block; }
+    .topbar { 
+      padding: 12px 16px; height: auto; min-height: var(--topbar-h); flex-wrap: wrap; gap: 12px; 
+    }
+    .topbar h1 { font-size: 18px; }
+    .topbar-right { width: 100%; justify-content: space-between; }
+    .date-switcher { flex: 1; }
+    .date-switcher button { flex: 1; text-align: center; padding: 6px 8px; }
+    .content { padding: 16px; gap: 16px; }
+    .kpi-grid { grid-template-columns: 1fr; gap: 12px; }
+    .chart-container { height: 260px; padding: 16px; }
+    .panel-header { padding: 16px; }
+    .table-controls { width: 100%; }
+    .input { flex: 1; min-width: 0; }
+    th, td { padding: 12px 16px; }
+    .table-footer { padding: 12px 16px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+  
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">PULSE <span>/ METRICS</span></div>
+    <nav class="nav">
+      <button class="nav-item active" type="button">
+        <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        概览
+      </button>
+      <button class="nav-item" type="button">
+        <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        订阅
+      </button>
+      <button class="nav-item" type="button">
+        <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        客户
+      </button>
+      <button class="nav-item" type="button">
+        <svg viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+        营收
+      </button>
+      <button class="nav-item" type="button">
+        <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+        报表
+      </button>
+      <button class="nav-item" type="button">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        设置
+      </button>
+    </nav>
+    <div class="usage-card">
+      <div class="usage-title"><span>套餐用量</span><span>62%</span></div>
+      <div class="usage-bar-bg"><div class="usage-bar-fill"></div></div>
+      <div class="usage-desc">已用 12,400 / 20,000 次 API 请求</div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="menu-btn" id="menuBtn" type="button" aria-label="打开菜单">
+          <svg viewBox="0 0 24 24"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <h1>概览 <span style="color: var(--text-muted); font-size: 14px; font-weight: 400; margin-left: 4px;">Overview</span></h1>
+      </div>
+      <div class="topbar-right">
+        <div class="date-switcher" id="dateSwitcher">
+          <button type="button" data-days="7">7天</button>
+          <button type="button" data-days="30" class="active">30天</button>
+          <button type="button" data-days="90">90天</button>
+        </div>
+        <div class="avatar" title="John Doe">JD</div>
+      </div>
+    </header>
+
+    <div class="content">
+      <section class="kpi-grid" id="kpiGrid"></section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <h2>趋势分析</h2>
+          <div class="metric-switcher" id="metricSwitcher">
+            <button type="button" data-metric="mrr" class="active">MRR 营收</button>
+            <button type="button" data-metric="newSubs">新增订阅</button>
+          </div>
+        </div>
+        <div class="chart-container" id="chartContainer">
+          <div class="chart-tooltip" id="chartTooltip"></div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <h2>客户列表</h2>
+          <div class="table-controls">
+            <input type="text" id="searchInput" class="input" placeholder="搜索客户 / 邮箱 / 方案...">
+            <select id="statusFilter" class="select" aria-label="按状态筛选">
+              <option value="all">全部状态</option>
+              <option value="active">活跃</option>
+              <option value="trial">试用</option>
+              <option value="churned">流失</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-scroll-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th data-sort="name">客户名称 <span class="sort-icon"></span></th>
+                <th>邮箱</th>
+                <th>方案</th>
+                <th>状态</th>
+                <th data-sort="mrr">MRR <span class="sort-icon"></span></th>
+                <th data-sort="startDate">开始日期 <span class="sort-icon"></span></th>
+              </tr>
+            </thead>
+            <tbody id="customerTableBody"></tbody>
+          </table>
+        </div>
+        <div class="table-footer" id="resultCount">共 0 条结果</div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  /* ===== 1. 确定性数据生成 ===== */
+  const MS_PER_DAY = 86400000;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  function seededRandom(seed) {
+    const x = Math.sin(seed) * 10000;
+    return x - Math.floor(x);
+  }
+
+  function generateDataset() {
+    const data = [];
+    const baseMrr = 42000;
+    for (let i = 89; i >= 0; i--) {
+      const date = new Date(today.getTime() - i * MS_PER_DAY);
+      const seed = date.getFullYear() * 10000 + (date.getMonth() + 1) * 100 + date.getDate();
+      const progress = 89 - i;
+      const trend = progress * 145;
+      const weekly = Math.sin(progress * 2 * Math.PI / 7) * 900;
+      const noise = (seededRandom(seed) - 0.5) * 1800;
+      
+      const mrr = Math.round(baseMrr + trend + weekly + noise);
+      const arpu = 85 + progress * 0.05 + (seededRandom(seed + 1) - 0.5) * 3;
+      const activeSubs = Math.round(mrr / arpu);
+      const newSubs = Math.max(2, Math.round(6 + seededRandom(seed + 2) * 12 + weekly / 300));
+      const churnRate = Math.max(0.8, 2.8 - progress * 0.012 + (seededRandom(seed + 3) - 0.5) * 0.5);
+      
+      data.push({ date, mrr, activeSubs, churnRate, arpu, newSubs });
+    }
+    return data;
+  }
+  const fullData = generateDataset();
+
+  const customers = [
+    { id: 1, name: 'Acme Corp', email: 'billing@acmecorp.com', plan: 'Enterprise', status: 'active', mrr: 2400, startDate: '2022-03-15' },
+    { id: 2, name: 'Globex Inc', email: 'finance@globex.io', plan: 'Pro', status: 'active', mrr: 490, startDate: '2022-08-22' },
+    { id: 3, name: 'Soylent Corp', email: 'admin@soylent.co', plan: 'Starter', status: 'trial', mrr: 0, startDate: '2023-10-18' },
+    { id: 4, name: 'Initech', email: 'pay@initech.com', plan: 'Pro', status: 'churned', mrr: 0, startDate: '2021-11-05' },
+    { id: 5, name: 'Umbrella LLC', email: 'ops@umbrella.net', plan: 'Enterprise', status: 'active', mrr: 3200, startDate: '2022-01-10' },
+    { id: 6, name: 'Hooli', email: 'accounts@hooli.com', plan: 'Pro', status: 'active', mrr: 490, startDate: '2023-02-14' },
+    { id: 7, name: 'Massive Dynamic', email: 'billing@massive.io', plan: 'Enterprise', status: 'trial', mrr: 0, startDate: '2023-10-20' },
+    { id: 8, name: 'Stark Industries', email: 'ap@stark.com', plan: 'Enterprise', status: 'active', mrr: 4500, startDate: '2021-05-30' },
+    { id: 9, name: 'Wayne Enterprises', email: 'finance@wayne.co', plan: 'Pro', status: 'active', mrr: 490, startDate: '2023-06-11' },
+    { id: 10, name: 'Cyberdyne', email: 'sales@cyberdyne.sys', plan: 'Starter', status: 'churned', mrr: 0, startDate: '2022-09-09' },
+    { id: 11, name: 'Wonka Industries', email: 'hello@wonka.com', plan: 'Starter', status: 'active', mrr: 99, startDate: '2023-09-01' },
+    { id: 12, name: 'Duff Brewery', email: 'billing@duff.beer', plan: 'Pro', status: 'active', mrr: 490, startDate: '2023-04-21' }
+  ];
+
+  const fmt = {
+    currency: v => '$' + Math.round(v).toLocaleString('en-US'),
+    percent: v => v.toFixed(2) + '%',
+    integer: v => Math.round(v).toLocaleString('en-US'),
+    date: d => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+    fullDate: d => d.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })
+  };
+
+  /* ===== 2. KPI 渲染 ===== */
+  const ICONS = {
+    mrr: '<svg viewBox="0 0 24 24"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>',
+    activeSubs: '<svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+    churnRate: '<svg viewBox="0 0 24 24"><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/></svg>',
+    arpu: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>'
+  };
+
+  const kpiConfigs = [
+    { key: 'mrr', title: 'MRR (月度经常性收入)', format: fmt.currency, isReverse: false },
+    { key: 'activeSubs', title: '活跃订阅数', format: fmt.integer, isReverse: false },
+    { key: 'churnRate', title: '月流失率', format: fmt.percent, isReverse: true },
+    { key: 'arpu', title: 'ARPU (每用户平均收入)', format: fmt.currency, isReverse: false }
+  ];
+
+  function generateSparkline(values, isPositive) {
+    const w = 200, h = 40;
+    const min = Math.min(...values), max = Math.max(...values);
+    const range = max - min || 1;
+    const pts = values.map((v, i) => {
+      const x = (i / (values.length - 1)) * w;
+      const y = h - ((v - min) / range) * (h - 6) - 3;
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    }).join(' ');
+    const color = isPositive ? 'var(--positive)' : 'var(--negative)';
+    return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">
+      <polyline points="${pts}" fill="none" stroke="${color}" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linecap="round" stroke-linejoin="round" />
+    </svg>`;
+  }
+
+  function renderKPIs(days) {
+    const data = fullData.slice(-days);
+    const first = data[0];
+    const last = data[data.length - 1];
+    
+    document.getElementById('kpiGrid').innerHTML = kpiConfigs.map(cfg => {
+      const curr = last[cfg.key];
+      const prev = first[cfg.key];
+      let diff = prev !== 0 ? ((curr - prev) / prev) * 100 : 0;
+      const displayDiff = cfg.isReverse ? -diff : diff;
+      const isPositive = displayDiff >= 0;
+      const arrow = isPositive ? 'M12 4l8 12H4z' : 'M12 20l-8-12h16z';
+      const sign = isPositive ? '+' : '';
+      const sparkline = generateSparkline(data.map(d => d[cfg.key]), isPositive);
+      
+      return `
+        <div class="kpi-card">
+          <div class="kpi-header">
+            <span>${cfg.title}</span>
+            <div class="kpi-icon">${ICONS[cfg.key]}</div>
+          </div>
+          <div class="kpi-body">
+            <div class="kpi-value">${cfg.format(curr)}</div>
+            <div class="kpi-change ${isPositive ? 'positive' : 'negative'}">
+              <svg viewBox="0 0 24 24"><path d="${arrow}"/></svg>
+              ${sign}${Math.abs(displayDiff).toFixed(2)}%
+            </div>
+          </div>
+          <div class="kpi-sparkline">${sparkline}</div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  /* ===== 3. 趋势图表渲染 ===== */
+  let currentDays = 30;
+  let currentMetric = 'mrr';
+
+  function renderChart() {
+    const container = document.getElementById('chartContainer');
+    const tooltip = document.getElementById('chartTooltip');
+    const data = fullData.slice(-currentDays);
+    
+    const paddingLeft = parseFloat(getComputedStyle(container).paddingLeft);
+    const paddingTop = parseFloat(getComputedStyle(container).paddingTop);
+    const W = container.clientWidth - paddingLeft - parseFloat(getComputedStyle(container).paddingRight);
+    const H = container.clientHeight - paddingTop - parseFloat(getComputedStyle(container).paddingBottom);
+    const pad = { top: 20, right: 20, bottom: 28, left: 55 };
+    const cW = W - pad.left - pad.right;
+    const cH = H - pad.top - pad.bottom;
+    
+    const values = data.map(d => d[currentMetric]);
+    const minVal = Math.min(...values);
+    const maxVal = Math.max(...values);
+    const margin = (maxVal - minVal) * 0.15 || 10;
+    const yMin = Math.max(0, minVal - margin);
+    const yMax = maxVal + margin;
+    
+    const xScale = i => pad.left + (i / (data.length - 1)) * cW;
+    const yScale = v => pad.top + cH - ((v - yMin) / (yMax - yMin)) * cH;
+    
+    const linePts = values.map((v, i) => `${xScale(i).toFixed(1)},${yScale(v).toFixed(1)}`);
+    const linePath = `M ${linePts.join(' L ')}`;
+    const areaPath = `${linePath} L ${xScale(data.length - 1).toFixed(1)},${pad.top + cH} L ${pad.left},${pad.top + cH} Z`;
+    
+    let yGrid = '';
+    const yTicks = 5;
+    for (let i = 0; i <= yTicks; i++) {
+      const val = yMin + (i / yTicks) * (yMax - yMin);
+      const y = yScale(val);
+      const label = currentMetric === 'mrr' ? '$' + Math.round(val / 1000) + 'k' : Math.round(val);
+      yGrid += `
+        <line x1="${pad.left}" y1="${y}" x2="${W - pad.right}" y2="${y}" stroke="var(--border)" stroke-dasharray="4 4" stroke-width="1" />
+        <text x="${pad.left - 10}" y="${y + 4}" text-anchor="end" fill="var(--text-muted)" font-size="11">${label}</text>
+      `;
+    }
+    
+    let xLabels = '';
+    const xTickCount = Math.min(data.length, 6);
+    for (let i = 0; i < xTickCount; i++) {
+      const idx = Math.round((i / (xTickCount - 1)) * (data.length - 1));
+      const x = xScale(idx);
+      let anchor = 'middle';
+      if (i === 0) anchor = 'start';
+      if (i === xTickCount - 1) anchor = 'end';
+      xLabels += `<text x="${x}" y="${H - 4}" text-anchor="${anchor}" fill="var(--text-muted)" font-size="11">${fmt.date(data[idx].date)}</text>`;
+    }
+    
+    const svgHtml = `
+      <svg class="chart-svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
+        <defs>
+          <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="var(--accent-cyan)" stop-opacity="0.28" />
+            <stop offset="100%" stop-color="var(--accent-cyan)" stop-opacity="0" />
+          </linearGradient>
+        </defs>
+        ${yGrid}
+        ${xLabels}
+        <path d="${areaPath}" fill="url(#areaGrad)" />
+        <path d="${linePath}" fill="none" stroke="var(--accent-cyan)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
+        <g id="hoverLayer" style="opacity: 0; pointer-events: none;">
+          <line id="hoverLine" x1="0" y1="${pad.top}" x2="0" y2="${pad.top + cH}" stroke="var(--accent-indigo)" stroke-width="1" stroke-dasharray="4 4" />
+          <circle id="hoverDot" cx="0" cy="0" r="5" fill="var(--bg-surface)" stroke="var(--accent-cyan)" stroke-width="2.5" />
+        </g>
+        <rect id="hoverHitArea" x="${pad.left}" y="${pad.top}" width="${cW}" height="${cH}" fill="transparent" />
+      </svg>
+    `;
+    
+    const oldSvg = container.querySelector('svg');
+    if (oldSvg) oldSvg.remove();
+    container.insertAdjacentHTML('afterbegin', svgHtml);
+    tooltip.classList.remove('visible');
+    
+    const hitArea = document.getElementById('hoverHitArea');
+    const hoverLayer = document.getElementById('hoverLayer');
+    const hoverLine = document.getElementById('hoverLine');
+    const hoverDot = document.getElementById('hoverDot');
+    
+    hitArea.addEventListener('mousemove', e => {
+      const rect = hitArea.getBoundingClientRect();
+      const mouseX = e.clientX - rect.left;
+      let idx = Math.round((mouseX / cW) * (data.length - 1));
+      idx = Math.max(0, Math.min(data.length - 1, idx));
+      
+      const d = data[idx];
+      const x = xScale(idx);
+      const y = yScale(d[currentMetric]);
+      
+      hoverLayer.style.opacity = 1;
+      hoverLine.setAttribute('x1', x);
+      hoverLine.setAttribute('x2', x);
+      hoverDot.setAttribute('cx', x);
+      hoverDot.setAttribute('cy', y);
+      
+      const valStr = currentMetric === 'mrr' ? fmt.currency(d.mrr) : fmt.integer(d.newSubs) + ' 个';
+      tooltip.innerHTML = `
+        <div class="tooltip-date">${fmt.fullDate(d.date)}</div>
+        <div class="tooltip-value">${valStr}</div>
+      `;
+      tooltip.classList.add('visible');
+      
+      let tLeft = paddingLeft + x;
+      let tTop = paddingTop + y - 12;
+      if (tLeft > container.clientWidth - 70) tLeft -= 65;
+      if (tLeft < 70) tLeft = 70;
+      
+      tooltip.style.left = tLeft + 'px';
+      tooltip.style.top = tTop + 'px';
+    });
+    
+    hitArea.addEventListener('mouseleave', () => {
+      hoverLayer.style.opacity = 0;
+      tooltip.classList.remove('visible');
+    });
+  }
+
+  /* ===== 4. 客户表格渲染与交互 ===== */
+  const tableState = {
+    search: '',
+    status: 'all',
+    sortKey: 'startDate',
+    sortDir: 'desc'
+  };
+
+  function renderTable() {
+    let list = customers.filter(c => {
+      const q = tableState.search;
+      const matchSearch = c.name.toLowerCase().includes(q) || 
+                          c.email.toLowerCase().includes(q) ||
+                          c.plan.toLowerCase().includes(q);
+      const matchStatus = tableState.status === 'all' || c.status === tableState.status;
+      return matchSearch && matchStatus;
+    });
+    
+    if (tableState.sortKey) {
+      list.sort((a, b) => {
+        let va = a[tableState.sortKey], vb = b[tableState.sortKey];
+        if (tableState.sortKey === 'mrr') { va = Number(va); vb = Number(vb); }
+        else { va = String(va).toLowerCase(); vb = String(vb).toLowerCase(); }
+        if (va < vb) return tableState.sortDir === 'asc' ? -1 : 1;
+        if (va > vb) return tableState.sortDir === 'asc' ? 1 : -1;
+        return 0;
+      });
+    }
+    
+    const tbody = document.getElementById('customerTableBody');
+    if (list.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="6" class="empty-state">未找到匹配的客户数据</td></tr>`;
+    } else {
+      tbody.innerHTML = list.map(c => {
+        const initials = c.name.split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase();
+        const statusText = { active: '活跃', trial: '试用', churned: '流失' }[c.status];
+        return `
+          <tr>
+            <td>
+              <div class="customer-cell">
+                <div class="customer-avatar">${initials}</div>
+                <span>${c.name}</span>
+              </div>
+            </td>
+            <td style="color: var(--text-secondary)">${c.email}</td>
+            <td>${c.plan}</td>
+            <td><span class="badge ${c.status}">${statusText}</span></td>
+            <td>${fmt.currency(c.mrr)}</td>
+            <td style="color: var(--text-secondary)">${c.startDate}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+    
+    document.getElementById('resultCount').textContent = `共 ${list.length} 条结果`;
+    
+    document.querySelectorAll('th[data-sort]').forEach(th => {
+      const icon = th.querySelector('.sort-icon');
+      if (th.dataset.sort === tableState.sortKey) {
+        icon.textContent = tableState.sortDir === 'asc' ? '▲' : '▼';
+        th.style.color = 'var(--text-primary)';
+      } else {
+        icon.textContent = '';
+        th.style.color = '';
+      }
+    });
+  }
+
+  /* ===== 5. 事件绑定与初始化 ===== */
+  document.querySelectorAll('#dateSwitcher button').forEach(btn => {
+    btn.addEventListener('click', e => {
+      document.querySelectorAll('#dateSwitcher button').forEach(b => b.classList.remove('active'));
+      e.currentTarget.classList.add('active');
+      currentDays = parseInt(e.currentTarget.dataset.days, 10);
+      renderKPIs(currentDays);
+      renderChart();
+    });
+  });
+
+  document.querySelectorAll('#metricSwitcher button').forEach(btn => {
+    btn.addEventListener('click', e => {
+      document.querySelectorAll('#metricSwitcher button').forEach(b => b.classList.remove('active'));
+      e.currentTarget.classList.add('active');
+      currentMetric = e.currentTarget.dataset.metric;
+      renderChart();
+    });
+  });
+
+  document.getElementById('searchInput').addEventListener('input', e => {
+    tableState.search = e.target.value.toLowerCase();
+    renderTable();
+  });
+  document.getElementById('statusFilter').addEventListener('change', e => {
+    tableState.status = e.target.value;
+    renderTable();
+  });
+  document.querySelectorAll('th[data-sort]').forEach(th => {
+    th.addEventListener('click', () => {
+      const key = th.dataset.sort;
+      if (tableState.sortKey === key) {
+        tableState.sortDir = tableState.sortDir === 'asc' ? 'desc' : 'asc';
+      } else {
+        tableState.sortKey = key;
+        tableState.sortDir = 'asc';
+      }
+      renderTable();
+    });
+  });
+
+  const sidebar = document.getElementById('sidebar');
+  const overlay = document.getElementById('sidebarOverlay');
+  const menuBtn = document.getElementById('menuBtn');
+
+  function toggleSidebar(forceClose = false) {
+    if (forceClose) {
+      sidebar.classList.remove('open');
+      overlay.classList.remove('active');
+    } else {
+      sidebar.classList.toggle('open');
+      overlay.classList.toggle('active');
+    }
+  }
+  menuBtn.addEventListener('click', () => toggleSidebar());
+  overlay.addEventListener('click', () => toggleSidebar(true));
+  document.querySelectorAll('.nav-item').forEach(item => {
+    item.addEventListener('click', () => {
+      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+      item.classList.add('active');
+      toggleSidebar(true);
+    });
+  });
+
+  let resizeTimer;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(renderChart, 100);
+  });
+
+  // Init
+  renderKPIs(currentDays);
+  renderChart();
+  renderTable();
+})();
+</script>
+</body>
+</html>

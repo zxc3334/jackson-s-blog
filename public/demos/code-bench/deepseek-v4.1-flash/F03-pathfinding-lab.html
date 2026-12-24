@@ -1,0 +1,1018 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A* 寻路游乐场</title>
+<style>
+  :root{
+    --text:#e9eefc;
+    --muted:#8b9dbb;
+    --line:rgba(255,255,255,.075);
+    --line-2:rgba(255,255,255,.13);
+    --card:linear-gradient(180deg, rgba(255,255,255,.055), rgba(255,255,255,.015));
+    --shadow:0 24px 48px -28px rgba(0,0,0,.95), inset 0 1px 0 rgba(255,255,255,.05);
+    --c-start:#22c55e;
+    --c-end:#f43f5e;
+    --c-frontier:#38bdf8;
+    --c-visited:#5f4bd8;
+    --c-path:#fbbf24;
+    --c-wall:#4a5a78;
+  }
+
+  *{ box-sizing:border-box; }
+  html{ -webkit-text-size-adjust:100%; }
+  body{
+    margin:0;
+    min-height:100vh;
+    background:
+      radial-gradient(1100px 720px at 12% -10%, #16243d 0%, rgba(22,36,61,0) 62%),
+      radial-gradient(900px 620px at 106% 4%, #1b1d3f 0%, rgba(27,29,63,0) 58%),
+      #070b14;
+    color:var(--text);
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+
+  /* ---------- Layout ---------- */
+  .app{
+    min-height:100vh;
+    min-height:100dvh;
+    max-width:1420px;
+    margin:0 auto;
+    padding:16px;
+    display:grid;
+    gap:14px;
+    grid-template-columns:minmax(0,1fr) 340px;
+    grid-template-rows:auto auto 1fr auto;
+    grid-template-areas:
+      "top  top"
+      "board stats"
+      "board controls"
+      "board legend";
+  }
+
+  /* ---------- Topbar ---------- */
+  .topbar{
+    grid-area:top;
+    display:flex; align-items:center; justify-content:space-between;
+    gap:12px; min-width:0;
+  }
+  .brand{ display:flex; align-items:center; gap:11px; min-width:0; }
+  .logo{
+    flex:0 0 auto;
+    width:36px; height:36px; border-radius:11px;
+    display:grid; place-items:center;
+    font-size:13px; font-weight:800; letter-spacing:.3px;
+    color:#04121f;
+    background:linear-gradient(140deg,#5fd0ff,#6366f1);
+    box-shadow:0 10px 24px -10px rgba(56,189,248,.9), inset 0 1px 0 rgba(255,255,255,.5);
+  }
+  .titles{ min-width:0; }
+  .titles h1{
+    margin:0; font-size:17px; font-weight:700; letter-spacing:.2px;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .titles .sub{
+    margin:3px 0 0; font-size:11.5px; color:var(--muted);
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+
+  .badge{
+    flex:0 0 auto;
+    display:inline-flex; align-items:center; gap:8px;
+    padding:7px 13px; border-radius:999px;
+    font-size:12px; font-weight:600; white-space:nowrap;
+    background:rgba(255,255,255,.045);
+    border:1px solid var(--line);
+    transition:background .2s, border-color .2s, color .2s;
+  }
+  .badge .dot{
+    width:7px; height:7px; border-radius:50%;
+    background:#64748b; transition:background .2s, box-shadow .2s;
+  }
+  .badge.run{ color:#9fe3ff; border-color:rgba(56,189,248,.4); background:rgba(56,189,248,.09); }
+  .badge.run .dot{ background:#38bdf8; box-shadow:0 0 0 4px rgba(56,189,248,.16); animation:pulse 1.1s ease-in-out infinite; }
+  .badge.pause{ color:#fcd68a; border-color:rgba(251,191,36,.4); background:rgba(251,191,36,.08); }
+  .badge.pause .dot{ background:#fbbf24; }
+  .badge.ok{ color:#8ff0b4; border-color:rgba(34,197,94,.45); background:rgba(34,197,94,.09); }
+  .badge.ok .dot{ background:#22c55e; box-shadow:0 0 0 4px rgba(34,197,94,.15); }
+  .badge.fail{ color:#ffb0bc; border-color:rgba(244,63,94,.45); background:rgba(244,63,94,.09); }
+  .badge.fail .dot{ background:#f43f5e; box-shadow:0 0 0 4px rgba(244,63,94,.15); }
+  @keyframes pulse{ 0%,100%{opacity:1} 50%{opacity:.35} }
+
+  /* ---------- Stats ---------- */
+  .stats{
+    grid-area:stats;
+    display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px;
+    min-width:0;
+  }
+  .stat{
+    padding:10px 12px; border-radius:14px;
+    background:var(--card); border:1px solid var(--line);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.04);
+    min-width:0;
+  }
+  .stat .k{
+    font-size:10.5px; letter-spacing:.6px; color:var(--muted);
+    text-transform:uppercase; white-space:nowrap;
+  }
+  .stat .v{
+    margin-top:3px;
+    font-size:22px; font-weight:700; line-height:1.1;
+    font-variant-numeric:tabular-nums;
+    color:#f2f6ff;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+
+  /* ---------- Board ---------- */
+  .board{
+    grid-area:board;
+    display:flex; flex-direction:column;
+    min-width:0; min-height:0;
+    padding:12px;
+    border-radius:18px;
+    background:var(--card);
+    border:1px solid var(--line);
+    box-shadow:var(--shadow);
+  }
+  .board-head{
+    display:flex; align-items:center; justify-content:space-between;
+    gap:12px; margin-bottom:10px; min-width:0;
+  }
+  .hint{
+    flex:1 1 auto; min-width:0;
+    font-size:11.5px; color:var(--muted);
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .hint-short{ display:none; }
+
+  .seg{
+    flex:0 0 auto;
+    display:inline-flex; gap:2px; padding:3px;
+    border-radius:10px;
+    background:rgba(255,255,255,.05);
+    border:1px solid var(--line);
+  }
+  .seg button{
+    appearance:none; border:0; background:transparent;
+    color:var(--muted); font:inherit; font-size:11.5px; font-weight:600;
+    padding:5px 11px; border-radius:7px; cursor:pointer;
+    transition:background .16s, color .16s, box-shadow .16s;
+    white-space:nowrap;
+  }
+  .seg button:hover{ color:#cfe0f7; }
+  .seg button.active{
+    background:rgba(56,189,248,.18); color:#8ddcff;
+    box-shadow:inset 0 0 0 1px rgba(56,189,248,.42);
+  }
+
+  .canvas-wrap{
+    position:relative;
+    flex:1 1 auto;
+    min-height:0;
+    min-width:0;
+  }
+  canvas{
+    display:block;
+    position:absolute; inset:0;
+    touch-action:none;
+    cursor:crosshair;
+    border-radius:12px;
+  }
+
+  .toast{
+    position:absolute; left:50%; bottom:12px;
+    transform:translate(-50%, 12px);
+    max-width:calc(100% - 20px);
+    padding:9px 16px; border-radius:999px;
+    font-size:12px; font-weight:600;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    background:rgba(9,15,26,.94);
+    border:1px solid var(--line-2);
+    backdrop-filter:blur(8px);
+    opacity:0; pointer-events:none;
+    transition:opacity .25s ease, transform .25s ease;
+    z-index:5;
+  }
+  .toast.show{ opacity:1; transform:translate(-50%, 0); }
+  .toast.ok{ color:#8ff0b4; border-color:rgba(34,197,94,.5); box-shadow:0 0 28px -8px rgba(34,197,94,.6); }
+  .toast.fail{ color:#ffb0bc; border-color:rgba(244,63,94,.5); box-shadow:0 0 28px -8px rgba(244,63,94,.6); }
+
+  /* ---------- Controls ---------- */
+  .controls{
+    grid-area:controls;
+    display:flex; flex-direction:column; gap:11px;
+    min-width:0;
+    padding:12px;
+    border-radius:16px;
+    background:var(--card);
+    border:1px solid var(--line);
+    box-shadow:var(--shadow);
+  }
+
+  .btn{
+    appearance:none;
+    display:inline-flex; align-items:center; justify-content:center; gap:6px;
+    font:inherit; font-size:12.5px; font-weight:600;
+    color:var(--text);
+    padding:9px 10px;
+    border-radius:11px;
+    background:rgba(255,255,255,.055);
+    border:1px solid var(--line);
+    cursor:pointer;
+    white-space:nowrap;
+    transition:background .15s, border-color .15s, transform .08s, opacity .15s;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .btn:hover{ background:rgba(255,255,255,.1); border-color:var(--line-2); }
+  .btn:active{ transform:translateY(1px); }
+  .btn:disabled{ opacity:.38; cursor:not-allowed; transform:none; }
+
+  .btn.primary{
+    font-size:13.5px; padding:12px 14px;
+    color:#04202e;
+    background:linear-gradient(180deg,#6ed4ff,#22a8e6);
+    border-color:rgba(255,255,255,.2);
+    box-shadow:0 12px 26px -12px rgba(56,189,248,.95), inset 0 1px 0 rgba(255,255,255,.55);
+  }
+  .btn.primary:hover{ background:linear-gradient(180deg,#87dcff,#2fb4f0); }
+
+  .btn-grid{
+    display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px;
+  }
+
+  .speed{
+    margin-top:auto;
+    display:flex; align-items:center; gap:10px; min-width:0;
+    padding-top:2px;
+  }
+  .speed .lbl{
+    flex:0 0 auto; font-size:11.5px; color:var(--muted); letter-spacing:.3px;
+  }
+  .speed input[type="range"]{
+    flex:1 1 auto; min-width:0; height:22px;
+    accent-color:#38bdf8;
+    background:transparent; cursor:pointer;
+  }
+  .speed .val{
+    flex:0 0 auto; width:72px; text-align:right;
+    font-size:11.5px; color:#9fb3d1;
+    font-variant-numeric:tabular-nums;
+  }
+
+  /* ---------- Legend ---------- */
+  .legend{
+    grid-area:legend;
+    display:flex; flex-wrap:wrap; gap:8px 14px;
+    padding:11px 13px;
+    border-radius:14px;
+    background:var(--card);
+    border:1px solid var(--line);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.04);
+    min-width:0;
+  }
+  .lg{
+    display:inline-flex; align-items:center; gap:6px;
+    font-size:11.5px; color:#9fb3d1; white-space:nowrap;
+  }
+  .lg i{
+    width:11px; height:11px; border-radius:4px; display:block;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.25);
+  }
+
+  /* ---------- Mobile ---------- */
+  @media (max-width:900px){
+    .app{
+      padding:10px; gap:10px;
+      grid-template-columns:minmax(0,1fr);
+      grid-template-rows:auto auto minmax(300px,1fr) auto auto;
+      grid-template-areas:
+        "top"
+        "stats"
+        "board"
+        "controls"
+        "legend";
+    }
+    .titles h1{ font-size:15px; }
+    .titles .sub{ font-size:10.5px; }
+    .logo{ width:32px; height:32px; font-size:12px; }
+    .badge{ padding:6px 11px; font-size:11px; }
+
+    .stats{ grid-template-columns:repeat(4,minmax(0,1fr)); gap:7px; }
+    .stat{ padding:8px 9px; border-radius:12px; }
+    .stat .k{ font-size:9.5px; letter-spacing:.2px; }
+    .stat .v{ font-size:17px; margin-top:2px; }
+
+    .board{ padding:9px; border-radius:16px; }
+    .board-head{ margin-bottom:7px; gap:8px; }
+    .hint{ font-size:10.5px; }
+    .hint-full{ display:none; }
+    .hint-short{ display:inline; }
+    .seg button{ padding:4px 9px; font-size:11px; }
+
+    .controls{ padding:10px; gap:9px; }
+    .btn{ font-size:11.5px; padding:8px 6px; border-radius:10px; }
+    .btn.primary{ font-size:13px; padding:11px 12px; }
+    .btn-grid{ grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; }
+    .speed .val{ width:64px; font-size:11px; }
+
+    .legend{ padding:9px 11px; gap:7px 12px; border-radius:12px; }
+    .lg{ font-size:11px; }
+  }
+
+  @media (prefers-reduced-motion:reduce){
+    *{ animation-duration:.001ms !important; transition-duration:.001ms !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">A*</div>
+      <div class="titles">
+        <h1>A* 寻路游乐场</h1>
+        <p class="sub">绘制障碍，观察算法如何一步步找到最短路</p>
+      </div>
+    </div>
+    <div class="badge idle" id="badge"><span class="dot"></span><span id="badgeText">待机</span></div>
+  </header>
+
+  <section class="stats" aria-label="搜索统计">
+    <div class="stat"><div class="k">已探索</div><div class="v" id="statVisited">0</div></div>
+    <div class="stat"><div class="k">待探索</div><div class="v" id="statFrontier">0</div></div>
+    <div class="stat"><div class="k">路径代价</div><div class="v" id="statCost">—</div></div>
+    <div class="stat"><div class="k">路径步数</div><div class="v" id="statSteps">—</div></div>
+  </section>
+
+  <section class="board">
+    <div class="board-head">
+      <span class="hint">
+        <span class="hint-full">拖动起点 / 终点可移动 · 点击或拖拽空白绘制墙 · 从墙上拖动可擦除</span>
+        <span class="hint-short">拖拽绘制墙 · 拖动端点</span>
+      </span>
+      <div class="seg" id="modeSeg" role="group" aria-label="移动方向">
+        <button type="button" data-mode="4" class="active">4 向</button>
+        <button type="button" data-mode="8">8 向</button>
+      </div>
+    </div>
+    <div class="canvas-wrap" id="canvasWrap">
+      <canvas id="grid"></canvas>
+      <div class="toast" id="toast"></div>
+    </div>
+  </section>
+
+  <section class="controls" aria-label="控制面板">
+    <button type="button" class="btn primary" id="runBtn">▶ 运行</button>
+    <div class="btn-grid">
+      <button type="button" class="btn" id="stepBtn" title="单步执行一次搜索">单步</button>
+      <button type="button" class="btn" id="resetBtn" title="重置搜索状态，保留障碍">重置搜索</button>
+      <button type="button" class="btn" id="clearBtn" title="清空所有障碍物">清空障碍</button>
+      <button type="button" class="btn" id="randomBtn" title="随机生成障碍物">随机障碍</button>
+    </div>
+    <div class="speed">
+      <span class="lbl">速度</span>
+      <input id="speed" type="range" min="1" max="10" step="1" value="5" aria-label="搜索速度">
+      <span class="val" id="speedVal">56 步/秒</span>
+    </div>
+  </section>
+
+  <section class="legend" aria-label="图例">
+    <span class="lg"><i style="background:#22c55e"></i>起点</span>
+    <span class="lg"><i style="background:#f43f5e"></i>终点</span>
+    <span class="lg"><i style="background:#38bdf8"></i>待探索</span>
+    <span class="lg"><i style="background:#5f4bd8"></i>已探索</span>
+    <span class="lg"><i style="background:#fbbf24"></i>路径</span>
+    <span class="lg"><i style="background:#4a5a78"></i>墙</span>
+  </section>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ======================= 常量 ======================= */
+  const C_EMPTY    = '#141f33';
+  const C_WALL     = '#4a5a78';
+  const C_FRONTIER = '#38bdf8';
+  const C_VISITED  = '#5f4bd8';
+  const C_PATH     = '#fbbf24';
+  const C_START    = '#22c55e';
+  const C_END      = '#f43f5e';
+
+  const SQRT2 = Math.SQRT2;
+  const D4 = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1]];
+  const D8 = D4.concat([[1, 1, SQRT2], [1, -1, SQRT2], [-1, 1, SQRT2], [-1, -1, SQRT2]]);
+
+  const narrow = window.innerWidth < 900;
+  const COLS = narrow ? 16 : 28;
+  const ROWS = narrow ? 20 : 18;
+  const N = COLS * ROWS;
+
+  /* ======================= DOM ======================= */
+  const canvas   = document.getElementById('grid');
+  const ctx      = canvas.getContext('2d');
+  const wrap     = document.getElementById('canvasWrap');
+  const badge    = document.getElementById('badge');
+  const badgeTxt = document.getElementById('badgeText');
+  const elVisited  = document.getElementById('statVisited');
+  const elFrontier = document.getElementById('statFrontier');
+  const elCost     = document.getElementById('statCost');
+  const elSteps    = document.getElementById('statSteps');
+  const runBtn   = document.getElementById('runBtn');
+  const stepBtn  = document.getElementById('stepBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  const clearBtn = document.getElementById('clearBtn');
+  const randomBtn= document.getElementById('randomBtn');
+  const speedEl  = document.getElementById('speed');
+  const speedVal = document.getElementById('speedVal');
+  const toastEl  = document.getElementById('toast');
+  const modeSeg  = document.getElementById('modeSeg');
+
+  /* ======================= 网格 ======================= */
+  const G = {
+    walls: new Uint8Array(N),
+    start: (ROWS >> 1) * COLS + 1,
+    end:   (ROWS >> 1) * COLS + (COLS - 2)
+  };
+
+  let eightWay = false;
+  let dirs = D4;
+
+  /* ======================= 搜索状态 ======================= */
+  const S = {
+    status: 'idle',          // idle | running | paused | done
+    found: false,
+    path: [],
+    pathReveal: 0,
+    visited: 0,
+    frontier: 0,
+    cost: 0,
+    steps: 0,
+    g: new Float64Array(N),
+    f: new Float64Array(N),
+    came: new Int32Array(N),
+    cellState: new Uint8Array(N),   // 0 未访问 / 1 待探索 / 2 已探索
+    heap: null,
+    acc: 0
+  };
+
+  /* ======================= 最小堆 ======================= */
+  function less(a, b) {
+    return a.f < b.f || (a.f === b.f && a.h < b.h);
+  }
+  class MinHeap {
+    constructor() { this.a = []; }
+    get size() { return this.a.length; }
+    push(n) {
+      const a = this.a;
+      a.push(n);
+      let i = a.length - 1;
+      while (i > 0) {
+        const p = (i - 1) >> 1;
+        if (less(a[i], a[p])) {
+          const t = a[i]; a[i] = a[p]; a[p] = t; i = p;
+        } else break;
+      }
+    }
+    pop() {
+      const a = this.a;
+      const top = a[0];
+      const last = a.pop();
+      if (a.length) {
+        a[0] = last;
+        let i = 0;
+        const n = a.length;
+        for (;;) {
+          const l = 2 * i + 1, r = l + 1;
+          let m = i;
+          if (l < n && less(a[l], a[m])) m = l;
+          if (r < n && less(a[r], a[m])) m = r;
+          if (m === i) break;
+          const t = a[i]; a[i] = a[m]; a[m] = t; i = m;
+        }
+      }
+      return top;
+    }
+  }
+
+  /* ======================= 启发函数 ======================= */
+  function heuristic(i) {
+    const x = i % COLS, y = (i / COLS) | 0;
+    const ex = G.end % COLS, ey = (G.end / COLS) | 0;
+    const dx = Math.abs(x - ex), dy = Math.abs(y - ey);
+    return eightWay ? (dx + dy) + (SQRT2 - 2) * Math.min(dx, dy) : dx + dy;
+  }
+
+  /* ======================= 搜索控制 ======================= */
+  function initSearch() {
+    S.g.fill(Infinity);
+    S.f.fill(Infinity);
+    S.came.fill(-1);
+    S.cellState.fill(0);
+    S.heap = new MinHeap();
+    S.visited = 0;
+    S.frontier = 0;
+    S.cost = 0;
+    S.steps = 0;
+    S.path = [];
+    S.pathReveal = 0;
+    S.found = false;
+    S.acc = 0;
+
+    const s = G.start;
+    S.g[s] = 0;
+    S.f[s] = heuristic(s);
+    S.cellState[s] = 1;
+    S.frontier = 1;
+    S.heap.push({ i: s, f: S.f[s], h: S.f[s] });
+  }
+
+  function resetSearch() {
+    S.status = 'idle';
+    S.found = false;
+    S.path = [];
+    S.pathReveal = 0;
+    S.visited = 0;
+    S.frontier = 0;
+    S.cost = 0;
+    S.steps = 0;
+    S.cellState.fill(0);
+    S.heap = new MinHeap();
+    S.acc = 0;
+    updateUI();
+    dirty = true;
+  }
+
+  function buildPath(endIdx) {
+    const p = [];
+    let cur = endIdx;
+    let guard = 0;
+    while (cur !== -1 && guard++ < N + 5) {
+      p.push(cur);
+      cur = S.came[cur];
+    }
+    p.reverse();
+    S.path = p;
+    S.steps = Math.max(0, p.length - 1);
+  }
+
+  function fmtCost() {
+    return eightWay ? S.cost.toFixed(1) : String(Math.round(S.cost));
+  }
+
+  function finish(found) {
+    S.found = found;
+    S.status = 'done';
+    S.pathReveal = 0;
+    if (found) {
+      toast('已找到最短路径 · 代价 ' + fmtCost(), 'ok');
+    } else {
+      toast('未找到可行路径：终点被障碍完全阻断', 'fail');
+    }
+    updateUI();
+    dirty = true;
+  }
+
+  function stepSearch() {
+    const heap = S.heap;
+    if (!heap || heap.size === 0) { finish(false); return; }
+
+    const node = heap.pop();
+    const i = node.i;
+
+    if (S.cellState[i] === 2) return;      // 过期的重复节点
+
+    if (S.cellState[i] === 1) S.frontier--;
+    S.cellState[i] = 2;
+    S.visited++;
+
+    if (i === G.end) {
+      S.cost = S.g[i];
+      buildPath(i);
+      finish(true);
+      return;
+    }
+
+    const x = i % COLS, y = (i / COLS) | 0;
+    const gi = S.g[i];
+
+    for (let d = 0; d < dirs.length; d++) {
+      const dx = dirs[d][0], dy = dirs[d][1], c = dirs[d][2];
+      const nx = x + dx, ny = y + dy;
+      if (nx < 0 || ny < 0 || nx >= COLS || ny >= ROWS) continue;
+
+      const ni = ny * COLS + nx;
+      if (G.walls[ni] || S.cellState[ni] === 2) continue;
+
+      if (dx !== 0 && dy !== 0) {   // 禁止穿角
+        if (G.walls[y * COLS + nx] || G.walls[ny * COLS + x]) continue;
+      }
+
+      const ng = gi + c;
+      if (ng < S.g[ni] - 1e-9) {
+        S.g[ni] = ng;
+        S.came[ni] = i;
+        S.f[ni] = ng + heuristic(ni);
+        if (S.cellState[ni] === 0) {
+          S.cellState[ni] = 1;
+          S.frontier++;
+        }
+        heap.push({ i: ni, f: S.f[ni], h: S.f[ni] - ng });
+      }
+    }
+  }
+
+  /* ======================= 画布 ======================= */
+  let cw = 0, ch = 0, cell = 24, ox = 0, oy = 0;
+  let dirty = true;
+
+  function resize() {
+    const w = wrap.clientWidth;
+    const h = wrap.clientHeight;
+    if (w < 10 || h < 10) return;
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    canvas.style.width = w + 'px';
+    canvas.style.height = h + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    cw = w; ch = h;
+    cell = Math.max(6, Math.floor(Math.min(w / COLS, h / ROWS)));
+    ox = Math.round((w - COLS * cell) / 2);
+    oy = Math.round((h - ROWS * cell) / 2);
+    dirty = true;
+  }
+
+  function rr(x, y, w, h, r) {
+    const rad = Math.max(0, Math.min(r, w / 2, h / 2));
+    ctx.beginPath();
+    ctx.moveTo(x + rad, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rad);
+    ctx.arcTo(x + w, y + h, x, y + h, rad);
+    ctx.arcTo(x, y + h, x, y, rad);
+    ctx.arcTo(x, y, x + w, y, rad);
+    ctx.closePath();
+  }
+
+  function drawMarker(i, color, kind) {
+    const cx0 = i % COLS, cy0 = (i / COLS) | 0;
+    const gap = Math.max(1, cell * 0.07);
+    const inset = gap / 2;
+    const size = cell - gap;
+    const rad = Math.max(2, cell * 0.2);
+    const x = ox + cx0 * cell;
+    const y = oy + cy0 * cell;
+
+    ctx.save();
+    ctx.shadowColor = color;
+    ctx.shadowBlur = cell * 0.55;
+    ctx.fillStyle = color;
+    rr(x + inset, y + inset, size, size, rad);
+    ctx.fill();
+    ctx.restore();
+
+    const cx = x + cell / 2, cy = y + cell / 2;
+
+    if (kind === 'start') {
+      const s = cell * 0.2;
+      ctx.fillStyle = 'rgba(255,255,255,.94)';
+      ctx.beginPath();
+      ctx.moveTo(cx - s * 0.75, cy - s);
+      ctx.lineTo(cx + s * 0.95, cy);
+      ctx.lineTo(cx - s * 0.75, cy + s);
+      ctx.closePath();
+      ctx.fill();
+    } else {
+      ctx.strokeStyle = 'rgba(255,255,255,.94)';
+      ctx.lineWidth = Math.max(1.4, cell * 0.085);
+      ctx.beginPath();
+      ctx.arc(cx, cy, cell * 0.2, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,.94)';
+      ctx.beginPath();
+      ctx.arc(cx, cy, cell * 0.07, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function draw() {
+    if (cw <= 0 || ch <= 0) return;
+    ctx.clearRect(0, 0, cw, ch);
+
+    const gap = Math.max(1, cell * 0.07);
+    const inset = gap / 2;
+    const size = cell - gap;
+    const rad = Math.max(2, cell * 0.2);
+
+    // 棋盘底衬
+    const pad = 6;
+    ctx.fillStyle = 'rgba(255,255,255,.026)';
+    rr(ox - pad, oy - pad, COLS * cell + pad * 2, ROWS * cell + pad * 2, 12);
+    ctx.fill();
+
+    // 单元格
+    for (let y = 0; y < ROWS; y++) {
+      for (let x = 0; x < COLS; x++) {
+        const i = y * COLS + x;
+        let color;
+        if (G.walls[i]) color = C_WALL;
+        else {
+          const st = S.cellState[i];
+          color = st === 2 ? C_VISITED : (st === 1 ? C_FRONTIER : C_EMPTY);
+        }
+        ctx.fillStyle = color;
+        rr(ox + x * cell + inset, oy + y * cell + inset, size, size, rad);
+        ctx.fill();
+      }
+    }
+
+    // 路径
+    const pc = Math.min(S.path.length, Math.floor(S.pathReveal + 1e-6));
+    if (pc > 0) {
+      ctx.fillStyle = C_PATH;
+      for (let k = 0; k < pc; k++) {
+        const i = S.path[k];
+        const x = i % COLS, y = (i / COLS) | 0;
+        rr(ox + x * cell + inset, oy + y * cell + inset, size, size, rad);
+        ctx.fill();
+      }
+      ctx.fillStyle = 'rgba(255,255,255,.4)';
+      const cs = size * 0.36;
+      const co = inset + (size - cs) / 2;
+      for (let k = 0; k < pc; k++) {
+        const i = S.path[k];
+        const x = i % COLS, y = (i / COLS) | 0;
+        rr(ox + x * cell + co, oy + y * cell + co, cs, cs, rad * 0.5);
+        ctx.fill();
+      }
+    }
+
+    // 起点 / 终点
+    drawMarker(G.start, C_START, 'start');
+    drawMarker(G.end, C_END, 'end');
+  }
+
+  /* ======================= 交互：绘制 ======================= */
+  let drag = null;
+
+  function cellAt(ev) {
+    const rect = canvas.getBoundingClientRect();
+    const fx = (ev.clientX - rect.left - ox) / cell;
+    const fy = (ev.clientY - rect.top - oy) / cell;
+    if (fx < 0 || fy < 0 || fx >= COLS || fy >= ROWS) return -1;
+    return ((fy | 0) * COLS) + (fx | 0);
+  }
+
+  function applyCell(i) {
+    if (i < 0 || !drag) return;
+    if (drag.mode === 'start') {
+      if (i === G.end || G.walls[i] || i === G.start) return;
+      G.start = i;
+    } else if (drag.mode === 'end') {
+      if (i === G.start || G.walls[i] || i === G.end) return;
+      G.end = i;
+    } else if (drag.mode === 'paint') {
+      if (i === G.start || i === G.end || G.walls[i]) return;
+      G.walls[i] = 1;
+    } else if (drag.mode === 'erase') {
+      if (i === G.start || i === G.end || !G.walls[i]) return;
+      G.walls[i] = 0;
+    }
+    resetSearch();
+  }
+
+  canvas.addEventListener('pointerdown', function (ev) {
+    if (S.status === 'running' || S.status === 'paused') return;
+    const i = cellAt(ev);
+    if (i < 0) return;
+    ev.preventDefault();
+
+    try { canvas.setPointerCapture(ev.pointerId); } catch (e) {}
+
+    if (i === G.start) drag = { mode: 'start', last: i };
+    else if (i === G.end) drag = { mode: 'end', last: i };
+    else if (G.walls[i]) drag = { mode: 'erase', last: i };
+    else drag = { mode: 'paint', last: i };
+
+    applyCell(i);
+  });
+
+  canvas.addEventListener('pointermove', function (ev) {
+    if (!drag) return;
+    const i = cellAt(ev);
+    if (i < 0 || i === drag.last) return;
+    drag.last = i;
+    applyCell(i);
+  });
+
+  function endDrag(ev) {
+    if (!drag) return;
+    drag = null;
+    try { canvas.releasePointerCapture(ev.pointerId); } catch (e) {}
+  }
+  canvas.addEventListener('pointerup', endDrag);
+  canvas.addEventListener('pointercancel', endDrag);
+  canvas.addEventListener('pointerleave', function (ev) {
+    if (drag && ev.buttons === 0) endDrag(ev);
+  });
+
+  /* ======================= UI 更新 ======================= */
+  function setText(el, v) {
+    if (el.textContent !== v) el.textContent = v;
+  }
+
+  function updateStats() {
+    setText(elVisited, String(S.visited));
+    setText(elFrontier, String(S.frontier));
+    if (S.status === 'done' && S.found) {
+      setText(elCost, fmtCost());
+      setText(elSteps, String(S.steps));
+    } else {
+      setText(elCost, '—');
+      setText(elSteps, '—');
+    }
+  }
+
+  function updateUI() {
+    let label, cls;
+    if (S.status === 'idle') { label = '待机'; cls = 'idle'; }
+    else if (S.status === 'running') { label = '搜索中'; cls = 'run'; }
+    else if (S.status === 'paused') { label = '已暂停'; cls = 'pause'; }
+    else { label = S.found ? '已找到路径' : '无可行路径'; cls = S.found ? 'ok' : 'fail'; }
+
+    badge.className = 'badge ' + cls;
+    badgeTxt.textContent = label;
+
+    if (S.status === 'running') runBtn.textContent = '⏸ 暂停';
+    else if (S.status === 'paused') runBtn.textContent = '▶ 继续';
+    else if (S.status === 'done') runBtn.textContent = '↻ 重新运行';
+    else runBtn.textContent = '▶ 运行';
+
+    stepBtn.disabled = (S.status === 'running');
+    updateStats();
+  }
+
+  let toastTimer = 0;
+  function toast(msg, type) {
+    toastEl.textContent = msg;
+    toastEl.className = 'toast show ' + (type || '');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () {
+      toastEl.className = 'toast ' + (type || '');
+    }, 2600);
+  }
+
+  /* ======================= 控件事件 ======================= */
+  function stepsPerSecond() {
+    const v = parseInt(speedEl.value, 10) || 5;
+    return 6 * Math.pow(150, (v - 1) / 9);
+  }
+
+  function refreshSpeedLabel() {
+    const s = Math.round(stepsPerSecond());
+    speedVal.textContent = s + ' 步/秒';
+  }
+  speedEl.addEventListener('input', refreshSpeedLabel);
+  refreshSpeedLabel();
+
+  runBtn.addEventListener('click', function () {
+    if (S.status === 'running') {
+      S.status = 'paused';
+    } else if (S.status === 'paused') {
+      S.status = 'running';
+      S.acc = 0;
+    } else {
+      initSearch();
+      S.status = 'running';
+    }
+    updateUI();
+    dirty = true;
+  });
+
+  stepBtn.addEventListener('click', function () {
+    if (S.status === 'running') return;
+    if (S.status === 'idle' || S.status === 'done') {
+      initSearch();
+      S.status = 'paused';
+    }
+    stepSearch();
+    if (S.status !== 'done') S.status = 'paused';
+    updateUI();
+    dirty = true;
+  });
+
+  resetBtn.addEventListener('click', function () {
+    resetSearch();
+  });
+
+  clearBtn.addEventListener('click', function () {
+    G.walls.fill(0);
+    resetSearch();
+    toast('已清空所有障碍', 'ok');
+  });
+
+  randomBtn.addEventListener('click', function () {
+    G.walls.fill(0);
+    const density = 0.22;
+    for (let i = 0; i < N; i++) {
+      if (i === G.start || i === G.end) continue;
+      if (Math.random() < density) G.walls[i] = 1;
+    }
+    // 端点周围留出空间，避免一开始就被完全封死
+    const clearAround = function (idx) {
+      const x = idx % COLS, y = (idx / COLS) | 0;
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          const nx = x + dx, ny = y + dy;
+          if (nx < 0 || ny < 0 || nx >= COLS || ny >= ROWS) continue;
+          G.walls[ny * COLS + nx] = 0;
+        }
+      }
+    };
+    clearAround(G.start);
+    clearAround(G.end);
+    resetSearch();
+  });
+
+  modeSeg.addEventListener('click', function (ev) {
+    const btn = ev.target.closest('button[data-mode]');
+    if (!btn) return;
+    const m = parseInt(btn.dataset.mode, 10);
+    if (m === 8 && !eightWay) { eightWay = true; dirs = D8; }
+    else if (m === 4 && eightWay) { eightWay = false; dirs = D4; }
+    else return;
+
+    Array.prototype.forEach.call(modeSeg.querySelectorAll('button'), function (b) {
+      b.classList.toggle('active', parseInt(b.dataset.mode, 10) === m);
+    });
+    resetSearch();
+  });
+
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key !== ' ' && ev.code !== 'Space') return;
+    const t = ev.target;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'BUTTON' || t.tagName === 'TEXTAREA')) return;
+    ev.preventDefault();
+    runBtn.click();
+  });
+
+  /* ======================= 主循环 ======================= */
+  let lastTs = performance.now();
+
+  function frame(ts) {
+    const dt = Math.min(ts - lastTs, 120);
+    lastTs = ts;
+
+    if (S.status === 'running') {
+      S.acc += (dt / 1000) * stepsPerSecond();
+      let n = 0;
+      while (S.acc >= 1 && S.status === 'running' && n < 4000) {
+        S.acc -= 1;
+        stepSearch();
+        n++;
+      }
+      if (S.acc > 4) S.acc = 4;
+      if (n > 0) {
+        dirty = true;
+        updateStats();
+      }
+    } else if (S.status === 'done' && S.found && S.pathReveal < S.path.length) {
+      const rate = Math.max(20, S.path.length * 3.2);
+      S.pathReveal = Math.min(S.path.length, S.pathReveal + (dt / 1000) * rate);
+      dirty = true;
+    }
+
+    if (dirty) {
+      draw();
+      dirty = false;
+    }
+    requestAnimationFrame(frame);
+  }
+
+  /* ======================= 启动 ======================= */
+  if (typeof ResizeObserver !== 'undefined') {
+    const ro = new ResizeObserver(function () { resize(); });
+    ro.observe(wrap);
+  }
+  window.addEventListener('resize', resize);
+
+  initSearch();
+  S.status = 'idle';
+  S.cellState.fill(0);
+  S.frontier = 0;
+  S.visited = 0;
+  S.heap = new MinHeap();
+  updateUI();
+
+  resize();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

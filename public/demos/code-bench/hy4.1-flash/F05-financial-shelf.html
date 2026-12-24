@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>澄明财富 CLEARWEALTH · 理财产品货架</title>
+<style>
+  :root {
+    --bg-paper: #F7F6F2;
+    --bg-card: #FFFFFF;
+    --text-main: #1C2320;
+    --text-muted: #66706B;
+    --text-light: #98A19C;
+    --border: #E5E3DC;
+    --border-light: #EFEDE7;
+    --primary: #1E4D3B;
+    --primary-hover: #163B2C;
+    --accent: #B0834E;
+    --risk-r1: #1E4D3B; --risk-r1-bg: #EAF1EE;
+    --risk-r2: #2D6A4F; --risk-r2-bg: #EDF5F0;
+    --risk-r3: #9A6700; --risk-r3-bg: #FBF4E4;
+    --risk-r4: #B45309; --risk-r4-bg: #FDF0E6;
+    --risk-r5: #991B1B; --risk-r5-bg: #FBEAEA;
+    --cat-fund: #2B5B8C; --cat-fund-bg: #EBF2F8;
+    --cat-insurance: #8C6A3B; --cat-insurance-bg: #F7F1E8;
+    --cat-trust: #5B4B8C; --cat-trust-bg: #F0EDF8;
+    --cat-wealth: #1E4D3B; --cat-wealth-bg: #EAF1EE;
+    --shadow-sm: 0 2px 8px rgba(28, 35, 32, 0.03);
+    --shadow-hover: 0 14px 32px rgba(28, 35, 32, 0.08);
+    --radius: 12px;
+    --transition: 0.28s cubic-bezier(0.25, 0.8, 0.25, 1);
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg-paper);
+    color: var(--text-main);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", Roboto, sans-serif;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  .disclaimer-bar {
+    background: #EFECE3;
+    color: #7A6A52;
+    font-size: 12px;
+    text-align: center;
+    padding: 8px 16px;
+    letter-spacing: 0.02em;
+    border-bottom: 1px solid #E5E0D4;
+  }
+  .disclaimer-bar strong { color: #5E4D35; font-weight: 600; }
+
+  .container {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 0 32px;
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 28px 0 24px;
+    border-bottom: 1px solid var(--border);
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .brand-logo {
+    width: 38px; height: 38px;
+    background: var(--primary);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 4px 10px rgba(30, 77, 59, 0.18);
+  }
+  .brand-text h1 {
+    margin: 0; font-size: 18px; font-weight: 600; letter-spacing: 0.08em;
+  }
+  .brand-text span {
+    display: block; font-size: 10px; color: var(--accent); letter-spacing: 0.22em; font-weight: 600;
+  }
+  .header-meta {
+    font-size: 13px; color: var(--text-muted);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .header-meta::before {
+    content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--primary);
+  }
+
+  .section-title {
+    margin: 36px 0 20px;
+    display: flex; align-items: baseline; justify-content: space-between;
+  }
+  .section-title h2 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: 0.02em; }
+  .section-title p { margin: 0; font-size: 13px; color: var(--text-muted); }
+
+  .toolbar {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    display: grid;
+    grid-template-columns: 1fr 1.8fr 1fr 1fr;
+    gap: 16px;
+    box-shadow: var(--shadow-sm);
+    margin-bottom: 20px;
+  }
+  .filter-group { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .filter-group label {
+    font-size: 12px; font-weight: 500; color: var(--text-muted); letter-spacing: 0.03em;
+  }
+  select, input[type="text"] {
+    width: 100%; height: 40px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #FCFBF9;
+    color: var(--text-main);
+    font-size: 14px;
+    font-family: inherit;
+    padding: 0 12px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+  }
+  select {
+    appearance: none;
+    padding-right: 34px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2366706B' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    cursor: pointer;
+  }
+  select:focus, input[type="text"]:focus {
+    border-color: var(--primary);
+    background: #FFFFFF;
+    box-shadow: 0 0 0 3px rgba(30, 77, 59, 0.08);
+  }
+  .search-wrapper { position: relative; }
+  .search-wrapper svg {
+    position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+    color: var(--text-light); pointer-events: none;
+  }
+  .search-wrapper input { padding-left: 36px; }
+  .search-wrapper input::placeholder { color: var(--text-light); }
+
+  .result-bar {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 13px; color: var(--text-muted); margin-bottom: 16px;
+  }
+  .result-bar strong { color: var(--text-main); font-weight: 600; }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 20px;
+    padding-bottom: 48px;
+  }
+
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    display: flex; flex-direction: column;
+    box-shadow: var(--shadow-sm);
+    transition: transform var(--transition), box-shadow var(--transition), border-color var(--transition);
+    position: relative;
+  }
+  .card:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow-hover);
+    border-color: #D8D4C9;
+  }
+  .card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  .badge {
+    font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 5px; letter-spacing: 0.04em;
+  }
+  .badge-fund { color: var(--cat-fund); background: var(--cat-fund-bg); }
+  .badge-insurance { color: var(--cat-insurance); background: var(--cat-insurance-bg); }
+  .badge-trust { color: var(--cat-trust); background: var(--cat-trust-bg); }
+  .badge-wealth { color: var(--cat-wealth); background: var(--cat-wealth-bg); }
+
+  .risk {
+    font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 5px;
+    display: inline-flex; align-items: center; gap: 4px;
+  }
+  .risk::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+  .risk-R1 { color: var(--risk-r1); background: var(--risk-r1-bg); }
+  .risk-R2 { color: var(--risk-r2); background: var(--risk-r2-bg); }
+  .risk-R3 { color: var(--risk-r3); background: var(--risk-r3-bg); }
+  .risk-R4 { color: var(--risk-r4); background: var(--risk-r4-bg); }
+  .risk-R5 { color: var(--risk-r5); background: var(--risk-r5-bg); }
+
+  .card-title { margin: 0; font-size: 16px; font-weight: 600; color: var(--text-main); line-height: 1.35; }
+  .card-code { font-size: 11px; color: var(--text-light); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; margin-top: 3px; letter-spacing: 0.04em; }
+  .card-desc {
+    margin: 10px 0 16px; font-size: 12.5px; color: var(--text-muted);
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    min-height: 38px;
+  }
+
+  .card-metrics {
+    display: flex; justify-content: space-between; align-items: flex-end;
+    padding: 14px 0; border-top: 1px solid var(--border-light); border-bottom: 1px solid var(--border-light);
+  }
+  .metric-value { font-size: 26px; font-weight: 700; color: var(--primary); line-height: 1; letter-spacing: -0.02em; }
+  .metric-value span { font-size: 14px; font-weight: 600; margin-left: 1px; }
+  .metric-label { font-size: 11px; color: var(--text-light); margin-top: 5px; }
+  .metric-secondary { text-align: right; display: flex; flex-direction: column; gap: 4px; }
+  .metric-secondary div { font-size: 11.5px; color: var(--text-muted); }
+  .metric-secondary strong { color: var(--text-main); font-weight: 600; margin-left: 4px; }
+
+  .card-chart { margin: 14px 0 12px; height: 46px; width: 100%; }
+  .sparkline { width: 100%; height: 100%; display: block; }
+
+  .card-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+  .tag {
+    font-size: 11px; color: var(--text-muted); background: #F4F3EE;
+    padding: 3px 8px; border-radius: 4px;
+  }
+
+  .btn-detail {
+    margin-top: auto; width: 100%; height: 36px;
+    border: 1px solid var(--border); background: #FAF9F6;
+    color: var(--text-main); font-size: 13px; font-weight: 500; font-family: inherit;
+    border-radius: 7px; cursor: pointer;
+    transition: all 0.2s ease;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .btn-detail:hover { background: var(--primary); border-color: var(--primary); color: #FFF; }
+  .btn-detail svg { transition: transform 0.2s ease; }
+  .btn-detail:hover svg { transform: translateX(3px); }
+
+  .empty-state {
+    display: none; flex-direction: column; align-items: center; justify-content: center;
+    padding: 72px 20px; background: var(--bg-card); border: 1px dashed var(--border);
+    border-radius: var(--radius); text-align: center; margin-bottom: 48px;
+  }
+  .empty-state svg { color: var(--text-light); margin-bottom: 16px; }
+  .empty-state h3 { margin: 0 0 6px; font-size: 16px; font-weight: 600; }
+  .empty-state p { margin: 0 0 20px; font-size: 13px; color: var(--text-muted); }
+  .btn-reset {
+    height: 36px; padding: 0 20px; border: none; border-radius: 7px;
+    background: var(--primary); color: #FFF; font-size: 13px; font-weight: 500;
+    cursor: pointer; font-family: inherit; transition: background 0.2s;
+  }
+  .btn-reset:hover { background: var(--primary-hover); }
+
+  footer {
+    border-top: 1px solid var(--border); padding: 24px 0 40px;
+    text-align: center; font-size: 12px; color: var(--text-light);
+  }
+  footer strong { color: var(--text-muted); font-weight: 500; }
+
+  /* Modal */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(20, 28, 24, 0.45);
+    backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0; pointer-events: none; transition: opacity 0.25s ease;
+    z-index: 1000; padding: 20px;
+  }
+  .modal-overlay.active { opacity: 1; pointer-events: auto; }
+  .modal {
+    background: var(--bg-card); border-radius: 16px; width: 100%; max-width: 540px;
+    max-height: 90vh; overflow-y: auto;
+    transform: translateY(16px) scale(0.98); transition: transform 0.25s cubic-bezier(0.25, 0.8, 0.25, 1);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.18);
+    padding: 24px 28px 28px;
+  }
+  .modal-overlay.active .modal { transform: translateY(0) scale(1); }
+  .modal::-webkit-scrollbar { width: 6px; }
+  .modal::-webkit-scrollbar-thumb { background: #D8D4C9; border-radius: 4px; }
+
+  .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+  .modal-header-badges { display: flex; gap: 8px; align-items: center; }
+  .icon-btn {
+    width: 32px; height: 32px; border: none; background: #F4F3EE; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center; cursor: pointer;
+    color: var(--text-muted); transition: all 0.2s;
+  }
+  .icon-btn:hover { background: #E8E6DE; color: var(--text-main); }
+  .modal h2 { margin: 0; font-size: 20px; font-weight: 600; }
+  .modal-code { font-size: 12px; color: var(--text-light); font-family: ui-monospace, monospace; margin-top: 4px; }
+
+  .modal-metrics {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;
+    background: #FAF9F6; border: 1px solid var(--border-light);
+    border-radius: 10px; padding: 16px; margin: 20px 0;
+  }
+  .modal-metrics div { display: flex; flex-direction: column; gap: 4px; }
+  .modal-metrics label { font-size: 11px; color: var(--text-muted); }
+  .modal-metrics strong { font-size: 15px; font-weight: 600; color: var(--text-main); }
+  .modal-metrics .highlight { color: var(--primary); font-size: 18px; }
+
+  .modal-chart { height: 70px; margin-bottom: 24px; border-bottom: 1px solid var(--border-light); padding-bottom: 16px; }
+  .modal-section { margin-bottom: 18px; }
+  .modal-section h4 {
+    margin: 0 0 6px; font-size: 13px; font-weight: 600; color: var(--text-main);
+    display: flex; align-items: center; gap: 6px;
+  }
+  .modal-section h4::before { content: ""; width: 3px; height: 12px; background: var(--accent); border-radius: 2px; }
+  .modal-section p { margin: 0; font-size: 13px; color: var(--text-muted); line-height: 1.65; }
+  .modal-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 20px; }
+
+  .modal-footer { margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--border-light); }
+  .btn-primary {
+    width: 100%; height: 42px; border: none; border-radius: 8px;
+    background: var(--primary); color: #FFF; font-size: 14px; font-weight: 500;
+    cursor: pointer; font-family: inherit; transition: background 0.2s;
+  }
+  .btn-primary:hover { background: var(--primary-hover); }
+
+  @media (max-width: 1024px) {
+    .toolbar { grid-template-columns: repeat(2, 1fr); }
+    .search-wrapper { grid-column: span 2; }
+  }
+
+  @media (max-width: 640px) {
+    .container { padding: 0 16px; }
+    header { padding: 20px 0 18px; }
+    .header-meta { display: none; }
+    .section-title { margin: 24px 0 16px; flex-direction: column; gap: 4px; }
+    .section-title h2 { font-size: 19px; }
+    .toolbar { grid-template-columns: 1fr; padding: 16px; gap: 12px; }
+    .search-wrapper { grid-column: span 1; }
+    .grid { grid-template-columns: 1fr; gap: 14px; }
+    .modal { padding: 20px; max-height: 92vh; border-radius: 14px; }
+    .modal-metrics { grid-template-columns: 1fr 1fr; }
+    .modal-metrics div:first-child { grid-column: span 2; }
+  }
+</style>
+</head>
+<body>
+
+<div class="disclaimer-bar">
+  <strong>重要提示：</strong>本页所有产品与数据均为演示用途，不构成投资建议。市场有风险，投资需谨慎。
+</div>
+
+<div class="container">
+  <header>
+    <div class="brand">
+      <div class="brand-logo">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 17c3-1 5-6 8-6s4 3 6 0 3-3 4-3"/>
+          <path d="M17 8h4v4" opacity="0.6"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <h1>澄明财富</h1>
+        <span>CLEARWEALTH</span>
+      </div>
+    </div>
+    <div class="header-meta">精选金融产品货架</div>
+  </header>
+
+  <div class="section-title">
+    <h2>产品货架</h2>
+    <p>多维度筛选，匹配您的资产配置需求</p>
+  </div>
+
+  <div class="toolbar">
+    <div class="filter-group">
+      <label for="category-filter">产品类别</label>
+      <select id="category-filter">
+        <option value="all">全部产品</option>
+        <option value="fund">基金</option>
+        <option value="insurance">保险</option>
+        <option value="trust">信托</option>
+        <option value="wealth">理财</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <label for="search-input">关键词搜索</label>
+      <div class="search-wrapper">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+        <input type="text" id="search-input" placeholder="按名称 / 代码 / 标签搜索..." autocomplete="off">
+      </div>
+    </div>
+    <div class="filter-group">
+      <label for="risk-filter">风险等级</label>
+      <select id="risk-filter">
+        <option value="all">全部等级</option>
+        <option value="R1">R1 · 谨慎型</option>
+        <option value="R2">R2 · 稳健型</option>
+        <option value="R3">R3 · 平衡型</option>
+        <option value="R4">R4 · 进取型</option>
+        <option value="R5">R5 · 激进型</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <label for="sort-select">排序方式</label>
+      <select id="sort-select">
+        <option value="default">默认排序</option>
+        <option value="yield-desc">收益率从高到低</option>
+        <option value="invest-asc">起投金额从低到高</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="result-bar">
+    <span id="result-count">当前显示 12 / 12 个产品</span>
+    <span>近一年参考收益率为历史业绩，不代表未来表现</span>
+  </div>
+
+  <div class="grid" id="product-grid"></div>
+
+  <div class="empty-state" id="empty-state">
+    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+      <line x1="8" y1="11" x2="14" y2="11"></line>
+    </svg>
+    <h3>未找到匹配的产品</h3>
+    <p>请尝试调整筛选条件或更换搜索关键词</p>
+    <button class="btn-reset" id="reset-btn">清除筛选</button>
+  </div>
+
+  <footer>
+    <strong>澄明财富 CLEARWEALTH</strong> · <span>数据为演示用途，不构成投资建议</span>
+  </footer>
+</div>
+
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-name">
+    <div class="modal-header">
+      <div class="modal-header-badges">
+        <span class="badge" id="modal-badge"></span>
+        <span class="risk" id="modal-risk"></span>
+      </div>
+      <button class="icon-btn" id="modal-close" aria-label="关闭弹窗">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      </button>
+    </div>
+    <h2 id="modal-name"></h2>
+    <div class="modal-code" id="modal-code"></div>
+
+    <div class="modal-metrics">
+      <div>
+        <label>近一年参考收益率</label>
+        <strong class="highlight" id="modal-yield"></strong>
+      </div>
+      <div>
+        <label>起投金额</label>
+        <strong id="modal-invest"></strong>
+      </div>
+      <div>
+        <label>期限 / 流动性</label>
+        <strong id="modal-term"></strong>
+      </div>
+    </div>
+
+    <div class="modal-chart" id="modal-chart"></div>
+    <div class="modal-tags" id="modal-tags"></div>
+
+    <div class="modal-section">
+      <h4>产品简介</h4>
+      <p id="modal-desc"></p>
+    </div>
+    <div class="modal-section">
+      <h4>适合人群</h4>
+      <p id="modal-suitable"></p>
+    </div>
+    <div class="modal-section">
+      <h4>流动性说明</h4>
+      <p id="modal-liquidity"></p>
+    </div>
+    <div class="modal-section">
+      <h4>费用与风险提示</h4>
+      <p id="modal-fees"></p>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn-primary" id="modal-close-bottom">我知道了</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const CATEGORY_MAP = {
+    fund: { label: '基金', cls: 'badge-fund' },
+    insurance: { label: '保险', cls: 'badge-insurance' },
+    trust: { label: '信托', cls: 'badge-trust' },
+    wealth: { label: '理财', cls: 'badge-wealth' }
+  };
+
+  const RISK_MAP = {
+    R1: '谨慎型', R2: '稳健型', R3: '平衡型', R4: '进取型', R5: '激进型'
+  };
+
+  const products = [
+    {
+      name: '澄明稳健纯债A', code: 'F001', category: 'fund', risk: 'R2',
+      yield: 4.2, minInvest: 1, term: '随时申赎',
+      desc: '主要投资于高信用等级利率债与金融债，通过久期管理力求在严控回撤的前提下获取稳健票息收益。',
+      tags: ['纯债', '低波动', '每日开放'],
+      history: [3.8, 3.9, 3.85, 4.0, 4.05, 4.02, 4.1, 4.15, 4.12, 4.18, 4.21, 4.2],
+      suitable: '风险承受能力较低、追求稳定现金流与资产保值的保守型及稳健型投资者。',
+      liquidity: 'T日申购T+1确认，赎回资金通常T+2日到账，流动性极佳。',
+      fees: '无申购费，持有满30天免赎回费；管理费0.30%/年，托管费0.10%/年。'
+    },
+    {
+      name: '澄明日日盈现金管理', code: 'W001', category: 'wealth', risk: 'R1',
+      yield: 2.1, minInvest: 0.01, term: 'T+0 快赎',
+      desc: '聚焦高流动性货币市场工具，支持极速赎回，专为闲置资金与日常现金管理设计。',
+      tags: ['活期', '零钱', '货币'],
+      history: [1.98, 2.0, 2.01, 2.02, 2.0, 2.05, 2.06, 2.08, 2.07, 2.09, 2.1, 2.1],
+      suitable: '对流动性要求极高、需存放备用金或短期过渡资金的各类投资者。',
+      liquidity: '单日快速赎回上限1万元实时到账，普通赎回T+1日到账，不限持有期。',
+      fees: '零申购赎回费；销售服务费0.25%/年，从基金资产中每日计提。'
+    },
+    {
+      name: '澄明增额终身寿', code: 'I001', category: 'insurance', risk: 'R1',
+      yield: 3.0, minInvest: 5000, term: '长期锁定 (5年起)',
+      desc: '具备身故/全残保障责任的增额终身寿险，有效保额与现金价值按合同约定复利稳健递增。',
+      tags: ['复利递增', '保障', '长期'],
+      history: [2.5, 2.6, 2.7, 2.75, 2.8, 2.85, 2.9, 2.92, 2.95, 2.98, 3.0, 3.0],
+      suitable: '有长期财富传承规划、子女教育金储备或希望锁定长期确定利率的家庭。',
+      liquidity: '前5个保单年度退保将产生现金价值损失；5年后可通过减保灵活支取，或保单贷款。',
+      fees: '无初始费用，前期退保手续费较高；具体现金价值表以保险条款为准。'
+    },
+    {
+      name: '澄明基建稳健集合', code: 'T001', category: 'trust', risk: 'R3',
+      yield: 6.5, minInvest: 1000000, term: '24个月封闭',
+      desc: '投向经济发达区域核心基础设施建设项目的集合资金信托计划，配套多重增信措施。',
+      tags: ['政信', '固定收益', '质地优良'],
+      history: [6.1, 6.2, 6.15, 6.3, 6.35, 6.4, 6.38, 6.45, 6.5, 6.48, 6.52, 6.5],
+      suitable: '符合合格投资者认定、追求中长期较高固定收益且能接受封闭期的投资者。',
+      liquidity: '存续期内封闭运作，不支持提前赎回；到期后本息一次性分配。',
+      fees: '无申购费；信托报酬1.0%/年，保管费0.05%/年。需关注交易对手信用风险。'
+    },
+    {
+      name: '澄明沪深300增强', code: 'F002', category: 'fund', risk: 'R4',
+      yield: 12.5, minInvest: 10, term: '随时申赎 (T+1)',
+      desc: '以沪深300指数为基准，采用多因子量化模型叠加主动选股，力争获取持续稳定的超额收益。',
+      tags: ['指数增强', '权益类', '宽基'],
+      history: [8.0, 9.5, 7.8, 11.2, 10.5, 13.0, 12.1, 14.5, 13.2, 15.8, 14.9, 12.5],
+      suitable: '具备一定权益市场经验、看好中国核心资产且能承受净值波动的进取型投资者。',
+      liquidity: '开放日可自由申赎，T+1日确认，赎回款T+3个工作日内到账。',
+      fees: '申购费1.2%(1折优惠)，持有满7天免赎回费；管理费1.2%/年。'
+    },
+    {
+      name: '澄明季季丰固收', code: 'W002', category: 'wealth', risk: 'R2',
+      yield: 3.9, minInvest: 1000, term: '90天持有期',
+      desc: '以优质中短债为底仓，辅以少量可转债及打新策略增强，平衡收益与回撤的经典固收+产品。',
+      tags: ['固收+', '中低风险', '季度持有'],
+      history: [3.5, 3.6, 3.55, 3.7, 3.8, 3.75, 3.85, 3.95, 3.9, 4.02, 3.96, 3.9],
+      suitable: '希望获得高于货币基金收益、资金可放置至少90天以上的稳健型投资者。',
+      liquidity: '每笔申购份额需满90天后方可发起赎回，赎回T+1确认、T+2到账。',
+      fees: '0申购费，持有满90天0赎回费；管理费0.40%/年。极少数情况下净值可能产生短期回撤。'
+    },
+    {
+      name: '澄明万能账户对接', code: 'I003', category: 'insurance', risk: 'R2',
+      yield: 3.8, minInvest: 1000, term: '灵活存取',
+      desc: '对接主险的万能型保险账户，设有保底结算利率，实际结算利率随市场投资情况月度公布。',
+      tags: ['二次增值', '灵活', '保底收益'],
+      history: [3.6, 3.65, 3.7, 3.68, 3.75, 3.8, 3.78, 3.85, 3.82, 3.8, 3.85, 3.8],
+      suitable: '已有保障型保单、希望将生存金或闲置保费进行二次稳健增值的客户。',
+      liquidity: '支持随时追加与部分领取，前5年领取收取梯度手续费，第6年起免手续费。',
+      fees: '转入手续费1%，前5年退保/领取手续费依次为5%/4%/3%/2%/1%；保底利率2.0%。'
+    },
+    {
+      name: '澄明科技先锋混合', code: 'F003', category: 'fund', risk: 'R5',
+      yield: 22.8, minInvest: 100, term: '随时申赎 (T+1)',
+      desc: '深度聚焦人工智能、半导体与高端制造等硬科技赛道，高仓位精选高成长潜力个股。',
+      tags: ['科技', '高成长', '主动管理'],
+      history: [10, 18, 8, 25, 19, 30, 22, 35, 28, 40, 20, 22.8],
+      suitable: '风险偏好高、对科技产业周期有独立判断、能承受30%以上净值回撤的激进型投资者。',
+      liquidity: '每个交易日开放申赎，T+1日确认，赎回款T+3个工作日内到账。',
+      fees: '申购费1.5%(1折)，持有不足7天收取1.5%惩罚性赎回费；管理费1.5%/年。波动剧烈，需审慎参与。'
+    },
+    {
+      name: '澄明消费金融债权', code: 'T003', category: 'trust', risk: 'R3',
+      yield: 7.2, minInvest: 300000, term: '12个月封闭',
+      desc: '受让头部消费金融公司合规个人消费信贷债权资产包，通过大额分散显著降低单一违约冲击。',
+      tags: ['消费金融', '分散', '高息'],
+      history: [6.8, 6.9, 7.0, 6.95, 7.05, 7.1, 7.15, 7.12, 7.18, 7.2, 7.22, 7.2],
+      suitable: '合格投资者，希望在可控风险下获取较高绝对收益、可接受一年封闭期的配置型客户。',
+      liquidity: '12个月封闭期，到期按底层资产回款情况分配，无提前退出机制。',
+      fees: '无认购费；受托人管理费0.8%/年。存在底层借款人提前还款及信用违约风险。'
+    },
+    {
+      name: '澄明臻享年金计划', code: 'I002', category: 'insurance', risk: 'R1',
+      yield: 2.8, minInvest: 10000, term: '定期领取 (10年期)',
+      desc: '约定给付期限的养老年金保险，按年/月定额领取生存保险金，构筑与生命等长的现金流补充。',
+      tags: ['养老', '固定给付', '稳健'],
+      history: [2.6, 2.62, 2.65, 2.68, 2.7, 2.72, 2.75, 2.76, 2.78, 2.8, 2.8, 2.8],
+      suitable: '为退休生活做确定性现金流规划、规避长寿风险的稳健型人群。',
+      liquidity: '第5个保单年度起按约定比例逐年领取年金；中途退保将按现金价值结算，前期有损失。',
+      fees: '无管理费，按条款约定给付；若选择附加万能账户可享资金二次增值。'
+    },
+    {
+      name: '澄明全球资产配置', code: 'W003', category: 'wealth', risk: 'R4',
+      yield: 9.8, minInvest: 50000, term: '180天持有期',
+      desc: '通过QDII额度配置海外股债、黄金及REITs等多元资产，分散单一市场风险，捕捉全球周期。',
+      tags: ['QDII', '全球', '多元'],
+      history: [7.2, 8.5, 6.9, 9.8, 11.2, 10.1, 8.9, 10.5, 9.4, 11.0, 10.2, 9.8],
+      suitable: '具备海外资产配置意识、能接受汇率波动与境外市场风险的进取型高净值客户。',
+      liquidity: '每笔份额锁定180天，期满后每个交易日可赎回，T+2确认，T+5~8工作日到账。',
+      fees: '申购费0.5%，满180天免赎回费；管理费1.0%/年。含汇率折算损益风险。'
+    },
+    {
+      name: '澄明core优选股票', code: 'T002', category: 'trust', risk: 'R4',
+      yield: 15.2, minInvest: 1000000, term: '36个月封闭',
+      desc: '私募证券投资类信托，采用主观多头与量化中性相结合的策略，精选具备长期护城河的优质企业。',
+      tags: ['股票多头', '私募', '中性策略'],
+      history: [11.0, 14.5, 9.8, 18.2, 16.0, 20.5, 17.8, 22.0, 19.5, 23.8, 16.2, 15.2],
+      suitable: '符合合格投资者标准、认可价值投资理念、可承受中长期净值波动的进取型客户。',
+      liquidity: '36个月封闭运作，每12个月设一次临时开放日（仅可申购不可赎回），到期清算分配。',
+      fees: '认购费1%，无赎回费；固定管理费1.2%/年 + 超额业绩报酬20%（高水位法）。'
+    }
+  ];
+
+  function formatInvest(val) {
+    if (val >= 10000) return (val / 10000).toLocaleString('zh-CN') + '万元';
+    return val.toLocaleString('zh-CN') + '元';
+  }
+
+  function generateSparkline(data, gradId) {
+    const w = 220, h = 46, pad = 4;
+    const min = Math.min(...data), max = Math.max(...data);
+    const range = max - min || 1;
+    const pts = data.map((v, i) => {
+      const x = pad + (i / (data.length - 1)) * (w - 2 * pad);
+      const y = h - pad - ((v - min) / range) * (h - 2 * pad);
+      return [x, y];
+    });
+    const line = pts.map(p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
+    const area = `M ${pad},${h} L ${pts.map(p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' L ')} L ${w - pad},${h} Z`;
+    return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" class="sparkline" aria-hidden="true">
+      <defs>
+        <linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#1E4D3B" stop-opacity="0.16"/>
+          <stop offset="100%" stop-color="#1E4D3B" stop-opacity="0"/>
+        </linearGradient>
+      </defs>
+      <path d="${area}" fill="url(#${gradId})"></path>
+      <polyline points="${line}" fill="none" stroke="#1E4D3B" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"></polyline>
+    </svg>`;
+  }
+
+  const state = { category: 'all', risk: 'all', search: '', sort: 'default' };
+
+  function getFilteredProducts() {
+    let list = products.filter(p => {
+      if (state.category !== 'all' && p.category !== state.category) return false;
+      if (state.risk !== 'all' && p.risk !== state.risk) return false;
+      if (state.search) {
+        const haystack = `${p.name} ${p.code} ${p.tags.join(' ')}`.toLowerCase();
+        if (!haystack.includes(state.search)) return false;
+      }
+      return true;
+    });
+    if (state.sort === 'yield-desc') list.sort((a, b) => b.yield - a.yield);
+    else if (state.sort === 'invest-asc') list.sort((a, b) => a.minInvest - b.minInvest);
+    return list;
+  }
+
+  function renderCard(p) {
+    const cat = CATEGORY_MAP[p.category];
+    return `<article class="card">
+      <div class="card-top">
+        <span class="badge ${cat.cls}">${cat.label}</span>
+        <span class="risk risk-${p.risk}">${p.risk} ${RISK_MAP[p.risk]}</span>
+      </div>
+      <h3 class="card-title">${p.name}</h3>
+      <div class="card-code">${p.code}</div>
+      <p class="card-desc">${p.desc}</p>
+      <div class="card-metrics">
+        <div>
+          <div class="metric-value">${p.yield.toFixed(2)}<span>%</span></div>
+          <div class="metric-label">近一年参考收益率</div>
+        </div>
+        <div class="metric-secondary">
+          <div><span>起投</span><strong>${formatInvest(p.minInvest)}</strong></div>
+          <div><span>期限</span><strong>${p.term}</strong></div>
+        </div>
+      </div>
+      <div class="card-chart">${generateSparkline(p.history, 'grad-' + p.code)}</div>
+      <div class="card-tags">${p.tags.map(t => `<span class="tag">${t}</span>`).join('')}</div>
+      <button class="btn-detail" data-code="${p.code}">
+        查看详情
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+      </button>
+    </article>`;
+  }
+
+  function render() {
+    const list = getFilteredProducts();
+    document.getElementById('result-count').innerHTML = `当前显示 <strong>${list.length}</strong> / ${products.length} 个产品`;
+    const grid = document.getElementById('product-grid');
+    const empty = document.getElementById('empty-state');
+    if (list.length === 0) {
+      grid.innerHTML = '';
+      empty.style.display = 'flex';
+    } else {
+      empty.style.display = 'none';
+      grid.innerHTML = list.map(renderCard).join('');
+    }
+  }
+
+  function resetFilters() {
+    state = { category: 'all', risk: 'all', search: '', sort: 'default' };
+    document.getElementById('category-filter').value = 'all';
+    document.getElementById('risk-filter').value = 'all';
+    document.getElementById('search-input').value = '';
+    document.getElementById('sort-select').value = 'default';
+    render();
+  }
+
+  const overlay = document.getElementById('modal-overlay');
+  function openModal(p) {
+    const cat = CATEGORY_MAP[p.category];
+    const badge = document.getElementById('modal-badge');
+    badge.className = `badge ${cat.cls}`;
+    badge.textContent = cat.label;
+    const risk = document.getElementById('modal-risk');
+    risk.className = `risk risk-${p.risk}`;
+    risk.textContent = `${p.risk} ${RISK_MAP[p.risk]}`;
+    document.getElementById('modal-name').textContent = p.name;
+    document.getElementById('modal-code').textContent = `产品代码：${p.code}`;
+    document.getElementById('modal-yield').textContent = `${p.yield.toFixed(2)}%`;
+    document.getElementById('modal-invest').textContent = formatInvest(p.minInvest);
+    document.getElementById('modal-term').textContent = p.term;
+    document.getElementById('modal-chart').innerHTML = generateSparkline(p.history, 'grad-modal-' + p.code);
+    document.getElementById('modal-tags').innerHTML = p.tags.map(t => `<span class="tag">${t}</span>`).join('');
+    document.getElementById('modal-desc').textContent = p.desc;
+    document.getElementById('modal-suitable').textContent = p.suitable;
+    document.getElementById('modal-liquidity').textContent = p.liquidity;
+    document.getElementById('modal-fees').textContent = p.fees;
+    overlay.classList.add('active');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeModal() {
+    if (!overlay.classList.contains('active')) return;
+    overlay.classList.remove('active');
+    document.body.style.overflow = '';
+  }
+
+  document.getElementById('category-filter').addEventListener('change', e => { state.category = e.target.value; render(); });
+  document.getElementById('risk-filter').addEventListener('change', e => { state.risk = e.target.value; render(); });
+  document.getElementById('search-input').addEventListener('input', e => { state.search = e.target.value.trim().toLowerCase(); render(); });
+  document.getElementById('sort-select').addEventListener('change', e => { state.sort = e.target.value; render(); });
+  document.getElementById('reset-btn').addEventListener('click', resetFilters);
+
+  document.getElementById('product-grid').addEventListener('click', e => {
+    const btn = e.target.closest('.btn-detail');
+    if (!btn) return;
+    const p = products.find(item => item.code === btn.dataset.code);
+    if (p) openModal(p);
+  });
+
+  document.getElementById('modal-close').addEventListener('click', closeModal);
+  document.getElementById('modal-close-bottom').addEventListener('click', closeModal);
+  overlay.addEventListener('click', e => { if (e.target === overlay) closeModal(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+  render();
+</script>
+</body>
+</html>

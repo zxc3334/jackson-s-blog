@@ -1,0 +1,2024 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>山雾烘焙 MOUNTAIN MIST COFFEE｜云南独立精品咖啡烘焙</title>
+<meta name="description" content="山雾烘焙 MOUNTAIN MIST COFFEE —— 云南普洱独立精品咖啡烘焙品牌，小批量浅中烘，每周三出炉，直采小农地块。">
+<style>
+/* ============================================================
+   BASE
+   ============================================================ */
+*,*::before,*::after{box-sizing:border-box;}
+
+:root{
+  --paper:#F4ECDF;
+  --paper-2:#EDE1CD;
+  --paper-3:#E3D4BC;
+  --ink:#221C17;
+  --ink-2:#4C4137;
+  --ink-3:#857666;
+  --clay:#B1512C;
+  --clay-2:#C96A3E;
+  --moss:#3F4B38;
+  --gold:#C08B4A;
+  --line:rgba(34,28,23,.15);
+  --line-2:rgba(34,28,23,.08);
+  --serif:"Noto Serif SC","Songti SC","Source Han Serif SC",Georgia,"Times New Roman",serif;
+  --sans:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --ease:cubic-bezier(.22,.68,.24,1);
+  --maxw:1180px;
+  --noise:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+}
+
+html{
+  scroll-behavior:smooth;
+  scroll-padding-top:92px;
+  -webkit-text-size-adjust:100%;
+}
+
+body{
+  margin:0;
+  font-family:var(--sans);
+  font-size:16px;
+  line-height:1.75;
+  color:var(--ink);
+  background:
+    radial-gradient(900px 620px at 10% -6%, #FBF6EC 0%, rgba(251,246,236,0) 62%),
+    radial-gradient(760px 520px at 96% 4%, rgba(224,186,133,.34) 0%, rgba(224,186,133,0) 66%),
+    var(--paper);
+  overflow-x:clip;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+}
+
+/* paper grain */
+body::after{
+  content:"";
+  position:fixed;
+  inset:0;
+  background-image:var(--noise);
+  background-size:160px 160px;
+  opacity:.32;
+  mix-blend-mode:multiply;
+  pointer-events:none;
+  z-index:9999;
+}
+
+h1,h2,h3,h4{margin:0;font-family:var(--serif);font-weight:600;line-height:1.14;letter-spacing:.01em;}
+p{margin:0;}
+a{color:inherit;}
+img,svg{display:block;}
+button{font:inherit;color:inherit;}
+
+.wrap{width:100%;max-width:var(--maxw);margin:0 auto;padding:0 40px;}
+.section{padding:104px 0;position:relative;}
+
+.eyebrow{
+  font-family:var(--sans);
+  font-size:11px;
+  letter-spacing:.28em;
+  text-transform:uppercase;
+  color:var(--ink-3);
+  display:flex;
+  align-items:center;
+  gap:12px;
+  margin:0 0 20px;
+}
+.eyebrow::before{content:"";width:26px;height:1px;background:currentColor;opacity:.7;}
+
+/* ============================================================
+   BUTTONS
+   ============================================================ */
+.btn{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:9px;
+  font-family:var(--sans);
+  font-size:14px;
+  letter-spacing:.07em;
+  padding:14px 28px;
+  border-radius:999px;
+  border:1px solid var(--ink);
+  background:transparent;
+  color:var(--ink);
+  cursor:pointer;
+  text-decoration:none;
+  transition:background .38s var(--ease),color .38s var(--ease),border-color .38s var(--ease),transform .38s var(--ease),box-shadow .38s var(--ease);
+  white-space:nowrap;
+}
+.btn--solid{background:var(--ink);color:var(--paper);}
+.btn--solid:hover{background:var(--clay);border-color:var(--clay);color:#fff;transform:translateY(-2px);box-shadow:0 14px 28px -16px rgba(177,81,44,.9);}
+.btn--ghost:hover{background:rgba(34,28,23,.07);transform:translateY(-2px);}
+.btn--sm{padding:10px 20px;font-size:13px;}
+.btn--full{width:100%;}
+.btn .arrow{transition:transform .38s var(--ease);display:inline-block;}
+.btn:hover .arrow{transform:translateX(4px);}
+
+/* ============================================================
+   NAV
+   ============================================================ */
+.nav{
+  position:sticky;
+  top:0;
+  z-index:120;
+  background:rgba(244,236,223,.7);
+  -webkit-backdrop-filter:blur(14px);
+  backdrop-filter:blur(14px);
+  border-bottom:1px solid transparent;
+  transition:background .45s var(--ease),border-color .45s var(--ease),box-shadow .45s var(--ease);
+}
+.nav.is-stuck{
+  background:rgba(244,236,223,.93);
+  border-bottom-color:var(--line);
+  box-shadow:0 18px 40px -34px rgba(34,28,23,.9);
+}
+.nav__inner{
+  max-width:var(--maxw);
+  margin:0 auto;
+  padding:0 40px;
+  height:74px;
+  display:flex;
+  align-items:center;
+  gap:26px;
+}
+.nav__progress{
+  position:absolute;
+  left:0;bottom:-1px;
+  width:100%;height:2px;
+  background:var(--clay);
+  transform:scaleX(0);
+  transform-origin:0 50%;
+  transition:transform .12s linear;
+}
+
+.brand{display:inline-flex;align-items:center;gap:12px;text-decoration:none;color:var(--ink);}
+.brand__mark{width:36px;height:36px;flex:none;transition:transform .6s var(--ease);}
+.brand:hover .brand__mark{transform:rotate(-8deg);}
+.brand__text{display:flex;flex-direction:column;line-height:1;}
+.brand__cn{font-family:var(--serif);font-size:16px;font-weight:600;letter-spacing:.16em;}
+.brand__en{font-size:8.5px;letter-spacing:.22em;color:var(--ink-3);margin-top:5px;font-family:var(--sans);}
+
+.nav__links{display:flex;gap:30px;margin-left:auto;}
+.nav__links a{
+  position:relative;
+  font-size:13.5px;
+  letter-spacing:.06em;
+  color:var(--ink-2);
+  text-decoration:none;
+  padding:6px 0;
+  transition:color .3s;
+}
+.nav__links a::after{
+  content:"";
+  position:absolute;
+  left:0;bottom:0;
+  width:100%;height:1px;
+  background:var(--ink);
+  transform:scaleX(0);
+  transform-origin:0 50%;
+  transition:transform .45s var(--ease);
+}
+.nav__links a:hover{color:var(--ink);}
+.nav__links a:hover::after,
+.nav__links a.is-active::after{transform:scaleX(1);}
+.nav__links a.is-active{color:var(--ink);}
+
+.nav__actions{display:flex;align-items:center;gap:12px;}
+
+.cart{
+  position:relative;
+  width:40px;height:40px;
+  border-radius:50%;
+  border:1px solid transparent;
+  background:transparent;
+  display:grid;place-items:center;
+  cursor:pointer;
+  transition:background .3s,border-color .3s;
+}
+.cart:hover{background:rgba(34,28,23,.07);border-color:var(--line);}
+.cart svg{width:20px;height:20px;}
+.cart__count{
+  position:absolute;
+  top:1px;right:-1px;
+  min-width:17px;height:17px;
+  border-radius:999px;
+  background:var(--clay);
+  color:#fff;
+  font-size:10px;
+  line-height:1;
+  display:grid;place-items:center;
+  padding:0 4px;
+  transform:scale(0);
+  transition:transform .3s var(--ease);
+}
+.cart__count.is-on{transform:scale(1);}
+.cart__count.pop{animation:pop .45s var(--ease);}
+@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.5)}100%{transform:scale(1)}}
+
+.burger{
+  display:none;
+  width:40px;height:40px;
+  border:1px solid var(--line);
+  border-radius:50%;
+  background:transparent;
+  cursor:pointer;
+  position:relative;
+  padding:0;
+}
+.burger span{
+  position:absolute;left:50%;
+  width:16px;height:1.5px;
+  background:var(--ink);
+  border-radius:2px;
+  transform:translateX(-50%);
+  transition:top .35s var(--ease),transform .35s var(--ease);
+}
+.burger span:nth-child(1){top:15px;}
+.burger span:nth-child(2){top:22px;}
+.burger.is-open span:nth-child(1){top:18.5px;transform:translateX(-50%) rotate(45deg);}
+.burger.is-open span:nth-child(2){top:18.5px;transform:translateX(-50%) rotate(-45deg);}
+
+.mobile-menu{
+  position:fixed;
+  top:74px;left:0;right:0;
+  z-index:110;
+  background:var(--paper);
+  border-bottom:1px solid var(--line);
+  padding:10px 24px 26px;
+  box-shadow:0 36px 50px -36px rgba(34,28,23,.65);
+  opacity:0;
+  transform:translateY(-14px);
+  pointer-events:none;
+  transition:opacity .38s var(--ease),transform .38s var(--ease);
+}
+.mobile-menu.is-open{opacity:1;transform:none;pointer-events:auto;}
+.mobile-menu a.m-link{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  font-family:var(--serif);
+  font-size:20px;
+  letter-spacing:.04em;
+  padding:16px 0;
+  text-decoration:none;
+  border-bottom:1px solid var(--line-2);
+  color:var(--ink);
+}
+.mobile-menu a.m-link span{font-family:var(--sans);font-size:12px;color:var(--ink-3);letter-spacing:.1em;}
+.mobile-menu .btn{margin-top:22px;}
+
+/* ============================================================
+   HERO
+   ============================================================ */
+.hero{position:relative;padding:58px 0 76px;overflow:hidden;}
+.hero::before{
+  content:"";
+  position:absolute;
+  inset:-30% -15% auto -15%;
+  height:88%;
+  background:
+    radial-gradient(ellipse at 22% 26%, rgba(224,180,124,.38), transparent 62%),
+    radial-gradient(ellipse at 82% 6%, rgba(177,81,44,.14), transparent 58%);
+  pointer-events:none;
+}
+.hero__grid{
+  position:relative;
+  display:grid;
+  grid-template-columns:1.06fr .94fr;
+  gap:56px;
+  align-items:center;
+}
+.hero__title{
+  font-size:clamp(2.5rem,5.2vw,4.55rem);
+  line-height:1.08;
+  letter-spacing:.02em;
+  margin:0 0 20px;
+}
+.hl{position:relative;display:inline-block;color:var(--clay);}
+.hl__line{
+  position:absolute;
+  left:0;bottom:-.1em;
+  width:100%;height:9px;
+  color:var(--clay);
+  opacity:.6;
+  transform:scaleX(0);
+  transform-origin:0 50%;
+  transition:transform 1.1s .55s var(--ease);
+}
+.reveal.in .hl__line{transform:scaleX(1);}
+
+.hero__en{
+  font-family:Georgia,"Times New Roman",serif;
+  font-size:11.5px;
+  letter-spacing:.3em;
+  color:var(--ink-3);
+  margin:0 0 24px;
+  display:flex;
+  align-items:center;
+  gap:14px;
+}
+.hero__en::after{content:"";flex:1;max-width:90px;height:1px;background:var(--line);}
+
+.hero__lede{
+  max-width:48ch;
+  font-size:16.5px;
+  line-height:1.95;
+  color:var(--ink-2);
+}
+.hero__cta{display:flex;flex-wrap:wrap;gap:14px;margin:34px 0 0;}
+
+.hero__meta{
+  display:flex;
+  flex-wrap:wrap;
+  gap:18px 34px;
+  margin-top:44px;
+  padding-top:26px;
+  border-top:1px solid var(--line);
+}
+.hero__meta div{flex:1 1 100px;min-width:92px;}
+.hero__meta strong{
+  display:block;
+  font-family:var(--serif);
+  font-size:20px;
+  font-weight:600;
+  letter-spacing:.02em;
+  color:var(--ink);
+}
+.hero__meta span{
+  display:block;
+  margin-top:6px;
+  font-size:12px;
+  letter-spacing:.08em;
+  color:var(--ink-3);
+}
+
+/* hero visual */
+.hero__visual{position:relative;}
+.arch{
+  position:relative;
+  width:100%;
+  max-width:420px;
+  margin:0 auto;
+  aspect-ratio:4/5;
+  border-radius:240px 240px 22px 22px;
+  overflow:hidden;
+  box-shadow:0 46px 90px -56px rgba(34,28,23,.85), 0 0 0 1px rgba(34,28,23,.07);
+  background:#EBD3AE;
+}
+.arch::after{
+  content:"";
+  position:absolute;inset:0;
+  background-image:var(--noise);
+  background-size:160px 160px;
+  opacity:.3;
+  mix-blend-mode:multiply;
+  pointer-events:none;
+}
+.hero__scene{
+  width:100%;height:100%;
+  transform:scale(1.06);
+  transition:transform .2s linear;
+  will-change:transform;
+}
+.mist-a{animation:driftA 16s ease-in-out infinite alternate;}
+.mist-b{animation:driftB 22s ease-in-out infinite alternate;}
+@keyframes driftA{0%{transform:translateX(-26px)}100%{transform:translateX(26px)}}
+@keyframes driftB{0%{transform:translateX(24px)}100%{transform:translateX(-24px)}}
+
+.seal{
+  position:absolute;
+  top:-14px;right:-6px;
+  width:112px;height:112px;
+  color:var(--ink);
+  transition:transform .25s linear;
+  filter:drop-shadow(0 12px 20px rgba(34,28,23,.22));
+}
+.seal__text{animation:spin 26s linear infinite;transform-origin:60px 60px;}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.feature{
+  position:absolute;
+  left:-6px;bottom:24px;
+  width:252px;
+  background:var(--paper);
+  border:1px solid var(--line);
+  border-radius:14px;
+  padding:20px 20px 18px;
+  box-shadow:0 26px 50px -34px rgba(34,28,23,.9);
+  transition:transform .25s linear,box-shadow .4s var(--ease);
+}
+.feature:hover{box-shadow:0 32px 58px -32px rgba(34,28,23,.95);}
+.feature__tag{
+  font-size:10px;
+  letter-spacing:.22em;
+  color:var(--clay);
+  text-transform:uppercase;
+  margin-bottom:12px;
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+.feature__tag::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--clay);}
+.feature__name{font-family:var(--serif);font-size:22px;letter-spacing:.03em;}
+.feature__origin{font-size:12px;color:var(--ink-3);margin-top:6px;letter-spacing:.04em;}
+.feature__notes{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 14px;}
+.feature__notes span{font-size:11px;padding:4px 10px;border:1px solid var(--line);border-radius:999px;color:var(--ink-2);}
+.feature__foot{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--line-2);padding-top:12px;}
+.feature__price{font-family:var(--serif);font-size:19px;color:var(--clay);}
+.feature__price small{font-family:var(--sans);font-size:11px;color:var(--ink-3);margin-left:2px;}
+.feature__link{font-size:12px;letter-spacing:.08em;color:var(--ink-2);text-decoration:none;border-bottom:1px solid var(--line);transition:.3s;}
+.feature__link:hover{color:var(--clay);border-color:var(--clay);}
+
+/* ============================================================
+   TICKER
+   ============================================================ */
+.ticker{
+  border-top:1px solid var(--line);
+  border-bottom:1px solid var(--line);
+  background:var(--paper-2);
+  overflow:hidden;
+  padding:15px 0;
+}
+.ticker__track{display:flex;width:max-content;animation:marquee 34s linear infinite;}
+.ticker:hover .ticker__track{animation-play-state:paused;}
+.ticker__group{display:flex;gap:52px;padding-right:52px;}
+.ticker__group span{
+  display:flex;align-items:center;gap:52px;
+  font-family:var(--serif);
+  font-size:13.5px;
+  letter-spacing:.24em;
+  color:var(--ink-2);
+  white-space:nowrap;
+}
+.ticker__group span::after{content:"✦";font-size:9px;color:var(--clay);letter-spacing:0;}
+@keyframes marquee{to{transform:translateX(-50%)}}
+
+/* ============================================================
+   SECTION HEAD
+   ============================================================ */
+.sec-head{margin-bottom:56px;}
+.sec-num{
+  display:inline-block;
+  font-family:var(--serif);
+  font-size:12px;
+  letter-spacing:.22em;
+  color:var(--clay);
+  margin-bottom:16px;
+}
+.sec-head h2{font-size:clamp(2rem,3.5vw,3rem);line-height:1.16;}
+.sec-sub{margin:18px 0 0;font-size:13.5px;letter-spacing:.08em;color:var(--ink-3);line-height:1.9;}
+.sec-head--split{display:flex;justify-content:space-between;align-items:flex-end;gap:32px;}
+.sec-head--split .sec-sub{text-align:right;margin:0;}
+
+/* ============================================================
+   STORY
+   ============================================================ */
+.story__grid{
+  display:grid;
+  grid-template-columns:.82fr 1.18fr;
+  gap:64px;
+  align-items:start;
+}
+.origin{
+  position:relative;
+  border:1px solid var(--line);
+  border-radius:16px;
+  min-height:340px;
+  padding:22px;
+  display:flex;
+  flex-direction:column;
+  justify-content:space-between;
+  overflow:hidden;
+  background:
+    repeating-radial-gradient(ellipse 130% 100% at 32% 36%, transparent 0 17px, rgba(34,28,23,.09) 17px 18px),
+    linear-gradient(160deg, #F0E5D2, #E7D8BF);
+}
+.origin::after{
+  content:"";
+  position:absolute;inset:0;
+  background-image:var(--noise);
+  background-size:160px 160px;
+  opacity:.28;
+  mix-blend-mode:multiply;
+  pointer-events:none;
+}
+.origin__tag{
+  position:relative;
+  font-size:10px;
+  letter-spacing:.24em;
+  color:var(--ink-3);
+}
+.origin__mark{
+  position:absolute;
+  left:32%;top:36%;
+  width:11px;height:11px;
+  border-radius:50%;
+  background:var(--clay);
+  box-shadow:0 0 0 5px rgba(177,81,44,.16);
+  z-index:1;
+}
+.origin__mark::after{
+  content:"";
+  position:absolute;inset:-6px;
+  border-radius:50%;
+  border:1px solid rgba(177,81,44,.55);
+  animation:pulse 2.8s ease-out infinite;
+}
+@keyframes pulse{0%{transform:scale(.55);opacity:.9}100%{transform:scale(2.6);opacity:0}}
+.origin__bottom{position:relative;}
+.origin__title{font-family:var(--serif);font-size:19px;letter-spacing:.04em;}
+.origin__desc{margin-top:8px;font-size:12px;letter-spacing:.06em;color:var(--ink-3);line-height:1.8;}
+.origin__cap{margin-top:14px;font-size:11px;letter-spacing:.1em;color:var(--ink-3);}
+
+.story__lead{
+  font-family:var(--serif);
+  font-size:clamp(1.16rem,1.65vw,1.4rem);
+  line-height:1.92;
+  color:var(--ink);
+}
+.story__lead::first-letter{
+  float:left;
+  font-family:var(--serif);
+  font-size:3.3em;
+  line-height:.82;
+  padding:8px 14px 0 0;
+  color:var(--clay);
+}
+.story__p{margin-top:24px;font-size:15.5px;line-height:1.98;color:var(--ink-2);}
+.pull{
+  margin:40px 0 0;
+  padding-top:26px;
+  border-top:1px solid var(--line);
+  font-family:var(--serif);
+  font-size:clamp(1.15rem,1.9vw,1.55rem);
+  line-height:1.7;
+  color:var(--ink);
+  position:relative;
+}
+.pull::before{
+  content:"“";
+  position:absolute;
+  top:14px;right:0;
+  font-family:Georgia,serif;
+  font-size:70px;
+  line-height:1;
+  color:rgba(177,81,44,.16);
+}
+.pull cite{
+  display:block;
+  margin-top:16px;
+  font-family:var(--sans);
+  font-style:normal;
+  font-size:12px;
+  letter-spacing:.14em;
+  color:var(--ink-3);
+}
+
+.stats{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  margin-top:76px;
+  border-top:1px solid var(--line);
+  border-bottom:1px solid var(--line);
+}
+.stats div{padding:30px 26px;border-left:1px solid var(--line-2);}
+.stats div:first-child{border-left:0;padding-left:0;}
+.stats strong{
+  display:block;
+  font-family:var(--serif);
+  font-size:clamp(1.9rem,3vw,2.6rem);
+  font-weight:600;
+  line-height:1;
+  color:var(--ink);
+}
+.stats strong span{font-size:.46em;color:var(--ink-3);margin-left:5px;letter-spacing:.02em;}
+.stats p{margin-top:12px;font-size:12px;letter-spacing:.1em;color:var(--ink-3);}
+
+/* ============================================================
+   BEANS
+   ============================================================ */
+.beans{background:var(--paper-2);border-top:1px solid var(--line);border-bottom:1px solid var(--line);}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:26px;}
+
+.card{
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  background:var(--paper);
+  border:1px solid var(--line);
+  border-radius:16px;
+  overflow:hidden;
+  transition:transform .55s var(--ease),box-shadow .55s var(--ease),border-color .55s var(--ease);
+  will-change:transform;
+}
+.card:hover{
+  transform:translateY(-10px);
+  box-shadow:0 40px 66px -44px rgba(34,28,23,.9);
+  border-color:rgba(34,28,23,.3);
+}
+.card__media{
+  position:relative;
+  aspect-ratio:4/3.4;
+  display:grid;
+  place-items:center;
+  overflow:hidden;
+  background:radial-gradient(125% 105% at 50% 0%, var(--c1), var(--c2));
+}
+.card__media::after{
+  content:"";
+  position:absolute;inset:0;
+  background-image:var(--noise);
+  background-size:160px 160px;
+  opacity:.3;
+  mix-blend-mode:overlay;
+  pointer-events:none;
+}
+.card__badge{
+  position:absolute;
+  top:14px;left:14px;
+  z-index:2;
+  font-size:10.5px;
+  letter-spacing:.14em;
+  padding:6px 12px;
+  border-radius:999px;
+  background:rgba(244,236,223,.94);
+  color:var(--ink);
+  box-shadow:0 6px 16px -10px rgba(0,0,0,.6);
+  transition:transform .5s var(--ease);
+}
+.card:hover .card__badge{transform:translateY(-2px);}
+.card__num{
+  position:absolute;
+  right:16px;bottom:2px;
+  font-family:var(--serif);
+  font-size:62px;
+  line-height:1;
+  color:rgba(255,255,255,.2);
+  pointer-events:none;
+  transition:transform .6s var(--ease),color .6s var(--ease);
+}
+.card:hover .card__num{transform:translateY(-6px);color:rgba(255,255,255,.3);}
+.card__bag{
+  position:relative;
+  z-index:1;
+  width:52%;
+  max-width:172px;
+  transform-origin:50% 92%;
+  transition:transform .65s var(--ease);
+  filter:drop-shadow(0 20px 24px rgba(0,0,0,.32));
+}
+.card:hover .card__bag{transform:translateY(-10px) rotate(-2.5deg) scale(1.04);}
+
+.card__body{padding:22px 22px 24px;display:flex;flex-direction:column;flex:1;}
+.card__top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;}
+.card__top h3{font-size:1.32rem;letter-spacing:.04em;}
+.card__price{
+  font-family:var(--serif);
+  font-size:1.2rem;
+  color:var(--clay);
+  white-space:nowrap;
+  transition:color .4s;
+}
+.card__price small{font-family:var(--sans);font-size:11px;color:var(--ink-3);margin-left:3px;}
+.card__origin{margin-top:9px;font-size:12.5px;letter-spacing:.04em;color:var(--ink-3);line-height:1.7;}
+
+.roast{display:flex;align-items:center;gap:12px;margin-top:16px;font-size:11.5px;letter-spacing:.1em;color:var(--ink-3);}
+.roast__dots{display:flex;gap:4px;}
+.roast__dots i{width:6px;height:6px;border-radius:50%;background:rgba(34,28,23,.16);transition:background .4s,transform .4s var(--ease);}
+.roast__dots i.on{background:var(--clay);}
+.card:hover .roast__dots i.on{transform:scale(1.25);}
+
+.tags{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 22px;padding:0;list-style:none;}
+.tags li{
+  font-size:11.5px;
+  letter-spacing:.04em;
+  padding:5px 11px;
+  border:1px solid var(--line);
+  border-radius:999px;
+  color:var(--ink-2);
+  background:rgba(255,255,255,.4);
+  transition:border-color .4s,color .4s,background .4s;
+}
+.card:hover .tags li{border-color:rgba(177,81,44,.45);color:var(--clay);background:rgba(177,81,44,.05);}
+
+.card__actions{display:flex;gap:10px;margin-top:auto;}
+.card__actions .btn{flex:1;padding:13px 18px;font-size:13.5px;}
+.card__actions .btn.is-added{background:var(--moss);border-color:var(--moss);}
+.btn--icon{
+  flex:none !important;
+  width:48px;height:48px;
+  padding:0 !important;
+  border-radius:50%;
+  font-size:16px;
+  line-height:1;
+}
+.btn--icon:hover{background:var(--ink);color:var(--paper);border-color:var(--ink);transform:translateY(-2px) rotate(-45deg);}
+
+/* ============================================================
+   BREW
+   ============================================================ */
+.brew__panel{
+  background:var(--paper-2);
+  border:1px solid var(--line);
+  border-radius:22px;
+  padding:10px;
+  overflow:hidden;
+}
+.tabs{
+  position:relative;
+  display:flex;
+  gap:6px;
+  padding:6px;
+  border-bottom:1px solid var(--line);
+  overflow-x:auto;
+  scrollbar-width:none;
+}
+.tabs::-webkit-scrollbar{display:none;}
+.tab{
+  position:relative;
+  z-index:1;
+  appearance:none;
+  background:transparent;
+  border:0;
+  padding:11px 24px;
+  border-radius:999px;
+  font-family:var(--serif);
+  font-size:15px;
+  letter-spacing:.08em;
+  color:var(--ink-3);
+  cursor:pointer;
+  white-space:nowrap;
+  transition:color .35s var(--ease);
+}
+.tab:hover{color:var(--ink);}
+.tab.is-active{color:var(--paper);}
+.tab:focus-visible{outline:2px solid var(--clay);outline-offset:2px;}
+.tabs__ind{
+  position:absolute;
+  left:0;top:0;
+  border-radius:999px;
+  background:var(--ink);
+  transition:transform .5s var(--ease),width .5s var(--ease),height .5s var(--ease);
+  pointer-events:none;
+}
+
+.brew__stage{display:grid;padding:0 10px;}
+.panel{
+  grid-area:1/1;
+  display:grid;
+  grid-template-columns:.78fr 1.22fr;
+  gap:44px;
+  padding:42px 26px 34px;
+  opacity:0;
+  visibility:hidden;
+  transform:translateY(14px);
+  transition:opacity .5s var(--ease),transform .5s var(--ease),visibility .5s;
+}
+.panel.is-active{opacity:1;visibility:visible;transform:none;}
+
+.brew__art{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;}
+.brew__art svg{width:100%;max-width:186px;color:var(--ink);}
+.brew__artcap{font-size:11.5px;letter-spacing:.12em;color:var(--ink-3);text-align:center;}
+
+.brew__info h3{font-size:clamp(1.5rem,2.4vw,1.9rem);letter-spacing:.04em;}
+.brew__desc{margin-top:12px;font-size:14.5px;line-height:1.9;color:var(--ink-2);max-width:46ch;}
+
+.params{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  margin:24px 0 26px;
+  border-top:1px solid var(--line);
+  border-bottom:1px solid var(--line);
+}
+.params div{padding:16px 14px;border-left:1px solid var(--line-2);}
+.params div:first-child{border-left:0;padding-left:0;}
+.params dt{font-size:10.5px;letter-spacing:.16em;color:var(--ink-3);text-transform:uppercase;}
+.params dd{margin:9px 0 0;font-family:var(--serif);font-size:1.06rem;letter-spacing:.02em;color:var(--ink);}
+
+.steps{list-style:none;counter-reset:s;margin:0;padding:0;display:grid;gap:14px;}
+.steps li{
+  counter-increment:s;
+  display:flex;
+  gap:16px;
+  font-size:14.5px;
+  line-height:1.85;
+  color:var(--ink-2);
+}
+.steps li::before{
+  content:counter(s,decimal-leading-zero);
+  font-family:var(--serif);
+  font-size:13px;
+  color:var(--clay);
+  padding-top:3px;
+  min-width:22px;
+  flex:none;
+}
+.panel.is-active .steps li{animation:stepIn .55s var(--ease) both;animation-delay:calc(var(--i) * 70ms + 130ms);}
+@keyframes stepIn{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:none}}
+
+/* ============================================================
+   VISIT / SUBSCRIBE
+   ============================================================ */
+.visit{background:var(--paper-2);border-top:1px solid var(--line);}
+.visit__grid{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:start;}
+
+.store__address{
+  margin:22px 0 0;
+  padding-left:20px;
+  border-left:2px solid var(--clay);
+  font-style:normal;
+  font-size:15px;
+  line-height:1.95;
+  color:var(--ink-2);
+}
+.store__list{list-style:none;margin:34px 0 34px;padding:0;border-top:1px solid var(--line);}
+.store__list li{
+  display:flex;
+  justify-content:space-between;
+  gap:20px;
+  padding:16px 0;
+  border-bottom:1px solid var(--line-2);
+  font-size:13.5px;
+}
+.store__list li span:first-child{color:var(--ink);letter-spacing:.06em;}
+.store__list li span:last-child{color:var(--ink-3);text-align:right;}
+
+.subcard{
+  position:relative;
+  overflow:hidden;
+  background:var(--ink);
+  color:#F1E7D8;
+  border-radius:22px;
+  padding:38px 36px 34px;
+  box-shadow:0 40px 70px -50px rgba(34,28,23,1);
+}
+.subcard::before{
+  content:"";
+  position:absolute;
+  inset:0;
+  background:radial-gradient(520px 280px at 92% -10%, rgba(177,81,44,.45), transparent 70%);
+  pointer-events:none;
+}
+.subcard > *{position:relative;}
+.subcard .eyebrow{color:rgba(241,231,216,.55);margin-bottom:16px;}
+.subcard h3{color:#F8F1E5;font-size:1.75rem;letter-spacing:.04em;}
+.subcard__desc{margin-top:14px;font-size:14px;line-height:1.9;color:rgba(241,231,216,.68);}
+
+.field{margin-top:20px;}
+.field label{
+  display:block;
+  font-size:10.5px;
+  letter-spacing:.2em;
+  text-transform:uppercase;
+  color:rgba(241,231,216,.5);
+  margin-bottom:9px;
+}
+.field input,
+.field select{
+  width:100%;
+  background:rgba(255,255,255,.06);
+  border:1px solid rgba(241,231,216,.2);
+  border-radius:10px;
+  padding:13px 15px;
+  color:#F8F1E5;
+  font-family:var(--sans);
+  font-size:14.5px;
+  outline:none;
+  transition:border-color .3s,background .3s,box-shadow .3s;
+}
+.field input::placeholder{color:rgba(241,231,216,.32);}
+.field input:focus,
+.field select:focus{
+  border-color:var(--gold);
+  background:rgba(255,255,255,.1);
+  box-shadow:0 0 0 3px rgba(192,139,74,.18);
+}
+.field input.is-invalid{border-color:#D9764C;box-shadow:0 0 0 3px rgba(217,118,76,.16);}
+.field select{
+  appearance:none;
+  -webkit-appearance:none;
+  padding-right:40px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%23C9B79A' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;
+  background-position:right 15px center;
+}
+.field select option{background:var(--paper);color:var(--ink);}
+
+.subcard .btn{
+  margin-top:26px;
+  background:var(--paper);
+  border-color:var(--paper);
+  color:var(--ink);
+}
+.subcard .btn:hover{background:var(--clay);border-color:var(--clay);color:#fff;}
+.form__msg{
+  margin-top:14px;
+  font-size:12.5px;
+  line-height:1.7;
+  letter-spacing:.03em;
+  min-height:1.7em;
+  opacity:0;
+  transform:translateY(-4px);
+  transition:opacity .35s,transform .35s;
+}
+.form__msg.is-error,
+.form__msg.is-ok{opacity:1;transform:none;}
+.form__msg.is-error{color:#E28B62;}
+.form__msg.is-ok{color:#A9C48E;}
+
+/* ============================================================
+   FOOTER
+   ============================================================ */
+.footer{
+  background:var(--ink);
+  color:rgba(240,230,215,.72);
+  padding:74px 0 28px;
+  position:relative;
+  overflow:hidden;
+}
+.footer::before{
+  content:"";
+  position:absolute;
+  inset:0;
+  background:radial-gradient(680px 340px at 88% -6%, rgba(177,81,44,.28), transparent 70%);
+  pointer-events:none;
+}
+.footer .wrap{position:relative;}
+.footer__top{
+  display:grid;
+  grid-template-columns:1.35fr 1fr;
+  gap:52px;
+  padding-bottom:50px;
+  border-bottom:1px solid rgba(240,230,215,.14);
+}
+.footer .brand__cn{color:#F8F1E5;}
+.footer .brand__en{color:rgba(240,230,215,.45);}
+.footer .brand{color:#F8F1E5;}
+.footer__brand p{margin:20px 0 24px;font-size:13.5px;line-height:1.95;color:rgba(240,230,215,.55);}
+.footer__social{display:flex;flex-wrap:wrap;gap:10px 22px;}
+.footer__social a{
+  font-size:13px;
+  color:rgba(240,230,215,.8);
+  text-decoration:none;
+  border-bottom:1px solid transparent;
+  padding-bottom:2px;
+  transition:color .3s,border-color .3s;
+}
+.footer__social a:hover{color:#F8F1E5;border-color:var(--gold);}
+.footer__cols{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;}
+.footer__cols h4{
+  font-family:var(--sans);
+  font-size:10.5px;
+  font-weight:500;
+  letter-spacing:.2em;
+  text-transform:uppercase;
+  color:rgba(240,230,215,.4);
+  margin-bottom:18px;
+}
+.footer__cols a{
+  display:block;
+  font-size:13.5px;
+  color:rgba(240,230,215,.75);
+  text-decoration:none;
+  margin-bottom:11px;
+  transition:color .3s,transform .3s var(--ease);
+}
+.footer__cols a:hover{color:#F8F1E5;transform:translateX(3px);}
+.footer__bottom{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:16px;
+  padding-top:24px;
+  font-size:12px;
+  letter-spacing:.06em;
+  color:rgba(240,230,215,.42);
+}
+.totop{color:rgba(240,230,215,.7);text-decoration:none;transition:color .3s;}
+.totop:hover{color:#F8F1E5;}
+
+/* ============================================================
+   TOAST
+   ============================================================ */
+.toast{
+  position:fixed;
+  left:50%;
+  bottom:28px;
+  transform:translate(-50%,18px);
+  background:var(--ink);
+  color:var(--paper);
+  padding:12px 24px;
+  border-radius:999px;
+  font-size:13px;
+  letter-spacing:.05em;
+  opacity:0;
+  pointer-events:none;
+  z-index:200;
+  box-shadow:0 22px 44px -22px rgba(0,0,0,.85);
+  transition:opacity .4s var(--ease),transform .4s var(--ease);
+  max-width:calc(100vw - 40px);
+  text-align:center;
+}
+.toast.is-show{opacity:1;transform:translate(-50%,0);}
+
+/* ============================================================
+   REVEAL
+   ============================================================ */
+.js .reveal{
+  opacity:0;
+  transform:translateY(26px);
+  transition:opacity .9s var(--ease),transform .9s var(--ease);
+  transition-delay:var(--d,0ms);
+}
+.js .reveal.in{opacity:1;transform:none;}
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+@media (max-width:1080px){
+  .wrap,.nav__inner{padding-left:28px;padding-right:28px;}
+  .hero__grid{gap:40px;}
+  .story__grid{gap:44px;}
+  .visit__grid{gap:40px;}
+  .footer__top{gap:40px;}
+}
+
+@media (max-width:940px){
+  .nav__links{display:none;}
+  .nav__actions .btn--sm{display:none;}
+  .burger{display:block;}
+  .nav__inner{gap:14px;}
+  .nav__actions{margin-left:auto;}
+
+  .hero{padding:44px 0 64px;}
+  .hero__grid{grid-template-columns:1fr;gap:52px;}
+  .hero__visual{margin-top:6px;}
+  .feature{position:static;width:100%;margin-top:18px;}
+
+  .story__grid{grid-template-columns:1fr;gap:40px;}
+  .sec-head--split{flex-direction:column;align-items:flex-start;gap:16px;}
+  .sec-head--split .sec-sub{text-align:left;}
+
+  .cards{grid-template-columns:1fr;gap:20px;}
+  .card{flex-direction:column;}
+  .card__media{aspect-ratio:16/10;}
+  .card__bag{max-width:150px;}
+
+  .panel{grid-template-columns:1fr;gap:28px;padding:32px 16px 28px;}
+  .brew__art{flex-direction:row;justify-content:flex-start;gap:24px;}
+  .brew__art svg{max-width:130px;flex:none;}
+  .brew__artcap{text-align:left;}
+
+  .visit__grid{grid-template-columns:1fr;gap:44px;}
+  .footer__top{grid-template-columns:1fr;gap:40px;}
+}
+
+@media (max-width:640px){
+  .wrap,.nav__inner{padding-left:20px;padding-right:20px;}
+  html{scroll-padding-top:80px;}
+  .nav__inner{height:66px;}
+  .mobile-menu{top:66px;padding:8px 20px 24px;}
+  .brand__mark{width:32px;height:32px;}
+  .brand__cn{font-size:14.5px;letter-spacing:.12em;}
+  .brand__en{font-size:7.5px;letter-spacing:.18em;}
+
+  .section{padding:68px 0;}
+  .hero{padding:34px 0 56px;}
+  .hero__title{font-size:clamp(2.35rem,11vw,3.1rem);}
+  .hero__lede{font-size:15.5px;line-height:1.9;}
+  .hero__cta{gap:10px;}
+  .hero__cta .btn{flex:1 1 auto;padding:13px 20px;}
+  .hero__meta{gap:16px 20px;margin-top:34px;padding-top:22px;}
+  .hero__meta strong{font-size:17px;}
+  .hero__meta span{font-size:11px;}
+
+  .arch{max-width:320px;border-radius:190px 190px 18px 18px;}
+  .seal{width:86px;height:86px;top:-10px;right:-4px;}
+  .feature{padding:18px;}
+
+  .sec-head{margin-bottom:40px;}
+  .sec-head h2{font-size:clamp(1.75rem,8vw,2.2rem);}
+
+  .stats{grid-template-columns:1fr 1fr;margin-top:52px;}
+  .stats div{padding:22px 16px;border-left:1px solid var(--line-2);}
+  .stats div:nth-child(odd){border-left:0;padding-left:0;}
+  .stats div:nth-child(n+3){border-top:1px solid var(--line-2);}
+  .stats strong{font-size:1.7rem;}
+
+  .origin{min-height:280px;padding:18px;}
+  .pull::before{font-size:52px;}
+
+  .card__body{padding:18px 18px 20px;}
+  .card__media{aspect-ratio:16/11;}
+  .card__bag{max-width:132px;}
+  .card__num{font-size:48px;}
+
+  .brew__panel{border-radius:18px;padding:8px;}
+  .tab{padding:10px 16px;font-size:13.5px;}
+  .panel{padding:26px 10px 22px;}
+  .brew__art{flex-direction:column;align-items:flex-start;gap:14px;}
+  .brew__art svg{max-width:120px;}
+  .params{grid-template-columns:1fr 1fr;}
+  .params div{padding:14px 12px;}
+  .params div:nth-child(odd){border-left:0;padding-left:0;}
+  .params div:nth-child(n+3){border-top:1px solid var(--line-2);}
+  .steps li{font-size:13.5px;gap:12px;}
+
+  .subcard{padding:28px 22px 26px;border-radius:18px;}
+  .subcard h3{font-size:1.5rem;}
+  .store__list li{flex-direction:column;gap:4px;}
+  .store__list li span:last-child{text-align:left;}
+
+  .footer{padding:56px 0 24px;}
+  .footer__cols{grid-template-columns:1fr 1fr;gap:22px;}
+  .footer__bottom{flex-direction:column;align-items:flex-start;gap:12px;}
+
+  .toast{bottom:18px;font-size:12.5px;padding:11px 18px;}
+}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{
+    animation-duration:.01ms !important;
+    animation-iteration-count:1 !important;
+    transition-duration:.01ms !important;
+    scroll-behavior:auto !important;
+  }
+  .js .reveal{opacity:1;transform:none;}
+  .hl__line{transform:scaleX(1);}
+}
+</style>
+</head>
+<body>
+
+<!-- ============================ NAV ============================ -->
+<header class="nav" id="nav">
+  <div class="nav__inner">
+    <a class="brand" href="#top" aria-label="山雾烘焙 首页">
+      <svg class="brand__mark" viewBox="0 0 44 44" aria-hidden="true">
+        <circle cx="22" cy="22" r="20.4" fill="none" stroke="currentColor" stroke-width="1.2"/>
+        <path d="M11.4 27.6 L18.7 16.6 L22.6 22.2 L26.2 15.6 L32.9 27.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M12.6 31.2 H31.4" stroke="currentColor" stroke-width="1" opacity=".45"/>
+        <path d="M15.4 34.6 q3.3 -2 6.6 0 t6.6 0" fill="none" stroke="currentColor" stroke-width="1" opacity=".45" stroke-linecap="round"/>
+      </svg>
+      <span class="brand__text">
+        <span class="brand__cn">山雾烘焙</span>
+        <span class="brand__en">MOUNTAIN MIST COFFEE</span>
+      </span>
+    </a>
+
+    <nav class="nav__links" aria-label="主导航">
+      <a href="#story">品牌故事</a>
+      <a href="#beans">当季豆单</a>
+      <a href="#brew">冲煮指南</a>
+      <a href="#visit">门店与订阅</a>
+    </nav>
+
+    <div class="nav__actions">
+      <button class="cart" id="cartBtn" type="button" aria-label="购物袋">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M6 8h12l1 12H5L6 8z"/>
+          <path d="M9 8V6.4a3 3 0 0 1 6 0V8"/>
+        </svg>
+        <span class="cart__count" id="cartCount" aria-live="polite">0</span>
+      </button>
+      <a class="btn btn--sm btn--solid" href="#visit">订阅烘焙</a>
+      <button class="burger" id="burger" type="button" aria-label="打开菜单" aria-expanded="false" aria-controls="mobileMenu">
+        <span></span><span></span>
+      </button>
+    </div>
+  </div>
+  <div class="nav__progress" id="progress" aria-hidden="true"></div>
+</header>
+
+<div class="mobile-menu" id="mobileMenu">
+  <a class="m-link" href="#story">品牌故事 <span>STORY</span></a>
+  <a class="m-link" href="#beans">当季豆单 <span>BEANS</span></a>
+  <a class="m-link" href="#brew">冲煮指南 <span>BREW</span></a>
+  <a class="m-link" href="#visit">门店与订阅 <span>VISIT</span></a>
+  <a class="btn btn--solid btn--full" href="#visit">订阅「山雾月盒」</a>
+</div>
+
+<!-- ============================ HERO ============================ -->
+<section class="hero" id="top">
+  <div class="wrap hero__grid">
+    <div class="hero__copy">
+      <p class="eyebrow reveal" style="--d:0ms">云南普洱 · 独立精品咖啡烘焙</p>
+
+      <h1 class="hero__title reveal" style="--d:80ms">
+        山雾之上，<br>
+        <span class="hl">慢火之间。<svg class="hl__line" viewBox="0 0 240 12" preserveAspectRatio="none" aria-hidden="true"><path d="M2 8.5C40 2.5 78 11 116 5.5S196 9 238 4" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg></span>
+      </h1>
+
+      <p class="hero__en reveal" style="--d:150ms">SLOW ROASTED ABOVE THE CLOUDS</p>
+
+      <p class="hero__lede reveal" style="--d:210ms">
+        我们只做一件事：在海拔 1650 米的云雾带里寻找小农地块，只收当季新豆，
+        每周三小批量出炉，把山野的果酸与甜感，完整地留在杯里。
+      </p>
+
+      <div class="hero__cta reveal" style="--d:270ms">
+        <a class="btn btn--solid" href="#beans">选购当季豆</a>
+        <a class="btn btn--ghost" href="#story">看烘焙理念 <span class="arrow">→</span></a>
+      </div>
+
+      <div class="hero__meta reveal" style="--d:330ms">
+        <div><strong>每周三</strong><span>小批量出炉</span></div>
+        <div><strong>7 天内</strong><span>出炉后发货</span></div>
+        <div><strong>12 座</strong><span>合作小农地块</span></div>
+      </div>
+    </div>
+
+    <div class="hero__visual">
+      <div class="arch">
+        <svg class="hero__scene" viewBox="0 0 420 560" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs>
+            <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#E0B279"/>
+              <stop offset="36%" stop-color="#EBD3AE"/>
+              <stop offset="70%" stop-color="#F2E6D2"/>
+              <stop offset="100%" stop-color="#E5D6BC"/>
+            </linearGradient>
+            <radialGradient id="sunG" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#FFF3DA" stop-opacity=".95"/>
+              <stop offset="55%" stop-color="#F1C88C" stop-opacity=".45"/>
+              <stop offset="100%" stop-color="#F1C88C" stop-opacity="0"/>
+            </radialGradient>
+            <radialGradient id="mistG" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#FFF9EF" stop-opacity=".88"/>
+              <stop offset="100%" stop-color="#FFF9EF" stop-opacity="0"/>
+            </radialGradient>
+            <linearGradient id="nearG" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#3E4A3A"/>
+              <stop offset="100%" stop-color="#20261F"/>
+            </linearGradient>
+          </defs>
+
+          <rect width="420" height="560" fill="url(#sky)"/>
+          <circle cx="298" cy="152" r="132" fill="url(#sunG)"/>
+          <circle cx="298" cy="152" r="42" fill="#F7DCAB" opacity=".9"/>
+
+          <path d="M-20 302 L60 212 L110 260 L170 178 L232 264 L286 216 L330 264 L420 198 L440 322 V560 H-20 Z" fill="#C2AA8B" opacity=".55"/>
+          <ellipse class="mist-a" cx="130" cy="300" rx="180" ry="44" fill="url(#mistG)"/>
+
+          <path d="M-20 374 L70 290 L130 350 L196 270 L270 354 L330 308 L440 382 V560 H-20 Z" fill="#8E8A6E" opacity=".78"/>
+          <ellipse class="mist-b" cx="300" cy="372" rx="176" ry="40" fill="url(#mistG)" opacity=".85"/>
+
+          <path d="M-20 450 L80 388 L168 454 L250 394 L336 464 L440 406 V560 H-20 Z" fill="url(#nearG)"/>
+
+          <g stroke="#5C5644" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".7">
+            <path d="M96 132 q6 -6 12 0"/>
+            <path d="M120 118 q5 -5 10 0"/>
+            <path d="M78 112 q4 -4 8 0"/>
+          </g>
+        </svg>
+      </div>
+
+      <svg class="seal" viewBox="0 0 120 120" aria-hidden="true">
+        <circle cx="60" cy="60" r="56" fill="#F4ECDF"/>
+        <circle cx="60" cy="60" r="56" fill="none" stroke="currentColor" stroke-width="1" opacity=".35"/>
+        <circle cx="60" cy="60" r="35" fill="none" stroke="currentColor" stroke-width="1" opacity=".22"/>
+        <defs>
+          <path id="sealPath" d="M60,60 m-44,0 a44,44 0 1,1 88,0 a44,44 0 1,1 -88,0"/>
+        </defs>
+        <g class="seal__text">
+          <text font-family="Georgia,serif" font-size="9" letter-spacing="2.4" fill="currentColor">
+            <textPath href="#sealPath" startOffset="0%">MOUNTAIN MIST · SEASONAL PICK · </textPath>
+          </text>
+        </g>
+        <path d="M49 68 L60 50 L71 68 Z" fill="currentColor" opacity=".88"/>
+        <path d="M47 74 H73" stroke="currentColor" stroke-width="1.4" opacity=".5" stroke-linecap="round"/>
+      </svg>
+
+      <div class="feature">
+        <p class="feature__tag">本季主推 · SEASONAL</p>
+        <p class="feature__name">云岭日晒</p>
+        <p class="feature__origin">云南普洱 · 云岭地块 · 海拔 1650m</p>
+        <div class="feature__notes"><span>白桃</span><span>红茶</span><span>蜂蜜</span></div>
+        <div class="feature__foot">
+          <span class="feature__price">¥128<small>/ 200g</small></span>
+          <a class="feature__link" href="#beans">查看豆单 →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ TICKER ============================ -->
+<div class="ticker" aria-hidden="true">
+  <div class="ticker__track">
+    <div class="ticker__group">
+      <span>单一产地</span><span>小批量烘焙</span><span>每周三出炉</span><span>7 天内发货</span><span>直采小农</span><span>氮气锁鲜</span>
+    </div>
+    <div class="ticker__group">
+      <span>单一产地</span><span>小批量烘焙</span><span>每周三出炉</span><span>7 天内发货</span><span>直采小农</span><span>氮气锁鲜</span>
+    </div>
+  </div>
+</div>
+
+<!-- ============================ STORY ============================ -->
+<section class="section story" id="story">
+  <div class="wrap">
+    <header class="sec-head reveal">
+      <span class="sec-num">01 — STORY</span>
+      <h2>雾在山上，<br>火在手里。</h2>
+      <p class="sec-sub">关于产地、处理与烘焙的三件小事</p>
+    </header>
+
+    <div class="story__grid">
+      <div class="reveal" style="--d:80ms">
+        <div class="origin">
+          <span class="origin__tag">ORIGIN MAP</span>
+          <div class="origin__mark" aria-hidden="true"></div>
+          <div class="origin__bottom">
+            <p class="origin__title">云岭地块 · 普洱</p>
+            <p class="origin__desc">海拔 1650m · 日均温差 11°C<br>日晒处理 · 年均降水 1400mm</p>
+          </div>
+        </div>
+        <p class="origin__cap">地形等高线示意 · 非实际比例</p>
+      </div>
+
+      <div class="reveal" style="--d:160ms">
+        <p class="story__lead">
+          山雾烘焙成立于 2016 年，最初只是普洱一座旧茶厂里的半台烘豆机。
+          我们相信风味不是被制造出来的，而是被「减少干扰」之后留下来的。
+        </p>
+
+        <p class="story__p">
+          每年 11 月到次年 3 月，我们沿着澜沧江的支流走访合作地块，只收成熟度一致的当季鲜果。
+          日晒、蜜处理、水洗——每一支豆子的处理方式，都由地块的湿度与昼夜温差决定，
+          而不是由市场偏好决定。
+        </p>
+
+        <p class="story__p">
+          烘焙在一台 8 公斤的小型滚筒机里完成。我们偏好浅中烘：一爆结束后 45 秒到 90 秒之间下豆，
+          让酸质保持明亮，同时留下足够的甜感与余韵。每批出炉后静置 72 小时再发货，
+          让气体慢慢释放，风味稳定下来。
+        </p>
+
+        <blockquote class="pull">
+          好的烘焙不是加法，是把多余的部分一层层拿掉。
+          <cite>— 主烘焙师 林见山</cite>
+        </blockquote>
+      </div>
+    </div>
+
+    <div class="stats reveal" style="--d:120ms">
+      <div><strong>1650<span>m</span></strong><p>平均采摘海拔</p></div>
+      <div><strong>12<span>座</span></strong><p>合作小农庄园</p></div>
+      <div><strong>8<span>kg</span></strong><p>单批烘焙产量</p></div>
+      <div><strong>72<span>h</span></strong><p>出炉后养豆静置</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ BEANS ============================ -->
+<section class="section beans" id="beans">
+  <div class="wrap">
+    <header class="sec-head sec-head--split reveal">
+      <div>
+        <span class="sec-num">02 — BEANS</span>
+        <h2>当季豆单</h2>
+      </div>
+      <p class="sec-sub">当季批次 · 每周三出炉<br>每袋 200g · 出炉 7 天内发货</p>
+    </header>
+
+    <div class="cards">
+      <!-- CARD 1 -->
+      <article class="card reveal" style="--d:0ms">
+        <div class="card__media" style="--c1:#C97A4E;--c2:#8E3F22;--bag:#E9C79A;--bag-dark:#7A3E1F;">
+          <span class="card__badge">当季主推</span>
+          <span class="card__num">01</span>
+          <svg class="card__bag" viewBox="0 0 160 200" aria-hidden="true">
+            <ellipse cx="80" cy="187" rx="46" ry="7" fill="#000" opacity=".2"/>
+            <path d="M28 46 h104 v128 a12 12 0 0 1 -12 12 h-80 a12 12 0 0 1 -12 -12 z" fill="var(--bag)"/>
+            <path d="M28 46 l14 -16 h76 l14 16 z" fill="var(--bag-dark)"/>
+            <path d="M28 46 h104" stroke="#000" stroke-opacity=".18" stroke-width="2"/>
+            <circle cx="80" cy="38" r="3" fill="#000" opacity=".16"/>
+            <rect x="44" y="82" width="72" height="80" rx="4" fill="#F5EEE0"/>
+            <text x="80" y="108" text-anchor="middle" font-family="serif" font-size="14" fill="var(--bag-dark)" letter-spacing="1.5">山雾</text>
+            <path d="M64 116 h32" stroke="var(--bag-dark)" stroke-width="1" opacity=".45"/>
+            <text x="80" y="127" text-anchor="middle" font-family="Georgia,serif" font-size="6" fill="var(--bag-dark)" letter-spacing="1.2">MOUNTAIN MIST</text>
+            <path d="M68 144 L80 130 L92 144" fill="none" stroke="var(--bag-dark)" stroke-width="1.6" stroke-linejoin="round"/>
+            <text x="80" y="156" text-anchor="middle" font-family="Georgia,serif" font-size="7" fill="var(--bag-dark)" opacity=".8">200g · 浅烘</text>
+          </svg>
+        </div>
+        <div class="card__body">
+          <div class="card__top">
+            <h3>云岭日晒</h3>
+            <span class="card__price">¥128<small>/200g</small></span>
+          </div>
+          <p class="card__origin">云南普洱 · 云岭地块 · 海拔 1650m</p>
+          <div class="roast">
+            <span>烘焙度</span>
+            <span class="roast__dots" aria-label="烘焙度 2 / 5"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></span>
+            <span>浅烘</span>
+          </div>
+          <ul class="tags"><li>白桃</li><li>红茶</li><li>蜂蜜</li></ul>
+          <div class="card__actions">
+            <button class="btn btn--solid" type="button" data-add="云岭日晒">加入购物袋</button>
+            <button class="btn btn--ghost btn--icon" type="button" aria-label="查看云岭日晒详情">→</button>
+          </div>
+        </div>
+      </article>
+
+      <!-- CARD 2 -->
+      <article class="card reveal" style="--d:110ms">
+        <div class="card__media" style="--c1:#8D9A6C;--c2:#3F4B33;--bag:#DCD6B8;--bag-dark:#3C4832;">
+          <span class="card__badge">蜜处理</span>
+          <span class="card__num">02</span>
+          <svg class="card__bag" viewBox="0 0 160 200" aria-hidden="true">
+            <ellipse cx="80" cy="187" rx="46" ry="7" fill="#000" opacity=".2"/>
+            <path d="M28 46 h104 v128 a12 12 0 0 1 -12 12 h-80 a12 12 0 0 1 -12 -12 z" fill="var(--bag)"/>
+            <path d="M28 46 l14 -16 h76 l14 16 z" fill="var(--bag-dark)"/>
+            <path d="M28 46 h104" stroke="#000" stroke-opacity=".18" stroke-width="2"/>
+            <circle cx="80" cy="38" r="3" fill="#000" opacity=".16"/>
+            <rect x="44" y="82" width="72" height="80" rx="4" fill="#F5EEE0"/>
+            <text x="80" y="108" text-anchor="middle" font-family="serif" font-size="14" fill="var(--bag-dark)" letter-spacing="1.5">山雾</text>
+            <path d="M64 116 h32" stroke="var(--bag-dark)" stroke-width="1" opacity=".45"/>
+            <text x="80" y="127" text-anchor="middle" font-family="Georgia,serif" font-size="6" fill="var(--bag-dark)" letter-spacing="1.2">MOUNTAIN MIST</text>
+            <path d="M68 144 L80 130 L92 144" fill="none" stroke="var(--bag-dark)" stroke-width="1.6" stroke-linejoin="round"/>
+            <text x="80" y="156" text-anchor="middle" font-family="Georgia,serif" font-size="7" fill="var(--bag-dark)" opacity=".8">200g · 浅中烘</text>
+          </svg>
+        </div>
+        <div class="card__body">
+          <div class="card__top">
+            <h3>澜沧蜜处理</h3>
+            <span class="card__price">¥118<small>/200g</small></span>
+          </div>
+          <p class="card__origin">云南临沧 · 澜沧江畔 · 海拔 1480m</p>
+          <div class="roast">
+            <span>烘焙度</span>
+            <span class="roast__dots" aria-label="烘焙度 3 / 5"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></span>
+            <span>浅中烘</span>
+          </div>
+          <ul class="tags"><li>柑橘</li><li>焦糖</li><li>乌龙</li></ul>
+          <div class="card__actions">
+            <button class="btn btn--solid" type="button" data-add="澜沧蜜处理">加入购物袋</button>
+            <button class="btn btn--ghost btn--icon" type="button" aria-label="查看澜沧蜜处理详情">→</button>
+          </div>
+        </div>
+      </article>
+
+      <!-- CARD 3 -->
+      <article class="card reveal" style="--d:220ms">
+        <div class="card__media" style="--c1:#7E8D92;--c2:#2F3B40;--bag:#D8C7AC;--bag-dark:#33403F;">
+          <span class="card__badge">水洗</span>
+          <span class="card__num">03</span>
+          <svg class="card__bag" viewBox="0 0 160 200" aria-hidden="true">
+            <ellipse cx="80" cy="187" rx="46" ry="7" fill="#000" opacity=".2"/>
+            <path d="M28 46 h104 v128 a12 12 0 0 1 -12 12 h-80 a12 12 0 0 1 -12 -12 z" fill="var(--bag)"/>
+            <path d="M28 46 l14 -16 h76 l14 16 z" fill="var(--bag-dark)"/>
+            <path d="M28 46 h104" stroke="#000" stroke-opacity=".18" stroke-width="2"/>
+            <circle cx="80" cy="38" r="3" fill="#000" opacity=".16"/>
+            <rect x="44" y="82" width="72" height="80" rx="4" fill="#F5EEE0"/>
+            <text x="80" y="108" text-anchor="middle" font-family="serif" font-size="14" fill="var(--bag-dark)" letter-spacing="1.5">山雾</text>
+            <path d="M64 116 h32" stroke="var(--bag-dark)" stroke-width="1" opacity=".45"/>
+            <text x="80" y="127" text-anchor="middle" font-family="Georgia,serif" font-size="6" fill="var(--bag-dark)" letter-spacing="1.2">MOUNTAIN MIST</text>
+            <path d="M68 144 L80 130 L92 144" fill="none" stroke="var(--bag-dark)" stroke-width="1.6" stroke-linejoin="round"/>
+            <text x="80" y="156" text-anchor="middle" font-family="Georgia,serif" font-size="7" fill="var(--bag-dark)" opacity=".8">200g · 中烘</text>
+          </svg>
+        </div>
+        <div class="card__body">
+          <div class="card__top">
+            <h3>雨林水洗</h3>
+            <span class="card__price">¥98<small>/200g</small></span>
+          </div>
+          <p class="card__origin">云南西双版纳 · 雨林带 · 海拔 1200m</p>
+          <div class="roast">
+            <span>烘焙度</span>
+            <span class="roast__dots" aria-label="烘焙度 4 / 5"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span>
+            <span>中烘</span>
+          </div>
+          <ul class="tags"><li>黑巧</li><li>烤坚果</li><li>红糖</li></ul>
+          <div class="card__actions">
+            <button class="btn btn--solid" type="button" data-add="雨林水洗">加入购物袋</button>
+            <button class="btn btn--ghost btn--icon" type="button" aria-label="查看雨林水洗详情">→</button>
+          </div>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ BREW ============================ -->
+<section class="section brew" id="brew">
+  <div class="wrap">
+    <header class="sec-head reveal">
+      <span class="sec-num">03 — BREW</span>
+      <h2>在家冲一杯山雾</h2>
+      <p class="sec-sub">三种器具，三套参数，按你的早晨来选</p>
+    </header>
+
+    <div class="brew__panel reveal" style="--d:80ms">
+      <div class="tabs" role="tablist" aria-label="选择冲煮器具">
+        <button class="tab is-active" id="tab-v60" role="tab" aria-selected="true" aria-controls="panel-v60" data-tab="v60" tabindex="0" type="button">V60 手冲</button>
+        <button class="tab" id="tab-french" role="tab" aria-selected="false" aria-controls="panel-french" data-tab="french" tabindex="-1" type="button">法压壶</button>
+        <button class="tab" id="tab-aero" role="tab" aria-selected="false" aria-controls="panel-aero" data-tab="aero" tabindex="-1" type="button">爱乐压</button>
+        <span class="tabs__ind" id="tabInd" aria-hidden="true"></span>
+      </div>
+
+      <div class="brew__stage">
+        <!-- V60 -->
+        <section class="panel is-active" id="panel-v60" role="tabpanel" aria-labelledby="tab-v60" data-panel="v60">
+          <div class="brew__art">
+            <svg viewBox="0 0 200 200" aria-hidden="true">
+              <g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M46 62 H154 L120 118 H80 Z"/>
+                <ellipse cx="100" cy="62" rx="54" ry="9"/>
+                <path d="M64 90 H136" opacity=".28" stroke-dasharray="5 7"/>
+                <path d="M72 134 H128 L122 178 H78 Z"/>
+                <path d="M72 134 q28 13 56 0" opacity=".32"/>
+                <path d="M100 120 v8"/>
+              </g>
+              <circle cx="100" cy="139" r="3.2" fill="var(--clay)"/>
+              <g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity=".28">
+                <path d="M80 48 q-9 -12 0 -24"/>
+                <path d="M120 48 q9 -12 0 -24"/>
+              </g>
+            </svg>
+            <p class="brew__artcap">V60 · 02 号滤杯 · 1–2 人份</p>
+          </div>
+          <div class="brew__info">
+            <h3>V60 手冲</h3>
+            <p class="brew__desc">适合展现浅烘豆的花果酸质，层次清晰，香气最完整。</p>
+            <dl class="params">
+              <div><dt>粉水比</dt><dd>1 : 15</dd></div>
+              <div><dt>水温</dt><dd>92 °C</dd></div>
+              <div><dt>研磨</dt><dd>中细</dd></div>
+              <div><dt>总时长</dt><dd>2 : 30</dd></div>
+            </dl>
+            <ol class="steps">
+              <li style="--i:0">用热水润湿滤纸并温杯，倒掉预热水。</li>
+              <li style="--i:1">15g 咖啡粉倒入滤杯，轻拍粉层使其平整。</li>
+              <li style="--i:2">注入 30g 水焖蒸 30 秒，让粉层充分排气。</li>
+              <li style="--i:3">分三段注水至 225g，保持水位稳定、水流细而不断。</li>
+              <li style="--i:4">滴滤结束后轻摇分享壶，趁热饮用。</li>
+            </ol>
+          </div>
+        </section>
+
+        <!-- FRENCH PRESS -->
+        <section class="panel" id="panel-french" role="tabpanel" aria-labelledby="tab-french" data-panel="french">
+          <div class="brew__art">
+            <svg viewBox="0 0 200 200" aria-hidden="true">
+              <path d="M70 122 h60 v40 a8 8 0 0 1 -8 8 h-44 a8 8 0 0 1 -8 -8 z" fill="var(--clay)" opacity=".16"/>
+              <g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="68" y="62" width="64" height="108" rx="8"/>
+                <rect x="58" y="52" width="84" height="12" rx="6"/>
+                <line x1="100" y1="16" x2="100" y2="52"/>
+                <circle cx="100" cy="12" r="8"/>
+                <line x1="70" y1="92" x2="130" y2="92"/>
+                <path d="M132 76 q22 14 0 46"/>
+                <path d="M68 150 q32 10 64 0" opacity=".32"/>
+              </g>
+            </svg>
+            <p class="brew__artcap">法压壶 · 350ml · 2 人份</p>
+          </div>
+          <div class="brew__info">
+            <h3>法压壶</h3>
+            <p class="brew__desc">油脂与醇厚度最高，适合中烘豆，口感圆润、带一点坚果甜。</p>
+            <dl class="params">
+              <div><dt>粉水比</dt><dd>1 : 14</dd></div>
+              <div><dt>水温</dt><dd>94 °C</dd></div>
+              <div><dt>研磨</dt><dd>粗</dd></div>
+              <div><dt>总时长</dt><dd>4 : 00</dd></div>
+            </dl>
+            <ol class="steps">
+              <li style="--i:0">预热法压壶，倒入 20g 粗研磨咖啡粉。</li>
+              <li style="--i:1">一次性注入 280g 热水，轻柔搅拌 3 圈。</li>
+              <li style="--i:2">盖上壶盖（压杆不压下），静置 4 分钟。</li>
+              <li style="--i:3">缓慢下压压杆，全程约 15 秒。</li>
+              <li style="--i:4">立即倒出，避免继续萃取产生苦涩。</li>
+            </ol>
+          </div>
+        </section>
+
+        <!-- AEROPRESS -->
+        <section class="panel" id="panel-aero" role="tabpanel" aria-labelledby="tab-aero" data-panel="aero">
+          <div class="brew__art">
+            <svg viewBox="0 0 200 200" aria-hidden="true">
+              <g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="76" y="54" width="48" height="96" rx="6"/>
+                <line x1="100" y1="18" x2="100" y2="54"/>
+                <ellipse cx="100" cy="16" rx="18" ry="6"/>
+                <rect x="70" y="150" width="60" height="10" rx="4"/>
+                <path d="M72 168 h56 l-8 26 h-40 z"/>
+              </g>
+              <g fill="var(--clay)" opacity=".55">
+                <circle cx="100" cy="166" r="2.6"/>
+                <circle cx="90" cy="163" r="1.8"/>
+                <circle cx="110" cy="163" r="1.8"/>
+              </g>
+            </svg>
+            <p class="brew__artcap">爱乐压 · 倒置法 · 1 人份</p>
+          </div>
+          <div class="brew__info">
+            <h3>爱乐压</h3>
+            <p class="brew__desc">萃取效率高、容错率高，适合旅行和办公室的清晨。</p>
+            <dl class="params">
+              <div><dt>粉水比</dt><dd>1 : 13</dd></div>
+              <div><dt>水温</dt><dd>85 °C</dd></div>
+              <div><dt>研磨</dt><dd>中细</dd></div>
+              <div><dt>总时长</dt><dd>1 : 45</dd></div>
+            </dl>
+            <ol class="steps">
+              <li style="--i:0">将滤纸放入滤盖并用热水冲湿，旋紧在筒身。</li>
+              <li style="--i:1">倒置法：筒内加入 18g 咖啡粉与 235g 水。</li>
+              <li style="--i:2">搅拌 5 圈，静置 60 秒后装上滤盖。</li>
+              <li style="--i:3">翻转扣在杯口，匀速下压约 30 秒。</li>
+              <li style="--i:4">压到「嘶」声前停止，加水稀释至 300ml 口感更圆润。</li>
+            </ol>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ VISIT ============================ -->
+<section class="section visit" id="visit">
+  <div class="wrap visit__grid">
+    <div class="reveal">
+      <span class="sec-num">04 — VISIT</span>
+      <h2>来烘焙坊坐坐</h2>
+      <address class="store__address">
+        云南省普洱市思茅区 · 山雾路 12 号<br>
+        周三至周日 09:00 – 19:00<br>
+        周一、周二为烘焙日，门店不对外
+      </address>
+      <ul class="store__list">
+        <li><span>手冲吧台</span><span>每日 6 支豆单轮换</span></li>
+        <li><span>烘焙观摩</span><span>每周三 14:00 · 开放 8 位</span></li>
+        <li><span>门店自提</span><span>线上下单免运费</span></li>
+      </ul>
+      <a class="btn btn--ghost" href="#beans">查看当季豆单 <span class="arrow">→</span></a>
+    </div>
+
+    <div class="reveal" style="--d:120ms">
+      <div class="subcard">
+        <p class="eyebrow">SUBSCRIPTION</p>
+        <h3>订阅「山雾月盒」</h3>
+        <p class="subcard__desc">
+          每两周或每月寄出两支当季豆，出炉后 48 小时内发货。
+          可随时暂停、跳过或更换风味偏好，不需要任何理由。
+        </p>
+        <form id="subForm" novalidate>
+          <div class="field">
+            <label for="email">邮箱地址</label>
+            <input id="email" name="email" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" required>
+          </div>
+          <div class="field">
+            <label for="freq">配送频率</label>
+            <select id="freq" name="freq">
+              <option>每两周一次</option>
+              <option>每月一次</option>
+              <option>仅购买单次</option>
+            </select>
+          </div>
+          <button class="btn btn--solid btn--full" type="submit">开始订阅</button>
+          <p class="form__msg" id="formMsg" role="status" aria-live="polite"></p>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ FOOTER ============================ -->
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer__top">
+      <div class="footer__brand">
+        <a class="brand" href="#top" aria-label="山雾烘焙 首页">
+          <svg class="brand__mark" viewBox="0 0 44 44" aria-hidden="true">
+            <circle cx="22" cy="22" r="20.4" fill="none" stroke="currentColor" stroke-width="1.2"/>
+            <path d="M11.4 27.6 L18.7 16.6 L22.6 22.2 L26.2 15.6 L32.9 27.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
+            <path d="M12.6 31.2 H31.4" stroke="currentColor" stroke-width="1" opacity=".45"/>
+            <path d="M15.4 34.6 q3.3 -2 6.6 0 t6.6 0" fill="none" stroke="currentColor" stroke-width="1" opacity=".45" stroke-linecap="round"/>
+          </svg>
+          <span class="brand__text">
+            <span class="brand__cn">山雾烘焙</span>
+            <span class="brand__en">MOUNTAIN MIST COFFEE</span>
+          </span>
+        </a>
+        <p>云南普洱 · 独立精品咖啡烘焙<br>小批量 · 单一产地 · 每周三出炉</p>
+        <div class="footer__social">
+          <a href="https://www.instagram.com" target="_blank" rel="noopener">Instagram ↗</a>
+          <a href="https://www.xiaohongshu.com" target="_blank" rel="noopener">小红书 ↗</a>
+          <a href="https://weixin.qq.com" target="_blank" rel="noopener">微信公众号 ↗</a>
+          <a href="https://weibo.com" target="_blank" rel="noopener">微博 ↗</a>
+        </div>
+      </div>
+
+      <div class="footer__cols">
+        <div>
+          <h4>咖啡豆</h4>
+          <a href="#beans">当季豆单</a>
+          <a href="#visit">订阅月盒</a>
+          <a href="#brew">冲煮指南</a>
+        </div>
+        <div>
+          <h4>关于</h4>
+          <a href="#story">品牌故事</a>
+          <a href="#story">产地与处理</a>
+          <a href="#visit">烘焙坊</a>
+        </div>
+        <div>
+          <h4>支持</h4>
+          <a href="#visit">配送与时效</a>
+          <a href="#visit">批量采购</a>
+          <a href="#visit">联系我们</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer__bottom">
+      <span>© 2025 山雾烘焙 MOUNTAIN MIST COFFEE · 保留所有权利</span>
+      <a class="totop" href="#top">回到顶部 ↑</a>
+    </div>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var doc = document.documentElement;
+  doc.classList.add('js');
+
+  /* ---------------- Reveal on scroll ---------------- */
+  var revealEls = Array.prototype.slice.call(document.querySelectorAll('.reveal'));
+  if ('IntersectionObserver' in window) {
+    var revealObserver = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('in');
+          revealObserver.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
+    revealEls.forEach(function (el) { revealObserver.observe(el); });
+  } else {
+    revealEls.forEach(function (el) { el.classList.add('in'); });
+  }
+
+  /* ---------------- Nav: stuck state + progress ---------------- */
+  var nav = document.getElementById('nav');
+  var progress = document.getElementById('progress');
+  var ticking = false;
+
+  function onScroll() {
+    var y = window.pageYOffset || doc.scrollTop || 0;
+    nav.classList.toggle('is-stuck', y > 12);
+    var max = doc.scrollHeight - window.innerHeight;
+    var ratio = max > 0 ? Math.min(y / max, 1) : 0;
+    progress.style.transform = 'scaleX(' + ratio + ')';
+    ticking = false;
+  }
+  window.addEventListener('scroll', function () {
+    if (!ticking) {
+      ticking = true;
+      window.requestAnimationFrame(onScroll);
+    }
+  }, { passive: true });
+  onScroll();
+
+  /* ---------------- Active nav link ---------------- */
+  var sectionIds = ['story', 'beans', 'brew', 'visit'];
+  var navLinks = Array.prototype.slice.call(document.querySelectorAll('.nav__links a'));
+  var sections = sectionIds.map(function (id) { return document.getElementById(id); }).filter(Boolean);
+
+  if ('IntersectionObserver' in window && sections.length) {
+    var sectionObserver = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          var hash = '#' + entry.target.id;
+          navLinks.forEach(function (link) {
+            link.classList.toggle('is-active', link.getAttribute('href') === hash);
+          });
+        }
+      });
+    }, { rootMargin: '-45% 0px -50% 0px', threshold: 0 });
+    sections.forEach(function (s) { sectionObserver.observe(s); });
+  }
+
+  /* ---------------- Mobile menu ---------------- */
+  var burger = document.getElementById('burger');
+  var mobileMenu = document.getElementById('mobileMenu');
+
+  function setMenu(open) {
+    mobileMenu.classList.toggle('is-open', open);
+    burger.classList.toggle('is-open', open);
+    burger.setAttribute('aria-expanded', open ? 'true' : 'false');
+    burger.setAttribute('aria-label', open ? '关闭菜单' : '打开菜单');
+  }
+
+  burger.addEventListener('click', function () {
+    setMenu(!mobileMenu.classList.contains('is-open'));
+  });
+  mobileMenu.addEventListener('click', function (e) {
+    if (e.target.closest('a')) setMenu(false);
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') setMenu(false);
+  });
+  window.addEventListener('resize', function () {
+    if (window.innerWidth > 940) setMenu(false);
+  });
+
+  /* ---------------- Brew tabs ---------------- */
+  var tablist = document.querySelector('.tabs');
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('.tab'));
+  var indicator = document.getElementById('tabInd');
+  var panels = Array.prototype.slice.call(document.querySelectorAll('.panel'));
+
+  function moveIndicator() {
+    var active = tablist.querySelector('.tab.is-active');
+    if (!active || !indicator) return;
+    indicator.style.width = active.offsetWidth + 'px';
+    indicator.style.height = active.offsetHeight + 'px';
+    indicator.style.transform = 'translate(' + active.offsetLeft + 'px,' + active.offsetTop + 'px)';
+  }
+
+  function activateTab(name, focus) {
+    tabs.forEach(function (tab) {
+      var on = tab.dataset.tab === name;
+      tab.classList.toggle('is-active', on);
+      tab.setAttribute('aria-selected', on ? 'true' : 'false');
+      tab.setAttribute('tabindex', on ? '0' : '-1');
+      if (on && focus) tab.focus();
+    });
+    panels.forEach(function (panel) {
+      panel.classList.toggle('is-active', panel.dataset.panel === name);
+    });
+    moveIndicator();
+  }
+
+  tabs.forEach(function (tab, index) {
+    tab.addEventListener('click', function () { activateTab(tab.dataset.tab, false); });
+    tab.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+        e.preventDefault();
+        var next = (index + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length;
+        activateTab(tabs[next].dataset.tab, true);
+      } else if (e.key === 'Home') {
+        e.preventDefault();
+        activateTab(tabs[0].dataset.tab, true);
+      } else if (e.key === 'End') {
+        e.preventDefault();
+        activateTab(tabs[tabs.length - 1].dataset.tab, true);
+      }
+    });
+  });
+
+  window.addEventListener('resize', moveIndicator);
+  window.addEventListener('load', moveIndicator);
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(moveIndicator);
+  }
+  moveIndicator();
+
+  /* ---------------- Cart + toast ---------------- */
+  var cartCount = 0;
+  var countEl = document.getElementById('cartCount');
+  var toastEl = document.getElementById('toast');
+  var toastTimer = null;
+
+  function showToast(message) {
+    toastEl.textContent = message;
+    toastEl.classList.add('is-show');
+    window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(function () {
+      toastEl.classList.remove('is-show');
+    }, 2200);
+  }
+
+  Array.prototype.slice.call(document.querySelectorAll('[data-add]')).forEach(function (btn) {
+    var label = btn.textContent;
+    btn.addEventListener('click', function () {
+      cartCount += 1;
+      countEl.textContent = String(cartCount);
+      countEl.classList.add('is-on');
+      countEl.classList.remove('pop');
+      /* force reflow so the pop animation restarts */
+      void countEl.offsetWidth;
+      countEl.classList.add('pop');
+
+      btn.classList.add('is-added');
+      btn.textContent = '已加入 ✓';
+      window.clearTimeout(btn._timer);
+      btn._timer = window.setTimeout(function () {
+        btn.textContent = label;
+        btn.classList.remove('is-added');
+      }, 1600);
+
+      showToast('已加入购物袋 · ' + btn.dataset.add);
+    });
+  });
+
+  document.getElementById('cartBtn').addEventListener('click', function () {
+    showToast(cartCount > 0
+      ? '购物袋中有 ' + cartCount + ' 件商品 · 结算功能即将开放'
+      : '购物袋还是空的，先挑一支当季豆吧');
+  });
+
+  /* ---------------- Subscription form ---------------- */
+  var form = document.getElementById('subForm');
+  var emailInput = document.getElementById('email');
+  var formMsg = document.getElementById('formMsg');
+  var submitBtn = form.querySelector('button[type="submit"]');
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var value = emailInput.value.trim();
+    var valid = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value);
+
+    if (!valid) {
+      formMsg.textContent = '请输入有效的邮箱地址，例如 you@example.com';
+      formMsg.className = 'form__msg is-error';
+      emailInput.classList.add('is-invalid');
+      emailInput.focus();
+      return;
+    }
+
+    emailInput.classList.remove('is-invalid');
+    formMsg.textContent = '已收到！我们会在下一个烘焙日与你确认口味偏好。';
+    formMsg.className = 'form__msg is-ok';
+    submitBtn.textContent = '订阅成功 ✓';
+    emailInput.value = '';
+
+    window.setTimeout(function () {
+      submitBtn.textContent = '开始订阅';
+    }, 3200);
+  });
+
+  emailInput.addEventListener('input', function () {
+    if (emailInput.classList.contains('is-invalid')) {
+      emailInput.classList.remove('is-invalid');
+      formMsg.className = 'form__msg';
+      formMsg.textContent = '';
+    }
+  });
+
+  /* ---------------- Hero parallax ---------------- */
+  var scene = document.querySelector('.hero__scene');
+  var seal = document.querySelector('.seal');
+  var feature = document.querySelector('.feature');
+  var hero = document.querySelector('.hero');
+  var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var finePointer = window.matchMedia('(pointer: fine)').matches;
+
+  if (scene && hero && finePointer && !reduceMotion) {
+    var targetX = 0, targetY = 0, currentX = 0, currentY = 0, rafId = null;
+
+    var loop = function () {
+      currentX += (targetX - currentX) * 0.08;
+      currentY += (targetY - currentY) * 0.08;
+
+      scene.style.transform = 'translate3d(' + (currentX * -12).toFixed(2) + 'px,' + (currentY * -8).toFixed(2) + 'px,0) scale(1.06)';
+      if (seal) seal.style.transform = 'translate3d(' + (currentX * 14).toFixed(2) + 'px,' + (currentY * 10).toFixed(2) + 'px,0)';
+      if (feature) feature.style.transform = 'translate3d(' + (currentX * 8).toFixed(2) + 'px,' + (currentY * 6).toFixed(2) + 'px,0)';
+
+      if (Math.abs(targetX - currentX) > 0.001 || Math.abs(targetY - currentY) > 0.001) {
+        rafId = window.requestAnimationFrame(loop);
+      } else {
+        rafId = null;
+      }
+    };
+
+    hero.addEventListener('mousemove', function (e) {
+      var rect = hero.getBoundingClientRect();
+      targetX = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
+      targetY = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
+      if (!rafId) rafId = window.requestAnimationFrame(loop);
+    });
+
+    hero.addEventListener('mouseleave', function () {
+      targetX = 0;
+      targetY = 0;
+      if (!rafId) rafId = window.requestAnimationFrame(loop);
+    });
+  }
+
+  /* ---------------- Smooth anchor fallback ---------------- */
+  document.querySelectorAll('a[href^="#"]').forEach(function (link) {
+    link.addEventListener('click', function (e) {
+      var id = link.getAttribute('href');
+      if (id.length < 2) return;
+      var target = document.querySelector(id);
+      if (!target) return;
+      e.preventDefault();
+      target.scrollIntoView({
+        behavior: reduceMotion ? 'auto' : 'smooth',
+        block: 'start'
+      });
+      history.replaceState(null, '', id);
+    });
+  });
+})();
+</script>
+</body>
+</html>

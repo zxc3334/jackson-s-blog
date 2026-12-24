@@ -1,0 +1,1002 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>山雾烘焙 / MOUNTAIN MIST COFFEE</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@300;400;500&family=Noto+Sans+SC:wght@300;400;500&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-paper: #F5F2EB;
+      --bg-card: #EFECE3;
+      --text-main: #26241F;
+      --text-muted: #6E6A60;
+      --accent: #A45538;
+      --accent-hover: #864229;
+      --dark-block: #1E2A23;
+      --dark-text: #F5F2EB;
+      --line: rgba(38, 36, 31, 0.14);
+      --line-light: rgba(245, 242, 235, 0.2);
+      
+      --font-serif: 'Cormorant Garamond', 'Noto Serif SC', Georgia, serif;
+      --font-sans: 'Inter', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+      
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    
+    html { scroll-behavior: smooth; }
+    
+    body {
+      background-color: var(--bg-paper);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      font-weight: 300;
+      font-size: 14px;
+      line-height: 1.8;
+      -webkit-font-smoothing: antialiased;
+      max-width: 100%;
+      overflow-x: hidden;
+    }
+
+    ::selection { background: var(--accent); color: #fff; }
+
+    /* Paper Noise Texture */
+    .paper-noise {
+      position: fixed; inset: 0; width: 100vw; height: 100vh;
+      pointer-events: none; z-index: 9998; opacity: 0.04;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+
+    .scroll-progress {
+      position: fixed; top: 0; left: 0; height: 2px; width: 0%;
+      background: var(--accent); z-index: 9999; transition: width 0.1s ease-out;
+    }
+
+    /* Typography & Utilities */
+    .serif { font-family: var(--font-serif); }
+    .italic { font-style: italic; }
+    .section-label {
+      font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase;
+      color: var(--accent); font-weight: 500;
+    }
+    .section-label.light { color: #C8896B; }
+    .section-title {
+      font-family: var(--font-serif); font-size: clamp(28px, 3.5vw, 44px);
+      font-weight: 500; line-height: 1.3; letter-spacing: 0.02em;
+    }
+    .container {
+      max-width: 1280px; margin: 0 auto; padding: 0 64px;
+    }
+    section[id] { scroll-margin-top: 80px; }
+
+    /* Reveal Animation */
+    .reveal {
+      opacity: 0; transform: translateY(28px);
+      transition: opacity 0.9s var(--ease-out), transform 0.9s var(--ease-out);
+    }
+    .reveal.is-visible { opacity: 1; transform: translateY(0); }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 12px;
+      font-family: var(--font-sans); font-size: 12px; letter-spacing: 0.12em;
+      text-transform: uppercase; text-decoration: none; cursor: pointer;
+      padding: 14px 28px; border: 1px solid var(--text-main);
+      background: transparent; color: var(--text-main);
+      transition: all 0.4s var(--ease-out);
+    }
+    .btn .arrow { transition: transform 0.4s var(--ease-out); }
+    .btn:hover { background: var(--text-main); color: var(--bg-paper); }
+    .btn:hover .arrow { transform: translate(3px, -3px); }
+    .btn-primary { background: var(--text-main); color: var(--bg-paper); }
+    .btn-primary:hover { background: var(--accent); border-color: var(--accent); }
+
+    /* Header / Navigation */
+    header {
+      position: fixed; top: 0; left: 0; width: 100%; z-index: 100;
+      padding: 20px 0; transition: all 0.4s var(--ease-out);
+    }
+    header.scrolled {
+      padding: 12px 0;
+      background: rgba(245, 242, 235, 0.88);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line);
+    }
+    .nav-inner {
+      display: flex; align-items: center; justify-content: space-between;
+      max-width: 1280px; margin: 0 auto; padding: 0 64px;
+    }
+    .logo {
+      display: flex; align-items: center; gap: 12px; text-decoration: none; color: inherit;
+    }
+    .logo-text { display: flex; flex-direction: column; line-height: 1.1; }
+    .logo-cn { font-family: var(--font-serif); font-size: 16px; font-weight: 600; letter-spacing: 0.15em; }
+    .logo-en { font-size: 8px; letter-spacing: 0.22em; color: var(--text-muted); margin-top: 3px; }
+    .nav-links { display: flex; gap: 40px; list-style: none; }
+    .nav-links a {
+      text-decoration: none; color: var(--text-main); font-size: 12px;
+      letter-spacing: 0.08em; position: relative; padding: 4px 0;
+    }
+    .nav-links a::after {
+      content: ''; position: absolute; bottom: 0; left: 0; width: 0; height: 1px;
+      background: var(--accent); transition: width 0.3s var(--ease-out);
+    }
+    .nav-links a:hover::after { width: 100%; }
+    .nav-cta { padding: 10px 22px; }
+    .menu-toggle { display: none; background: none; border: none; cursor: pointer; color: var(--text-main); padding: 8px; }
+    .menu-toggle svg { width: 24px; height: 24px; }
+    
+    /* Mobile Nav */
+    .mobile-nav {
+      position: fixed; inset: 0; background: var(--bg-paper); z-index: 99;
+      transform: translateY(-100%); transition: transform 0.5s var(--ease-out);
+      display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 32px;
+      opacity: 0; pointer-events: none;
+    }
+    body.nav-open .mobile-nav { transform: translateY(0); opacity: 1; pointer-events: auto; }
+    body.nav-open { overflow: hidden; }
+    .mobile-nav a { font-family: var(--font-serif); font-size: 28px; text-decoration: none; color: var(--text-main); }
+    .mobile-nav .btn { margin-top: 16px; }
+
+    /* Hero */
+    .hero {
+      min-height: 100vh; padding-top: 140px; padding-bottom: 80px;
+      display: flex; align-items: center; position: relative;
+    }
+    .hero-grid {
+      display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 60px; align-items: center;
+      width: 100%;
+    }
+    .hero-eyebrow { margin-bottom: 32px; display: flex; align-items: center; gap: 16px; }
+    .hero-eyebrow::before { content: ''; width: 32px; height: 1px; background: var(--accent); }
+    .hero-title {
+      font-family: var(--font-serif); font-size: clamp(48px, 5.5vw, 82px);
+      font-weight: 400; line-height: 1.18; letter-spacing: 0.01em; margin-bottom: 32px;
+    }
+    .hero-title .accent-word { color: var(--accent); font-style: italic; }
+    .hero-desc {
+      font-size: 15px; color: var(--text-muted); line-height: 2.1; max-width: 440px;
+      margin-bottom: 48px;
+    }
+    .hero-bottom { display: flex; align-items: center; gap: 48px; flex-wrap: wrap; }
+    .seasonal-badge { display: flex; flex-direction: column; gap: 4px; border-left: 1px solid var(--line); padding-left: 24px; }
+    .seasonal-badge .label { font-size: 9px; letter-spacing: 0.2em; color: var(--accent); font-weight: 500; }
+    .seasonal-badge .value { font-family: var(--font-serif); font-size: 16px; color: var(--text-main); }
+
+    /* Hero Visual Art */
+    .hero-visual {
+      position: relative; width: 100%; max-width: 480px; aspect-ratio: 4/4.5;
+      display: flex; justify-content: center; align-items: center; margin-left: auto;
+    }
+    .hero-circle {
+      position: absolute; width: 86%; aspect-ratio: 1; border-radius: 50%;
+      background: #E8E1D3; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    }
+    .hero-ring {
+      position: absolute; width: 98%; aspect-ratio: 1; border-radius: 50%;
+      border: 1px solid var(--line); top: 50%; left: 50%; transform: translate(-50%, -50%);
+    }
+    .hero-bag-svg { position: relative; z-index: 2; width: 68%; height: auto; filter: drop-shadow(0 24px 32px rgba(38,36,31,0.12)); }
+    .floating-bean { position: absolute; z-index: 3; opacity: 0.8; }
+    .bean-1 { top: 12%; right: 8%; transform: rotate(25deg); animation: float 6s ease-in-out infinite; }
+    .bean-2 { bottom: 16%; left: 6%; transform: rotate(-35deg); animation: float 7s ease-in-out infinite reverse; }
+    @keyframes float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -10px; } }
+
+    /* Marquee */
+    .marquee {
+      border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+      padding: 18px 0; overflow: hidden; background: var(--bg-paper);
+    }
+    .marquee-track {
+      display: flex; align-items: center; gap: 40px; width: max-content;
+      animation: marquee 35s linear infinite;
+    }
+    .marquee-track span {
+      font-size: 11px; letter-spacing: 0.25em; color: var(--text-muted); text-transform: uppercase;
+    }
+    .marquee-track i { color: var(--accent); font-style: normal; font-size: 10px; }
+    @keyframes marquee { to { transform: translateX(-50%); } }
+
+    /* Story Section */
+    .story { padding: 140px 0; position: relative; overflow: hidden; }
+    .story-bg-lines {
+      position: absolute; right: -5%; top: 10%; width: 50%; opacity: 0.35; pointer-events: none;
+    }
+    .story-grid { display: grid; grid-template-columns: 1fr 2fr; gap: 80px; position: relative; z-index: 1; }
+    .story-side { display: flex; flex-direction: column; justify-content: space-between; }
+    .vertical-text {
+      writing-mode: vertical-rl; font-size: 10px; letter-spacing: 0.3em;
+      color: var(--text-muted); text-transform: uppercase; margin-top: 40px;
+    }
+    .story-content .quote {
+      font-family: var(--font-serif); font-size: clamp(24px, 2.8vw, 36px);
+      line-height: 1.5; font-weight: 400; margin-bottom: 40px; color: var(--text-main);
+    }
+    .story-content .quote em { color: var(--accent); }
+    .story-paragraphs {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 40px;
+      color: var(--text-muted); font-size: 14px; line-height: 2.1;
+    }
+    .story-signature {
+      margin-top: 48px; font-family: var(--font-serif); font-style: italic;
+      font-size: 20px; color: var(--text-main); display: flex; align-items: center; gap: 16px;
+    }
+    .story-signature::before { content: ''; width: 40px; height: 1px; background: var(--text-main); }
+
+    /* Products Section */
+    .shop { padding: 40px 0 140px; }
+    .section-header {
+      display: flex; justify-content: space-between; align-items: flex-end;
+      padding-bottom: 32px; border-bottom: 1px solid var(--line); margin-bottom: 56px;
+    }
+    .section-header p { color: var(--text-muted); max-width: 320px; font-size: 13px; }
+    .product-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; }
+    
+    .product-card {
+      background: var(--bg-card); border: 1px solid var(--line);
+      display: flex; flex-direction: column; cursor: pointer;
+      transition: transform 0.5s var(--ease-out), box-shadow 0.5s var(--ease-out);
+    }
+    .product-card:hover {
+      transform: translateY(-8px);
+      box-shadow: 0 24px 48px rgba(38, 36, 31, 0.06);
+    }
+    .product-visual {
+      width: 100%; aspect-ratio: 4/3.2; overflow: hidden; border-bottom: 1px solid var(--line);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .product-visual svg { width: 100%; height: 100%; transition: transform 0.7s var(--ease-out); }
+    .product-card:hover .product-visual svg { transform: scale(1.05); }
+    
+    .product-info { padding: 28px 28px 24px; flex: 1; display: flex; flex-direction: column; }
+    .product-meta {
+      display: flex; justify-content: space-between; font-size: 10px;
+      letter-spacing: 0.15em; color: var(--text-muted); margin-bottom: 12px;
+    }
+    .product-meta .no { color: var(--accent); font-weight: 500; }
+    .product-name {
+      font-family: var(--font-serif); font-size: 22px; font-weight: 500; margin-bottom: 4px;
+    }
+    .product-origin { font-size: 12px; color: var(--text-muted); margin-bottom: 20px; }
+    
+    .product-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 12px 0; border-top: 1px solid var(--line); font-size: 12px;
+    }
+    .product-row span:first-child { color: var(--text-muted); }
+    .roast-dots { display: flex; gap: 4px; align-items: center; }
+    .roast-dots i { width: 6px; height: 6px; border-radius: 50%; border: 1px solid var(--text-muted); display: block; }
+    .roast-dots i.filled { background: var(--text-main); border-color: var(--text-main); }
+    
+    .flavor-tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 24px; }
+    .flavor-tags span {
+      font-size: 11px; padding: 4px 10px; border: 1px solid var(--line);
+      color: var(--text-main); background: rgba(255,255,255,0.4);
+    }
+    
+    .product-bottom { margin-top: auto; display: flex; justify-content: space-between; align-items: center; }
+    .price { font-family: var(--font-serif); font-size: 20px; }
+    .price small { font-family: var(--font-sans); font-size: 11px; color: var(--text-muted); margin-left: 2px; }
+    .btn-add {
+      background: transparent; border: 1px solid var(--text-main); color: var(--text-main);
+      font-size: 11px; letter-spacing: 0.1em; padding: 10px 16px; cursor: pointer;
+      transition: all 0.3s var(--ease-out);
+    }
+    .product-card:hover .btn-add { background: var(--text-main); color: var(--bg-paper); }
+
+    /* Brewing Guide */
+    .brew {
+      padding: 120px 0; background: #F0ECE2; border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+    }
+    .brew-header { text-align: center; margin-bottom: 56px; }
+    .brew-header .section-title { margin-top: 12px; }
+    
+    .brew-tabs {
+      display: flex; justify-content: center; gap: 48px; margin-bottom: 64px;
+      border-bottom: 1px solid var(--line);
+    }
+    .brew-tab {
+      background: none; border: none; padding: 0 0 16px 0; cursor: pointer;
+      font-family: var(--font-serif); font-size: 20px; color: var(--text-muted);
+      position: relative; transition: color 0.3s;
+    }
+    .brew-tab::after {
+      content: ''; position: absolute; bottom: -1px; left: 0; width: 100%; height: 2px;
+      background: var(--accent); transform: scaleX(0); transition: transform 0.4s var(--ease-out);
+    }
+    .brew-tab.active { color: var(--text-main); }
+    .brew-tab.active::after { transform: scaleX(1); }
+    
+    /* Grid Stacking for smooth crossfade without height jump */
+    .brew-panels { display: grid; }
+    .brew-panel {
+      grid-area: 1 / 1; display: grid; grid-template-columns: 0.9fr 1.1fr; gap: 80px;
+      opacity: 0; visibility: hidden; transform: translateY(16px);
+      transition: opacity 0.5s var(--ease-out), transform 0.5s var(--ease-out), visibility 0.5s;
+      pointer-events: none;
+    }
+    .brew-panel.active { opacity: 1; visibility: visible; transform: translateY(0); pointer-events: auto; }
+    
+    .brew-left { display: flex; flex-direction: column; align-items: center; }
+    .brew-illustration {
+      width: 100%; max-width: 220px; aspect-ratio: 1; color: var(--text-main);
+      display: flex; align-items: center; justify-content: center; margin-bottom: 40px;
+    }
+    .brew-illustration svg { width: 100%; height: 100%; }
+    .brew-specs { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+    .spec { border-top: 1px solid var(--line); padding-top: 12px; }
+    .spec span { display: block; font-size: 10px; letter-spacing: 0.15em; color: var(--text-muted); margin-bottom: 4px; }
+    .spec strong { font-family: var(--font-serif); font-size: 20px; font-weight: 500; }
+    
+    .brew-subtitle {
+      font-size: 11px; letter-spacing: 0.18em; color: var(--accent); font-weight: 500;
+      margin-bottom: 32px; display: flex; align-items: center; gap: 12px;
+    }
+    .brew-subtitle::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+    .step-list { list-style: none; }
+    .step-list li { display: flex; gap: 24px; padding-bottom: 28px; position: relative; }
+    .step-list li:last-child { padding-bottom: 0; }
+    .step-list li:not(:last-child)::before {
+      content: ''; position: absolute; left: 15px; top: 36px; bottom: 0;
+      width: 1px; background: var(--line);
+    }
+    .step-num {
+      flex-shrink: 0; width: 31px; height: 31px; border-radius: 50%;
+      border: 1px solid var(--accent); color: var(--accent);
+      display: flex; align-items: center; justify-content: center;
+      font-family: var(--font-serif); font-size: 13px; background: #F0ECE2;
+    }
+    .step-text strong { display: block; font-size: 14px; font-weight: 500; margin-bottom: 6px; }
+    .step-text p { font-size: 13px; color: var(--text-muted); line-height: 1.9; }
+
+    /* Visit & Subscribe */
+    .visit { background: var(--dark-block); color: var(--dark-text); padding: 140px 0; }
+    .visit-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 100px; }
+    .visit-title {
+      font-family: var(--font-serif); font-size: clamp(32px, 3.8vw, 48px);
+      font-weight: 400; line-height: 1.3; margin: 24px 0 48px;
+    }
+    .store-details p { color: rgba(245, 242, 235, 0.7); margin-bottom: 8px; font-size: 14px; }
+    .store-details .store-name { color: var(--dark-text); font-size: 16px; font-weight: 400; margin-bottom: 16px; }
+    .store-details .hours { margin-top: 20px; font-size: 13px; }
+    
+    .subscribe-box {
+      border: 1px solid var(--line-light); padding: 48px; align-self: center;
+    }
+    .subscribe-box h3 {
+      font-family: var(--font-serif); font-size: 24px; font-weight: 400; margin-bottom: 16px;
+      letter-spacing: 0.05em;
+    }
+    .subscribe-box p { color: rgba(245, 242, 235, 0.65); font-size: 13px; margin-bottom: 36px; line-height: 2; }
+    .sub-form { display: flex; border-bottom: 1px solid rgba(245, 242, 235, 0.4); padding-bottom: 8px; }
+    .sub-form input {
+      flex: 1; background: transparent; border: none; outline: none;
+      color: var(--dark-text); font-family: var(--font-sans); font-size: 14px; font-weight: 300;
+    }
+    .sub-form input::placeholder { color: rgba(245, 242, 235, 0.4); }
+    .sub-form button {
+      background: transparent; border: none; color: var(--dark-text); cursor: pointer;
+      font-size: 11px; letter-spacing: 0.15em; transition: color 0.3s;
+    }
+    .sub-form button:hover, .sub-form button.success { color: #C8896B; }
+
+    /* Footer */
+    footer {
+      background: var(--dark-block); color: rgba(245, 242, 235, 0.5);
+      padding: 32px 0; border-top: 1px solid var(--line-light);
+    }
+    .footer-inner { display: flex; justify-content: space-between; align-items: center; font-size: 11px; letter-spacing: 0.05em; }
+    .social-links { display: flex; gap: 24px; }
+    .social-links a { color: inherit; text-decoration: none; transition: color 0.3s; }
+    .social-links a:hover { color: var(--dark-text); }
+    .back-top { cursor: pointer; transition: color 0.3s; }
+    .back-top:hover { color: var(--dark-text); }
+
+    /* Responsive <= 1024px */
+    @media (max-width: 1024px) {
+      .container, .nav-inner { padding: 0 40px; }
+      .hero-grid { gap: 40px; }
+      .story-grid { gap: 40px; grid-template-columns: 0.6fr 2fr; }
+      .product-grid { gap: 20px; }
+      .product-info { padding: 20px; }
+      .visit-grid { gap: 60px; }
+    }
+
+    /* Responsive <= 768px (Mobile) */
+    @media (max-width: 768px) {
+      .container, .nav-inner { padding: 0 24px; }
+      
+      header { padding: 16px 0; }
+      header.scrolled { padding: 12px 0; }
+      .nav-links, .nav-cta { display: none; }
+      .menu-toggle { display: block; }
+      
+      .hero { padding-top: 120px; padding-bottom: 60px; min-height: auto; }
+      .hero-grid { grid-template-columns: 1fr; gap: 56px; }
+      .hero-eyebrow { margin-bottom: 24px; }
+      .hero-title { font-size: 44px; margin-bottom: 24px; }
+      .hero-desc { font-size: 14px; margin-bottom: 32px; }
+      .hero-bottom { gap: 24px; flex-direction: column; align-items: flex-start; }
+      .seasonal-badge { padding-left: 16px; }
+      .hero-visual { margin: 0 auto; max-width: 340px; aspect-ratio: 1/1.1; }
+      
+      .story { padding: 80px 0; }
+      .story-grid { grid-template-columns: 1fr; gap: 24px; }
+      .vertical-text { display: none; }
+      .story-side { flex-direction: row; align-items: center; }
+      .story-content .quote { font-size: 26px; margin-bottom: 28px; }
+      .story-paragraphs { grid-template-columns: 1fr; gap: 20px; }
+      .story-bg-lines { width: 80%; right: -20%; top: 20%; }
+      
+      .shop { padding: 20px 0 80px; }
+      .section-header { flex-direction: column; align-items: flex-start; gap: 16px; margin-bottom: 32px; }
+      .product-grid { grid-template-columns: 1fr; gap: 24px; }
+      .product-visual { aspect-ratio: 4/3; }
+      .product-info { padding: 24px; }
+      
+      .brew { padding: 80px 0; }
+      .brew-header { margin-bottom: 40px; }
+      .brew-tabs { gap: 0; justify-content: space-between; margin-bottom: 40px; }
+      .brew-tab { font-size: 16px; flex: 1; padding-bottom: 12px; }
+      .brew-panel { grid-template-columns: 1fr; gap: 40px; }
+      .brew-illustration { max-width: 160px; margin-bottom: 32px; }
+      .brew-specs { gap: 16px; }
+      .spec strong { font-size: 18px; }
+      
+      .visit { padding: 80px 0; }
+      .visit-grid { grid-template-columns: 1fr; gap: 48px; }
+      .visit-title { margin: 16px 0 32px; }
+      .subscribe-box { padding: 32px 24px; }
+      
+      footer { padding: 24px 0; }
+      .footer-inner { flex-direction: column; gap: 20px; text-align: center; }
+    }
+  </style>
+</head>
+<body>
+  <div class="paper-noise"></div>
+  <div class="scroll-progress"></div>
+
+  <!-- Navigation -->
+  <header id="header">
+    <div class="nav-inner">
+      <a href="#" class="logo" aria-label="山雾烘焙首页">
+        <svg viewBox="0 0 40 40" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 28 L14 16 L21 23 L29 12 L36 28" />
+          <path d="M6 33 C 12 29, 18 36, 24 32 C 28 29, 32 33, 34 32" opacity="0.6"/>
+          <path d="M10 37 C 16 34, 22 39, 30 36" opacity="0.3"/>
+        </svg>
+        <div class="logo-text">
+          <span class="logo-cn">山雾烘焙</span>
+          <span class="logo-en">MOUNTAIN MIST</span>
+        </div>
+      </a>
+      <ul class="nav-links">
+        <li><a href="#story">品牌故事</a></li>
+        <li><a href="#shop">当季豆单</a></li>
+        <li><a href="#brew">冲煮指南</a></li>
+        <li><a href="#visit">门店与订阅</a></li>
+      </ul>
+      <a href="#visit" class="btn nav-cta">订阅咖啡 <span class="arrow">↗</span></a>
+      <button class="menu-toggle" aria-label="打开菜单">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+          <line x1="3" y1="8" x2="21" y2="8"></line>
+          <line x1="3" y1="16" x2="21" y2="16"></line>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Mobile Menu -->
+  <nav class="mobile-nav">
+    <a href="#story" class="mobile-link">品牌故事</a>
+    <a href="#shop" class="mobile-link">当季豆单</a>
+    <a href="#brew" class="mobile-link">冲煮指南</a>
+    <a href="#visit" class="mobile-link">门店与订阅</a>
+    <a href="#visit" class="btn mobile-link">订阅咖啡 ↗</a>
+  </nav>
+
+  <main>
+    <!-- Hero -->
+    <section id="hero" class="hero">
+      <div class="container hero-grid">
+        <div class="hero-content">
+          <div class="hero-eyebrow reveal"><span class="section-label">EST. 2021 · 独立精品烘焙</span></div>
+          <h1 class="hero-title reveal" style="transition-delay: 0.1s">
+            隐于山雾，<br>忠于<span class="accent-word">风土</span>。
+          </h1>
+          <p class="hero-desc reveal" style="transition-delay: 0.2s">
+            每一颗咖啡豆，都是高海拔与晨雾的密语。<br>
+            我们以克制的烘焙曲线，还原产地最本真的呼吸，<br>
+            将远山的气候，封存进你手心的这一杯。
+          </p>
+          <div class="hero-bottom reveal" style="transition-delay: 0.3s">
+            <a href="#shop" class="btn btn-primary">探索当季豆单 <span class="arrow">↗</span></a>
+            <div class="seasonal-badge">
+              <span class="label">SEASONAL RELEASE</span>
+              <span class="value">埃塞俄比亚 · 耶加雪菲 科契尔</span>
+            </div>
+          </div>
+        </div>
+        
+        <div class="hero-visual reveal" style="transition-delay: 0.2s">
+          <div class="hero-ring"></div>
+          <div class="hero-circle"></div>
+          
+          <!-- Floating Beans -->
+          <svg class="floating-bean bean-1" viewBox="0 0 40 24" width="30" height="18">
+            <path d="M2,12 C2,4 12,0 20,0 C28,0 38,4 38,12 C38,20 28,24 20,24 C12,24 2,20 2,12 Z" fill="#5A3A22"/>
+            <path d="M8,12 C14,8 26,16 32,12" fill="none" stroke="#F5F2EB" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+          <svg class="floating-bean bean-2" viewBox="0 0 40 24" width="22" height="13">
+            <path d="M2,12 C2,4 12,0 20,0 C28,0 38,4 38,12 C38,20 28,24 20,24 C12,24 2,20 2,12 Z" fill="#7A4E2D"/>
+            <path d="M8,12 C14,8 26,16 32,12" fill="none" stroke="#F5F2EB" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+
+          <!-- Main Bag SVG -->
+          <svg class="hero-bag-svg" viewBox="0 0 260 360" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="bagShade" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="rgba(0,0,0,0)" />
+                <stop offset="80%" stop-color="rgba(0,0,0,0.05)" />
+                <stop offset="100%" stop-color="rgba(0,0,0,0.14)" />
+              </linearGradient>
+            </defs>
+            <!-- Body -->
+            <path d="M45 30 L215 30 L225 330 Q130 342 35 330 Z" fill="#EBE5D8" />
+            <path d="M45 30 L215 30 L225 330 Q130 342 35 330 Z" fill="url(#bagShade)" />
+            <!-- Top Fold -->
+            <path d="M45 30 L215 30 L210 55 L50 55 Z" fill="#DFD7C7" />
+            <line x1="45" y1="30" x2="215" y2="30" stroke="rgba(38,36,31,0.25)" stroke-width="1"/>
+            <line x1="50" y1="55" x2="210" y2="55" stroke="rgba(38,36,31,0.12)" stroke-width="1"/>
+            <line x1="45" y1="30" x2="50" y2="55" stroke="rgba(38,36,31,0.12)" stroke-width="1"/>
+            <line x1="215" y1="30" x2="210" y2="55" stroke="rgba(38,36,31,0.12)" stroke-width="1"/>
+            <!-- Degassing Valve -->
+            <circle cx="130" cy="80" r="6" fill="#D4CBB8" stroke="rgba(38,36,31,0.15)" stroke-width="0.5"/>
+            <circle cx="130" cy="80" r="1.5" fill="rgba(38,36,31,0.3)"/>
+            <!-- Label -->
+            <rect x="72" y="110" width="116" height="168" fill="#F8F5EE" stroke="rgba(38,36,31,0.15)" stroke-width="0.5"/>
+            <!-- Label Art -->
+            <path d="M84 205 L104 170 L120 188 L142 155 L176 205" fill="none" stroke="#A45538" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="148" cy="138" r="8" fill="#A45538" opacity="0.85"/>
+            <path d="M88 220 Q 108 213 128 220 T 168 220" fill="none" stroke="#A45538" stroke-width="0.8" opacity="0.5"/>
+            <!-- Label Text -->
+            <text x="130" y="245" text-anchor="middle" font-family="Cormorant Garamond, serif" font-size="11" letter-spacing="1.5" fill="#26241F">MOUNTAIN MIST</text>
+            <text x="130" y="261" text-anchor="middle" font-family="Noto Serif SC, serif" font-size="7" letter-spacing="4" fill="#6E6A60">山雾烘焙</text>
+            <line x1="105" y1="270" x2="155" y2="270" stroke="rgba(38,36,31,0.2)" stroke-width="0.5"/>
+            <text x="130" y="280" text-anchor="middle" font-family="Inter, sans-serif" font-size="5" letter-spacing="1" fill="#6E6A60">SINGLE ORIGIN · 200G</text>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- Marquee -->
+    <div class="marquee">
+      <div class="marquee-track">
+        <span>SMALL BATCH ROASTING</span><i>✳</i>
+        <span>SINGLE ORIGIN</span><i>✳</i>
+        <span>ALTITUDE 1800M+</span><i>✳</i>
+        <span>ROASTED WITH ALTITUDE</span><i>✳</i>
+        <span>DIRECT TRADE</span><i>✳</i>
+        <span>SMALL BATCH ROASTING</span><i>✳</i>
+        <span>SINGLE ORIGIN</span><i>✳</i>
+        <span>ALTITUDE 1800M+</span><i>✳</i>
+        <span>ROASTED WITH ALTITUDE</span><i>✳</i>
+        <span>DIRECT TRADE</span><i>✳</i>
+      </div>
+    </div>
+
+    <!-- Story -->
+    <section id="story" class="story">
+      <!-- Topographic decorative lines -->
+      <svg class="story-bg-lines" viewBox="0 0 400 400" fill="none" stroke="#A45538" stroke-width="0.8">
+        <path d="M50 350 C 80 250, 150 300, 180 200 C 210 100, 300 150, 350 50" />
+        <path d="M70 370 C 100 270, 170 320, 200 220 C 230 120, 320 170, 370 70" />
+        <path d="M90 390 C 120 290, 190 340, 220 240 C 250 140, 340 190, 390 90" />
+        <path d="M30 330 C 60 230, 130 280, 160 180 C 190 80, 280 130, 330 30" />
+        <circle cx="180" cy="200" r="4" fill="#A45538"/>
+      </svg>
+      
+      <div class="container story-grid">
+        <div class="story-side reveal">
+          <div>
+            <div class="section-label">01 / OUR PHILOSOPHY</div>
+            <p style="font-size: 12px; color: var(--text-muted); margin-top: 16px;">关于产地、海拔与耐心</p>
+          </div>
+          <div class="vertical-text">ALTITUDE · CLIMATE · TERROIR</div>
+        </div>
+        <div class="story-content">
+          <h2 class="quote reveal" style="transition-delay: 0.1s">
+            "我们寻找的不仅是风味，<br>更是<em>海拔与晨雾</em>的对话。"
+          </h2>
+          <div class="story-paragraphs reveal" style="transition-delay: 0.2s">
+            <p>
+              山雾烘焙始于对「慢」的执念。我们直接与高海拔庄园建立长期合作，只挑选在昼夜温差与云雾遮蔽下缓慢成熟的咖啡樱桃。这种缓慢，赋予了豆子紧实的密度与清澈的酸质。
+            </p>
+            <p>
+              在烘焙室里，我们拒绝千篇一律的深焦糖化。通过小批量（每锅 3kg）的曲线微调，我们以克制的火候退后一步，让风土本身站到台前——花香、果酸、坚果与回甘，皆是它原本的模样。
+            </p>
+          </div>
+          <div class="story-signature reveal" style="transition-delay: 0.3s">
+            Lin & Chen, Head Roasters
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Products -->
+    <section id="shop" class="shop">
+      <div class="container">
+        <div class="section-header reveal">
+          <div>
+            <div class="section-label">02 / CURRENT ROASTS</div>
+            <h2 class="section-title" style="margin-top: 12px;">当季豆单</h2>
+          </div>
+          <p>每周二、周五小批量新鲜烘焙。所有咖啡豆均在烘焙后静置排气 48 小时发出，建议于两周内享用完毕。</p>
+        </div>
+
+        <div class="product-grid">
+          <!-- Product 1: Yirgacheffe -->
+          <article class="product-card reveal" style="--shape-bg: #E1E7DC; --shape-line: #9AA98E; --bag-color: #F4F0E6; --bag-top: #E6DFD0;">
+            <div class="product-visual">
+              <svg viewBox="0 0 320 240" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="160" cy="120" r="86" fill="var(--shape-bg)" />
+                <path d="M70 150 Q 115 130 160 150 T 250 150" fill="none" stroke="var(--shape-line)" stroke-width="1"/>
+                <path d="M70 165 Q 115 145 160 165 T 250 165" fill="none" stroke="var(--shape-line)" stroke-width="1" opacity="0.7"/>
+                <path d="M70 180 Q 115 160 160 180 T 250 180" fill="none" stroke="var(--shape-line)" stroke-width="1" opacity="0.4"/>
+                <g transform="translate(110, 35) scale(0.66)">
+                  <path d="M45 30 L215 30 L225 220 Q130 228 35 220 Z" fill="var(--bag-color)" />
+                  <path d="M45 30 L215 30 L210 48 L50 48 Z" fill="var(--bag-top)" />
+                  <rect x="72" y="70" width="116" height="110" fill="#FDFBF7" stroke="rgba(38,36,31,0.1)"/>
+                  <circle cx="130" cy="115" r="16" fill="none" stroke="#A45538" stroke-width="1.2"/>
+                  <circle cx="130" cy="115" r="5" fill="#A45538"/>
+                  <path d="M130 95 L130 100 M130 130 L130 135 M110 115 L115 115 M145 115 L150 115 M116 101 L120 105 M140 125 L144 129 M144 101 L140 105 M120 125 L116 129" stroke="#A45538" stroke-width="1"/>
+                  <text x="130" y="155" text-anchor="middle" font-family="Cormorant Garamond" font-size="9" letter-spacing="1" fill="#26241F">MOUNTAIN MIST</text>
+                  <text x="130" y="168" text-anchor="middle" font-family="Inter" font-size="5" letter-spacing="1" fill="#6E6A60">NO. 01 · ETHIOPIA</text>
+                </g>
+              </svg>
+            </div>
+            <div class="product-info">
+              <div class="product-meta"><span class="no">No. 01</span><span>ETHIOPIA</span></div>
+              <h3 class="product-name">耶加雪菲 · 科契尔</h3>
+              <p class="product-origin">海拔 1900–2100m · 水洗处理</p>
+              <div class="product-row">
+                <span>烘焙度</span>
+                <div class="roast-dots"><i class="filled"></i><i></i><i></i><i></i><i></i></div>
+              </div>
+              <div class="flavor-tags">
+                <span>茉莉花</span><span>白桃</span><span>佛手柑</span>
+              </div>
+              <div class="product-bottom">
+                <div class="price">¥ 128 <small>/ 200g</small></div>
+                <button class="btn-add">加入购物袋 ↗</button>
+              </div>
+            </div>
+          </article>
+
+          <!-- Product 2: Huila -->
+          <article class="product-card reveal" style="transition-delay: 0.1s; --shape-bg: #EBDACB; --shape-line: #C09478; --bag-color: #E9E0D4; --bag-top: #D8CCBC;">
+            <div class="product-visual">
+              <svg viewBox="0 0 320 240" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="160" cy="120" r="86" fill="var(--shape-bg)" />
+                <path d="M75 175 L110 130 L140 155 L175 105 L205 140 L245 175" fill="none" stroke="var(--shape-line)" stroke-width="1.2" stroke-linejoin="round"/>
+                <path d="M85 190 L120 155 L150 175 L185 135 L215 165 L235 190" fill="none" stroke="var(--shape-line)" stroke-width="1" opacity="0.5" stroke-linejoin="round"/>
+                <g transform="translate(110, 35) scale(0.66)">
+                  <path d="M45 30 L215 30 L225 220 Q130 228 35 220 Z" fill="var(--bag-color)" />
+                  <path d="M45 30 L215 30 L210 48 L50 48 Z" fill="var(--bag-top)" />
+                  <rect x="72" y="70" width="116" height="110" fill="#FDFBF7" stroke="rgba(38,36,31,0.1)"/>
+                  <path d="M92 135 L112 105 L128 122 L148 95 L168 135" fill="none" stroke="#A45538" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                  <circle cx="152" cy="92" r="4" fill="#A45538" opacity="0.8"/>
+                  <text x="130" y="155" text-anchor="middle" font-family="Cormorant Garamond" font-size="9" letter-spacing="1" fill="#26241F">MOUNTAIN MIST</text>
+                  <text x="130" y="168" text-anchor="middle" font-family="Inter" font-size="5" letter-spacing="1" fill="#6E6A60">NO. 02 · COLOMBIA</text>
+                </g>
+              </svg>
+            </div>
+            <div class="product-info">
+              <div class="product-meta"><span class="no">No. 02</span><span>COLOMBIA</span></div>
+              <h3 class="product-name">哥伦比亚 · 慧兰</h3>
+              <p class="product-origin">海拔 1600–1800m · 蜜处理</p>
+              <div class="product-row">
+                <span>烘焙度</span>
+                <div class="roast-dots"><i class="filled"></i><i class="filled"></i><i class="filled"></i><i></i><i></i></div>
+              </div>
+              <div class="flavor-tags">
+                <span>焦糖</span><span>红苹果</span><span>烤杏仁</span>
+              </div>
+              <div class="product-bottom">
+                <div class="price">¥ 118 <small>/ 200g</small></div>
+                <button class="btn-add">加入购物袋 ↗</button>
+              </div>
+            </div>
+          </article>
+
+          <!-- Product 3: Antigua -->
+          <article class="product-card reveal" style="transition-delay: 0.2s; --shape-bg: #D6DBD5; --shape-line: #8E9B90; --bag-color: #26332B; --bag-top: #1B251E;">
+            <div class="product-visual">
+              <svg viewBox="0 0 320 240" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="160" cy="120" r="86" fill="var(--shape-bg)" />
+                <path d="M110 120 A 50 50 0 1 1 210 120" fill="none" stroke="var(--shape-line)" stroke-width="1"/>
+                <path d="M125 120 A 35 35 0 1 1 195 120" fill="none" stroke="var(--shape-line)" stroke-width="1" opacity="0.7"/>
+                <path d="M140 120 A 20 20 0 1 1 180 120" fill="none" stroke="var(--shape-line)" stroke-width="1" opacity="0.4"/>
+                <g transform="translate(110, 35) scale(0.66)">
+                  <path d="M45 30 L215 30 L225 220 Q130 228 35 220 Z" fill="var(--bag-color)" />
+                  <path d="M45 30 L215 30 L210 48 L50 48 Z" fill="var(--bag-top)" />
+                  <rect x="72" y="70" width="116" height="110" fill="#F4F0E6" stroke="rgba(0,0,0,0.1)"/>
+                  <path d="M100 135 Q 130 95 160 135" fill="none" stroke="#A45538" stroke-width="1.5" stroke-linecap="round"/>
+                  <path d="M110 135 Q 130 110 150 135" fill="none" stroke="#A45538" stroke-width="1" opacity="0.6"/>
+                  <circle cx="130" cy="100" r="3" fill="#A45538"/>
+                  <text x="130" y="155" text-anchor="middle" font-family="Cormorant Garamond" font-size="9" letter-spacing="1" fill="#26241F">MOUNTAIN MIST</text>
+                  <text x="130" y="168" text-anchor="middle" font-family="Inter" font-size="5" letter-spacing="1" fill="#6E6A60">NO. 03 · GUATEMALA</text>
+                </g>
+              </svg>
+            </div>
+            <div class="product-info">
+              <div class="product-meta"><span class="no">No. 03</span><span>GUATEMALA</span></div>
+              <h3 class="product-name">安提瓜 · 花神</h3>
+              <p class="product-origin">海拔 1500–1700m · 火山土壤</p>
+              <div class="product-row">
+                <span>烘焙度</span>
+                <div class="roast-dots"><i class="filled"></i><i class="filled"></i><i class="filled"></i><i class="filled"></i><i></i></div>
+              </div>
+              <div class="flavor-tags">
+                <span>黑巧克力</span><span>烤榛果</span><span>雪松</span>
+              </div>
+              <div class="product-bottom">
+                <div class="price">¥ 122 <small>/ 200g</small></div>
+                <button class="btn-add">加入购物袋 ↗</button>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Brewing Guide -->
+    <section id="brew" class="brew">
+      <div class="container">
+        <div class="brew-header reveal">
+          <div class="section-label">03 / BREWING GUIDE</div>
+          <h2 class="section-title">找到属于你的冲煮节奏</h2>
+        </div>
+
+        <div class="brew-tabs reveal" role="tablist">
+          <button class="brew-tab active" data-target="v60" role="tab" aria-selected="true">V60 滤杯</button>
+          <button class="brew-tab" data-target="french" role="tab" aria-selected="false">法压壶</button>
+          <button class="brew-tab" data-target="aeropress" role="tab" aria-selected="false">爱乐压</button>
+        </div>
+
+        <div class="brew-panels">
+          <!-- V60 Panel -->
+          <div class="brew-panel active" id="v60" role="tabpanel">
+            <div class="brew-left">
+              <div class="brew-illustration">
+                <svg viewBox="0 0 160 180" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M25 30 L135 30 L90 95 L70 95 Z" />
+                  <line x1="30" y1="40" x2="130" y2="40" />
+                  <path d="M45 50 L115 50 L85 90 L75 90 Z" opacity="0.3"/>
+                  <path d="M45 45 L115 45 M50 55 L110 55 M55 65 L105 65 M60 75 L100 75" opacity="0.4" stroke-width="0.8"/>
+                  <path d="M55 105 L55 155 Q55 165 65 165 L95 165 Q105 165 105 155 L105 105" />
+                  <path d="M105 115 C 125 115, 125 145, 105 145" />
+                  <path d="M65 138 L95 138" opacity="0.3"/>
+                </svg>
+              </div>
+              <div class="brew-specs">
+                <div class="spec"><span>粉水比</span><strong>1 : 15</strong></div>
+                <div class="spec"><span>水温</span><strong>92°C</strong></div>
+                <div class="spec"><span>研磨度</span><strong>中细</strong></div>
+                <div class="spec"><span>总时长</span><strong>2:30</strong></div>
+              </div>
+            </div>
+            <div class="brew-right">
+              <h3 class="brew-subtitle">EXTRACTION STEPS <span style="color:var(--text-muted); font-weight:300">萃取步骤</span></h3>
+              <ol class="step-list">
+                <li><span class="step-num">01</span><div class="step-text"><strong>润湿与温杯</strong><p>用热水充分润湿滤纸并倒掉，去除纸味的同时预热下方分享壶。</p></div></li>
+                <li><span class="step-num">02</span><div class="step-text"><strong>闷蒸 (0:00 – 0:30)</strong><p>注入 30g 热水，由中心向外轻柔绕圈确保粉层完全浸润，静待新鲜咖啡粉排气膨胀。</p></div></li>
+                <li><span class="step-num">03</span><div class="step-text"><strong>第一段注水 (0:30 – 1:00)</strong><p>稳定水流绕圈注入至总水量 120g，避免直冲滤纸边缘，保持水位平稳上升。</p></div></li>
+                <li><span class="step-num">04</span><div class="step-text"><strong>第二段注水 (1:00 – 1:45)</strong><p>待液面降至粉床一半时，继续缓慢绕圈注水至 225g，随后静置等待滴滤。</p></div></li>
+                <li><span class="step-num">05</span><div class="step-text"><strong>滴滤完成 (约 2:30)</strong><p>待水完全滴落，移去滤杯，轻摇分享壶使上下层风味均匀，即可享用。</p></div></li>
+              </ol>
+            </div>
+          </div>
+
+          <!-- French Press Panel -->
+          <div class="brew-panel" id="french" role="tabpanel">
+            <div class="brew-left">
+              <div class="brew-illustration">
+                <svg viewBox="0 0 160 180" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="80" y1="15" x2="80" y2="120" />
+                  <circle cx="80" cy="12" r="6" />
+                  <rect x="45" y="35" width="70" height="10" rx="2" />
+                  <path d="M45 45 L45 155 Q45 165 55 165 L105 165 Q115 165 115 155 L115 45" />
+                  <line x1="47" y1="120" x2="113" y2="120" stroke-width="2"/>
+                  <path d="M115 60 C 140 60, 140 130, 115 130" />
+                  <line x1="55" y1="80" x2="65" y2="80" opacity="0.4"/>
+                  <line x1="55" y1="100" x2="65" y2="100" opacity="0.4"/>
+                  <line x1="55" y1="120" x2="65" y2="120" opacity="0.4"/>
+                </svg>
+              </div>
+              <div class="brew-specs">
+                <div class="spec"><span>粉水比</span><strong>1 : 16.5</strong></div>
+                <div class="spec"><span>水温</span><strong>93°C</strong></div>
+                <div class="spec"><span>研磨度</span><strong>粗研磨</strong></div>
+                <div class="spec"><span>总时长</span><strong>4:30</strong></div>
+              </div>
+            </div>
+            <div class="brew-right">
+              <h3 class="brew-subtitle">EXTRACTION STEPS <span style="color:var(--text-muted); font-weight:300">萃取步骤</span></h3>
+              <ol class="step-list">
+                <li><span class="step-num">01</span><div class="step-text"><strong>置粉与注水 (0:00)</strong><p>放入粗研磨咖啡粉，一次性注入全部 300g 热水，用木勺轻柔搅拌 2-3 圈使其完全湿润。</p></div></li>
+                <li><span class="step-num">02</span><div class="step-text"><strong>静置浸泡 (0:30 – 4:00)</strong><p>盖上壶盖，将滤网停留在液面之上，让咖啡粉在热水中安静浸泡，发展醇厚口感。</p></div></li>
+                <li><span class="step-num">03</span><div class="step-text"><strong>破渣捞沫 (4:00)</strong><p>用勺背轻轻撇去表面浮起的咖啡渣与细沫，避免下压时杂质混入杯中。</p></div></li>
+                <li><span class="step-num">04</span><div class="step-text"><strong>缓慢下压 (4:15)</strong><p>握住扶手，以匀速柔和的力量将压杆压至底部，切勿用力过猛搅动底部沉积细粉。</p></div></li>
+                <li><span class="step-num">05</span><div class="step-text"><strong>立即倒出</strong><p>萃取结束后请立刻将咖啡液全部倒入温热的杯具或分享壶，避免持续浸泡产生苦涩。</p></div></li>
+              </ol>
+            </div>
+          </div>
+
+          <!-- AeroPress Panel -->
+          <div class="brew-panel" id="aeropress" role="tabpanel">
+            <div class="brew-left">
+              <div class="brew-illustration">
+                <svg viewBox="0 0 160 180" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="55" y="20" width="50" height="40" rx="2" />
+                  <line x1="80" y1="20" x2="80" y2="10" />
+                  <path d="M45 60 L115 60 L108 145 L52 145 Z" />
+                  <line x1="48" y1="70" x2="112" y2="70" />
+                  <line x1="50" y1="130" x2="110" y2="130" />
+                  <path d="M48 145 L112 145 L108 160 L52 160 Z" />
+                  <line x1="65" y1="90" x2="72" y2="90" opacity="0.4"/>
+                  <line x1="65" y1="105" x2="72" y2="105" opacity="0.4"/>
+                  <line x1="65" y1="120" x2="72" y2="120" opacity="0.4"/>
+                </svg>
+              </div>
+              <div class="brew-specs">
+                <div class="spec"><span>粉水比</span><strong>1 : 14</strong></div>
+                <div class="spec"><span>水温</span><strong>89°C</strong></div>
+                <div class="spec"><span>研磨度</span><strong>中细</strong></div>
+                <div class="spec"><span>总时长</span><strong>2:00</strong></div>
+              </div>
+            </div>
+            <div class="brew-right">
+              <h3 class="brew-subtitle">EXTRACTION STEPS <span style="color:var(--text-muted); font-weight:300">萃取步骤</span></h3>
+              <ol class="step-list">
+                <li><span class="step-num">01</span><div class="step-text"><strong>装配与置粉</strong><p>装上滤纸并用少量热水冲洗，倒掉水后放入 14g 咖啡粉，将爱乐压平稳架在坚固的杯子上。</p></div></li>
+                <li><span class="step-num">02</span><div class="step-text"><strong>注水与搅拌 (0:00 – 0:30)</strong><p>注入全部 200g 热水，轻轻水平摇晃或搅拌 3 圈，静置 30 秒让粉层充分浸润。</p></div></li>
+                <li><span class="step-num">03</span><div class="step-text"><strong>装盖倒转 (0:30)</strong><p>旋上带密封圈的压杆活塞，缓慢将整体倒转，轻敲筒身排出多余空气，使粉床贴紧滤盖。</p></div></li>
+                <li><span class="step-num">04</span><div class="step-text"><strong>缓慢下压 (1:00 – 2:00)</strong><p>施加均匀且柔和的掌心压力，耗时约 60 秒缓慢压到底。听到轻微「嘶嘶」声时立刻停止。</p></div></li>
+              </ol>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Visit & Subscribe -->
+    <section id="visit" class="visit">
+      <div class="container visit-grid">
+        <div class="visit-info reveal">
+          <div class="section-label light">04 / VISIT & CONNECT</div>
+          <h2 class="visit-title">来喝一杯，<br>或让山雾寄给你。</h2>
+          <div class="store-details">
+            <p class="store-name">山雾烘焙 · 安福路空间</p>
+            <p>上海市静安区安福路 123 号 1F</p>
+            <p class="hours">周二 — 周日 &nbsp; 10:00 - 19:00<br>周一店休，潜心烘焙</p>
+          </div>
+        </div>
+        
+        <div class="subscribe-box reveal" style="transition-delay: 0.15s">
+          <h3>山雾来信 / THE MIST LETTER</h3>
+          <p>每月一封，关于产季见闻、新豆上线与限量的线下杯测邀请。<br>不打扰，只分享。</p>
+          <form class="sub-form" id="subscribeForm">
+            <input type="email" placeholder="请输入您的电子邮箱" required aria-label="电子邮箱">
+            <button type="submit">SUBSCRIBE ↗</button>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer>
+    <div class="container footer-inner">
+      <div class="copyright">© 2024 MOUNTAIN MIST COFFEE ROASTERS. ALL RIGHTS RESERVED.</div>
+      <div class="social-links">
+        <a href="#" aria-label="Instagram">Instagram</a>
+        <a href="#" aria-label="小红书">小红书</a>
+        <a href="#" aria-label="Weibo">Weibo</a>
+      </div>
+      <div class="back-top" onclick="window.scrollTo({top:0, behavior:'smooth'})">BACK TO TOP ↑</div>
+    </div>
+  </footer>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      // Scroll Progress & Sticky Header
+      const progress = document.querySelector('.scroll-progress');
+      const header = document.getElementById('header');
+      
+      const handleScroll = () => {
+        const scrollTop = document.documentElement.scrollTop || document.body.scrollTop;
+        const height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        progress.style.width = (height > 0 ? (scrollTop / height) * 100 : 0) + '%';
+        header.classList.toggle('scrolled', scrollTop > 30);
+      };
+      window.addEventListener('scroll', handleScroll, { passive: true });
+      handleScroll();
+
+      // Intersection Observer for Reveal Animations
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+            observer.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
+      
+      document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+      // Mobile Menu Toggle
+      const menuToggle = document.querySelector('.menu-toggle');
+      const mobileNav = document.querySelector('.mobile-nav');
+      const mobileLinks = document.querySelectorAll('.mobile-link');
+      
+      menuToggle.addEventListener('click', () => {
+        document.body.classList.toggle('nav-open');
+      });
+      mobileLinks.forEach(link => {
+        link.addEventListener('click', () => document.body.classList.remove('nav-open'));
+      });
+
+      // Brewing Guide Tabs
+      const tabs = document.querySelectorAll('.brew-tab');
+      const panels = document.querySelectorAll('.brew-panel');
+      
+      tabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+          const targetId = tab.getAttribute('data-target');
+          
+          tabs.forEach(t => {
+            t.classList.remove('active');
+            t.setAttribute('aria-selected', 'false');
+          });
+          tab.classList.add('active');
+          tab.setAttribute('aria-selected', 'true');
+          
+          panels.forEach(panel => {
+            if (panel.id === targetId) {
+              panel.classList.add('active');
+            } else {
+              panel.classList.remove('active');
+            }
+          });
+        });
+      });
+
+      // Subscribe Form Mock
+      const subForm = document.getElementById('subscribeForm');
+      subForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const btn = subForm.querySelector('button');
+        const input = subForm.querySelector('input');
+        if (btn.classList.contains('success')) return;
+        
+        btn.textContent = '✓ 订阅成功';
+        btn.classList.add('success');
+        input.value = '';
+        
+        setTimeout(() => {
+          btn.textContent = 'SUBSCRIBE ↗';
+          btn.classList.remove('success');
+        }, 3500);
+      });
+    });
+  </script>
+</body>
+</html>

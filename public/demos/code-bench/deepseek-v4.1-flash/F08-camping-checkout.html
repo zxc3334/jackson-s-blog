@@ -1,0 +1,1329 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>野行 WILDGO · 露营装备租赁结账</title>
+<style>
+  *,*::before,*::after{box-sizing:border-box}
+  [hidden]{display:none !important}
+  html{-webkit-text-size-adjust:100%}
+  :root{
+    --ink:#16241d;
+    --ink-2:#3d4a43;
+    --muted:#7d8a82;
+    --green:#1f5c41;
+    --green-2:#2f8f63;
+    --green-soft:#eef5f0;
+    --accent:#d9762f;
+    --line:#e7e2d8;
+    --paper:#f4f1ea;
+    --dot:30px;
+  }
+  body{
+    margin:0;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    color:var(--ink);
+    font-size:15px;
+    line-height:1.55;
+    min-height:100vh;
+    background:
+      radial-gradient(900px 380px at 10% -10%, #e6efe7 0%, rgba(230,239,231,0) 65%),
+      radial-gradient(700px 320px at 96% -4%, #f0e9dd 0%, rgba(240,233,221,0) 70%),
+      var(--paper);
+    -webkit-font-smoothing:antialiased;
+  }
+
+  /* ---------- brand bar ---------- */
+  .brandbar{
+    position:sticky;top:0;z-index:40;
+    background:linear-gradient(100deg,#0e251c 0%,#17392b 55%,#1c4633 100%);
+    color:#fff;
+    border-bottom:1px solid rgba(255,255,255,.07);
+  }
+  .brandbar-inner{
+    max-width:1180px;margin:0 auto;padding:12px 24px;
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+  }
+  .brand{display:flex;align-items:center;gap:10px}
+  .brand svg{width:30px;height:30px;flex:none}
+  .brand-name{display:flex;flex-direction:column;line-height:1.12}
+  .brand-name b{font-size:17px;letter-spacing:.08em;font-weight:800}
+  .brand-name span{font-size:10px;letter-spacing:.26em;color:rgba(255,255,255,.6);font-weight:700}
+  .brand-tag{font-size:12.5px;color:rgba(255,255,255,.7);letter-spacing:.04em}
+  @media(max-width:640px){
+    .brandbar-inner{padding:10px 16px}
+    .brand-tag{display:none}
+  }
+
+  /* ---------- layout ---------- */
+  .layout{
+    max-width:1180px;margin:0 auto;padding:26px 24px 70px;
+    display:grid;grid-template-columns:minmax(0,1fr) 372px;gap:26px;align-items:start;
+  }
+  @media(max-width:980px){
+    .layout{grid-template-columns:1fr;padding:18px 16px 100px;gap:18px}
+  }
+
+  .card{
+    background:#fff;
+    border:1px solid var(--line);
+    border-radius:18px;
+    padding:22px;
+    box-shadow:0 1px 2px rgba(16,36,29,.04),0 16px 36px -24px rgba(16,36,29,.35);
+  }
+  @media(max-width:640px){ .card{padding:16px;border-radius:16px} }
+
+  /* ---------- steps ---------- */
+  .steps-card{padding:16px 18px;margin-bottom:16px}
+  .steps{
+    display:grid;grid-template-columns:repeat(3,1fr);
+    list-style:none;margin:0;padding:0;
+  }
+  .step{position:relative;display:flex;justify-content:center}
+  .step:not(:first-child)::before{
+    content:"";position:absolute;
+    top:calc(var(--dot)/2 - 1px);
+    right:calc(50% + var(--dot)/2 + 8px);
+    width:calc(100% - var(--dot) - 16px);
+    height:2px;border-radius:2px;background:#e2ddd2;
+    transition:background .25s;
+  }
+  .step.is-done::before,.step.is-current::before{background:#a5cdb8}
+  .step-trigger{
+    width:100%;padding:0;border:0;background:none;font:inherit;color:inherit;
+    display:flex;flex-direction:column;align-items:center;gap:9px;
+    cursor:default;text-align:center;
+  }
+  .step.is-done .step-trigger{cursor:pointer}
+  .step-trigger:focus-visible{outline:none}
+  .step-trigger:focus-visible .dot{outline:2px solid var(--green-2);outline-offset:3px}
+  .dot{
+    width:var(--dot);height:var(--dot);border-radius:50%;
+    display:grid;place-items:center;flex:none;
+    border:1.5px solid #ddd7cb;background:#fff;color:#a2aba5;
+    font-size:13px;font-weight:800;
+    transition:all .22s cubic-bezier(.2,.7,.3,1);
+  }
+  .step.is-current .dot{
+    border-color:var(--green-2);background:var(--green-soft);color:var(--green);
+    box-shadow:0 0 0 4px rgba(47,143,99,.13);
+  }
+  .step.is-done .dot{
+    background:var(--green);border-color:var(--green);color:#fff;
+    box-shadow:0 8px 18px -12px rgba(31,92,65,.95);
+  }
+  .step.is-done .step-trigger:hover .dot{transform:scale(1.07)}
+  .dot .tick{display:none;width:13px;height:13px}
+  .dot .tick path{fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+  .step.is-done .dot .n{display:none}
+  .step.is-done .dot .tick{display:block}
+  .lbl{display:flex;flex-direction:column;gap:1px}
+  .lbl b{font-size:13px;font-weight:700;color:#8c968f;letter-spacing:.01em;line-height:1.35}
+  .lbl em{font-style:normal;font-size:11px;color:#a9b1ac;letter-spacing:.01em}
+  .step.is-current .lbl b,.step.is-done .lbl b{color:var(--ink)}
+  .step.is-current .lbl em{color:var(--muted)}
+
+  @media(max-width:640px){
+    :root{--dot:26px}
+    .steps-card{padding:14px 10px}
+    .step-trigger{gap:7px}
+    .lbl em{display:none}
+    .lbl b{font-size:11.5px}
+    .step.is-done .dot .tick{width:11px;height:11px}
+  }
+
+  /* ---------- panels ---------- */
+  .step-panel:not([hidden]){animation:rise .34s cubic-bezier(.2,.7,.3,1)}
+  @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+  .panel-head{margin-bottom:18px}
+  .kicker{
+    display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.18em;
+    color:var(--green-2);background:var(--green-soft);
+    border-radius:6px;padding:3px 8px;margin-bottom:9px;
+  }
+  .panel-head h2{margin:0 0 5px;font-size:19px;letter-spacing:.01em;font-weight:800}
+  .panel-head p{margin:0;font-size:13px;color:var(--muted);line-height:1.5}
+
+  /* ---------- date block ---------- */
+  .date-row{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:end}
+  .date-arrow{color:#b9c1bb;font-size:15px;padding-bottom:12px;line-height:1}
+  @media(max-width:560px){
+    .date-row{grid-template-columns:1fr;gap:12px}
+    .date-arrow{display:none}
+  }
+  .field{display:flex;flex-direction:column;gap:6px}
+  .field-label{font-size:12.5px;font-weight:700;color:var(--ink-2);letter-spacing:.02em}
+  input[type="date"],.text-input,textarea{
+    width:100%;font:inherit;font-size:14.5px;color:var(--ink);
+    background:#fcfbf8;border:1.5px solid var(--line);border-radius:12px;
+    padding:11px 13px;
+    transition:border-color .18s,box-shadow .18s,background .18s;
+  }
+  textarea{resize:vertical;min-height:82px;line-height:1.5}
+  input[type="date"]{min-height:44px}
+  input[type="date"]:focus,.text-input:focus,textarea:focus{
+    outline:none;border-color:var(--green-2);background:#fff;
+    box-shadow:0 0 0 3px rgba(47,143,99,.13);
+  }
+  .has-error{border-color:#d9573c !important;background:#fdf5f3 !important}
+  .has-error:focus{box-shadow:0 0 0 3px rgba(217,87,60,.15) !important}
+
+  .error{color:#c0442a;font-size:12.5px;margin:0;line-height:1.45}
+  .hint{font-size:12.5px;color:var(--muted);margin:0;line-height:1.45}
+
+  .quick-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0 10px}
+  .quick-label{font-size:12.5px;color:var(--muted)}
+  .chip{
+    border:1.5px solid var(--line);background:#fff;border-radius:999px;
+    padding:6px 15px;font:inherit;font-size:13px;font-weight:700;color:var(--ink-2);
+    cursor:pointer;transition:all .16s;
+  }
+  .chip:hover{border-color:#bcd4c5;background:#f6faf7}
+  .chip.is-active{
+    background:var(--green);border-color:var(--green);color:#fff;
+    box-shadow:0 8px 18px -12px rgba(31,92,65,.95);
+  }
+  .chip:focus-visible{outline:2px solid var(--green-2);outline-offset:2px}
+
+  /* ---------- items ---------- */
+  .items{display:flex;flex-direction:column;gap:10px;margin-top:16px}
+  .item{
+    border:1.5px solid var(--line);border-radius:14px;padding:13px 14px;background:#fff;
+    transition:border-color .2s,background .2s,box-shadow .2s;
+  }
+  .item.is-selected{
+    border-color:#c6e0d0;
+    background:linear-gradient(180deg,#fbfdfb,#f6faf7);
+    box-shadow:0 10px 22px -20px rgba(31,92,65,.95);
+  }
+  .item-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+  .item-name{margin:0;font-size:14.5px;font-weight:800;display:flex;align-items:center;gap:8px}
+  .item-stock{
+    font-size:10.5px;font-weight:700;color:var(--muted);background:#f2efe8;
+    border-radius:6px;padding:1px 6px;letter-spacing:.02em;
+  }
+  .item-sub{font-size:14px;font-weight:800;color:var(--green);font-variant-numeric:tabular-nums}
+  .item-spec{margin:4px 0 11px;font-size:12.5px;color:var(--muted);line-height:1.45}
+  .item-bottom{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .item-price{font-size:12.5px;font-weight:700;color:var(--ink-2)}
+
+  .stepper{
+    display:inline-flex;align-items:center;border:1.5px solid var(--line);
+    border-radius:999px;background:#fff;overflow:hidden;flex:none;
+  }
+  .qbtn{
+    width:34px;height:32px;border:0;background:transparent;font:inherit;
+    font-size:16px;line-height:1;color:var(--ink);cursor:pointer;
+    display:grid;place-items:center;transition:background .15s,color .15s;
+  }
+  .qbtn:hover:not(:disabled){background:#eff6f2;color:var(--green)}
+  .qbtn:disabled{color:#ccd2cd;cursor:not-allowed}
+  .qbtn:focus-visible{outline:2px solid var(--green-2);outline-offset:-2px}
+  .qty{min-width:30px;text-align:center;font-size:14px;font-weight:800;font-variant-numeric:tabular-nums}
+
+  /* ---------- addons ---------- */
+  .addons{display:flex;flex-direction:column;gap:10px;margin-bottom:20px}
+  .addon{
+    position:relative;display:flex;align-items:center;gap:12px;
+    border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;
+    cursor:pointer;background:#fff;transition:all .18s;
+  }
+  .addon:hover{border-color:#c6e0d0;background:#fafdfb}
+  .addon.is-checked{border-color:#bfdccd;background:#f5faf7}
+  .addon input{position:absolute;opacity:0;width:0;height:0}
+  .box{
+    width:20px;height:20px;border-radius:6px;border:1.5px solid #cfc9bc;
+    flex:none;position:relative;background:#fff;transition:all .18s;
+  }
+  .addon.is-checked .box{background:var(--green);border-color:var(--green)}
+  .addon.is-checked .box::after{
+    content:"";position:absolute;left:6px;top:2px;width:5px;height:9px;
+    border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg);
+  }
+  .addon input:focus-visible + .box{outline:2px solid var(--green-2);outline-offset:2px}
+  .addon-main{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
+  .addon-name{font-size:14px;font-weight:700}
+  .addon-desc{font-size:12px;color:var(--muted);line-height:1.4}
+  .addon-price{font-size:13.5px;font-weight:800;color:var(--ink-2);white-space:nowrap}
+
+  /* ---------- coupon ---------- */
+  .coupon-block{display:flex;flex-direction:column;gap:9px}
+  .coupon-row{display:flex;gap:9px}
+  .coupon-row .text-input{flex:1;min-width:0}
+  .coupon-row .btn{padding:11px 18px;flex:none}
+  .coupon-tag{
+    display:flex;align-items:center;gap:10px;
+    background:var(--green-soft);border:1px solid #cfe4d7;border-radius:12px;padding:9px 12px;
+  }
+  .tag-code{
+    font-size:12px;font-weight:800;letter-spacing:.08em;color:#fff;
+    background:var(--green);padding:3px 8px;border-radius:6px;white-space:nowrap;
+  }
+  .tag-desc{font-size:12.5px;color:#2b6a4a;flex:1;line-height:1.4}
+  .tag-remove{
+    width:24px;height:24px;flex:none;border:0;border-radius:50%;background:transparent;
+    color:#2b6a4a;font-size:17px;line-height:1;cursor:pointer;display:grid;place-items:center;
+    transition:background .15s;
+  }
+  .tag-remove:hover{background:#dcece2}
+  .tag-remove:focus-visible{outline:2px solid var(--green-2);outline-offset:1px}
+
+  /* ---------- form ---------- */
+  .form-grid{display:flex;flex-direction:column;gap:14px}
+  .radio-row{display:flex;gap:10px;flex-wrap:wrap}
+  .radio{
+    position:relative;flex:1;min-width:132px;display:flex;align-items:center;gap:9px;
+    border:1.5px solid var(--line);border-radius:12px;padding:11px 13px;
+    cursor:pointer;background:#fcfbf8;font-size:14px;transition:all .18s;
+  }
+  .radio:hover{border-color:#c6e0d0}
+  .radio.is-checked{border-color:#bfdccd;background:#f4faf6}
+  .radio input{position:absolute;opacity:0;width:0;height:0}
+  .r-dot{
+    width:18px;height:18px;border-radius:50%;border:1.5px solid #cfc9bc;
+    flex:none;position:relative;background:#fff;transition:all .18s;
+  }
+  .radio.is-checked .r-dot{border-color:var(--green);background:var(--green)}
+  .radio.is-checked .r-dot::after{
+    content:"";position:absolute;inset:4px;border-radius:50%;background:#fff;
+  }
+  .radio input:focus-visible + .r-dot{outline:2px solid var(--green-2);outline-offset:2px}
+
+  /* ---------- buttons ---------- */
+  .panel-actions{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:22px}
+  .btn{
+    font:inherit;font-size:14px;font-weight:700;border-radius:12px;
+    padding:12px 20px;border:1.5px solid transparent;cursor:pointer;
+    transition:all .18s;letter-spacing:.01em;
+  }
+  .btn.primary{
+    background:var(--green);color:#fff;
+    box-shadow:0 12px 24px -16px rgba(31,92,65,1);
+  }
+  .btn.primary:hover{background:#17462f;transform:translateY(-1px)}
+  .btn.primary:active{transform:translateY(0)}
+  .btn.ghost{background:#fff;border-color:var(--line);color:var(--ink-2)}
+  .btn.ghost:hover{border-color:#c6d6cc;background:#f7faf8;color:var(--ink)}
+  .btn:focus-visible{outline:2px solid var(--green-2);outline-offset:2px}
+  @media(max-width:560px){
+    .panel-actions{flex-direction:column-reverse;gap:9px}
+    .panel-actions .btn{width:100%}
+  }
+
+  /* ---------- summary ---------- */
+  .summary{position:sticky;top:84px}
+  @media(max-width:980px){ .summary{position:static} }
+  .summary-card{padding:20px}
+  .summary-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+  .summary-head h2{margin:0;font-size:16px;font-weight:800;letter-spacing:.02em}
+  .live{
+    display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;
+    color:var(--green-2);background:var(--green-soft);padding:3px 9px;border-radius:999px;
+  }
+  .live i{width:6px;height:6px;border-radius:50%;background:var(--green-2);animation:pulse 1.9s infinite}
+  @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.3;transform:scale(.75)}}
+
+  .sum-meta{
+    display:grid;grid-template-columns:1fr 1fr;gap:10px;
+    background:#faf8f3;border:1px solid var(--line);border-radius:12px;
+    padding:10px 12px;margin-bottom:14px;
+  }
+  .sum-meta div{display:flex;flex-direction:column;gap:1px;min-width:0}
+  .sum-meta span{font-size:11.5px;color:var(--muted)}
+  .sum-meta strong{font-size:13.5px;font-weight:700;letter-spacing:.01em;white-space:nowrap}
+
+  .sum-block{border-top:1px dashed var(--line);padding-top:8px;margin-top:8px}
+  .sum-block:first-of-type{border-top:0;padding-top:0;margin-top:0}
+  .srow{
+    display:flex;justify-content:space-between;align-items:baseline;gap:10px;
+    font-size:13.5px;padding:5px 0;color:var(--ink-2);
+  }
+  .srow span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap}
+  .srow.sub{font-size:12.5px;color:var(--muted);padding:3px 0}
+  .srow.disc span:last-child{color:var(--green);font-weight:700}
+  .srow.muted{color:var(--muted)}
+  .tag-inline{
+    font-style:normal;font-size:11px;background:var(--green-soft);color:var(--green);
+    border-radius:6px;padding:1px 6px;font-weight:800;letter-spacing:.02em;
+  }
+  .sum-total{
+    display:flex;justify-content:space-between;align-items:baseline;gap:10px;
+    margin-top:12px;padding-top:14px;border-top:1.5px solid #dcd6c9;
+    font-size:14.5px;font-weight:800;
+  }
+  .sum-total span:last-child{
+    font-size:23px;color:var(--green);letter-spacing:-.01em;
+    font-variant-numeric:tabular-nums;
+  }
+  .deposit{
+    margin:12px 0 0;font-size:12px;color:var(--muted);line-height:1.5;
+    background:#faf8f3;border:1px dashed var(--line);border-radius:10px;padding:9px 11px;
+  }
+  .warn-strip{
+    background:#fdf1e7;border:1px solid #f2d6bd;color:#a25a1e;
+    font-size:12.5px;border-radius:10px;padding:9px 11px;margin-bottom:12px;line-height:1.45;
+  }
+
+  /* ---------- success ---------- */
+  .success-head{text-align:center;padding:6px 0 20px}
+  .check-circle{
+    width:58px;height:58px;border-radius:50%;margin:0 auto 14px;
+    background:var(--green-soft);border:2px solid #cfe4d7;color:var(--green);
+    display:grid;place-items:center;
+    animation:pop .5s cubic-bezier(.2,1.3,.4,1);
+  }
+  @keyframes pop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:scale(1)}}
+  .success-head h2{margin:0 0 6px;font-size:21px;font-weight:800}
+  .success-head p{margin:0 auto;max-width:420px;font-size:13px;color:var(--muted);line-height:1.55}
+  .order-no{
+    display:inline-flex;align-items:center;gap:9px;margin-top:16px;
+    background:#faf8f3;border:1px dashed var(--line);border-radius:10px;
+    padding:9px 15px;font-size:12.5px;color:var(--muted);
+  }
+  .order-no strong{
+    color:var(--ink);font-size:13.5px;letter-spacing:.06em;
+    font-variant-numeric:tabular-nums;
+  }
+  .success-grid{
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));
+    gap:14px;margin-bottom:22px;
+  }
+  .sblock{
+    background:#faf9f6;border:1px solid var(--line);border-radius:14px;padding:14px;
+  }
+  .sblock h4{
+    margin:0 0 9px;font-size:12px;font-weight:800;letter-spacing:.1em;
+    color:var(--green-2);text-transform:uppercase;
+  }
+  .sblock dl{margin:0;display:flex;flex-direction:column;gap:6px}
+  .sblock dl div{display:flex;justify-content:space-between;gap:12px;font-size:12.5px}
+  .sblock dt{color:var(--muted);flex:none;margin:0}
+  .sblock dd{margin:0;text-align:right;color:var(--ink);font-weight:600;word-break:break-word}
+  .sblock dl div.strong dt{color:var(--ink);font-weight:800}
+  .sblock dl div.strong dd{color:var(--green);font-weight:800}
+  .success-actions{display:flex;justify-content:center}
+
+  /* ---------- mobile bar ---------- */
+  .mobile-bar{
+    display:none;position:fixed;left:0;right:0;bottom:0;z-index:35;
+    background:rgba(255,255,255,.95);
+    -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+    border-top:1px solid var(--line);
+    padding:10px 16px calc(10px + env(safe-area-inset-bottom));
+    align-items:center;justify-content:space-between;gap:12px;
+    box-shadow:0 -10px 26px -20px rgba(16,36,29,.8);
+  }
+  @media(max-width:980px){ .mobile-bar:not([hidden]){display:flex} }
+  .mb-label{display:block;font-size:11px;color:var(--muted)}
+  #mb-total{font-size:18px;font-weight:800;color:var(--green);font-variant-numeric:tabular-nums}
+  .btn.tiny{padding:9px 16px;font-size:13px;border-radius:10px}
+</style>
+</head>
+<body>
+
+<header class="brandbar">
+  <div class="brandbar-inner">
+    <div class="brand">
+      <svg viewBox="0 0 32 32" aria-hidden="true">
+        <path d="M16 4.5 L28.5 26 H3.5 Z" fill="none" stroke="#ffffff" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M16 13.5 L21.8 26 H10.2 Z" fill="#7fc39c"/>
+      </svg>
+      <span class="brand-name"><b>野行</b><span>WILDGO</span></span>
+    </div>
+    <div class="brand-tag">露营装备租赁 · 结账</div>
+  </div>
+</header>
+
+<main class="layout">
+  <section class="flow">
+
+    <!-- step indicator -->
+    <div class="card steps-card" id="steps-card">
+      <ol class="steps" id="steps">
+        <li class="step" data-step="1">
+          <button type="button" class="step-trigger">
+            <span class="dot"><span class="n">1</span><svg class="tick" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg></span>
+            <span class="lbl"><b>租期与装备</b><em>日期 · 数量</em></span>
+          </button>
+        </li>
+        <li class="step" data-step="2">
+          <button type="button" class="step-trigger">
+            <span class="dot"><span class="n">2</span><svg class="tick" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg></span>
+            <span class="lbl"><b>附加服务与优惠</b><em>保障 · 优惠码</em></span>
+          </button>
+        </li>
+        <li class="step" data-step="3">
+          <button type="button" class="step-trigger">
+            <span class="dot"><span class="n">3</span><svg class="tick" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg></span>
+            <span class="lbl"><b>联系与确认</b><em>联系信息</em></span>
+          </button>
+        </li>
+      </ol>
+    </div>
+
+    <!-- STEP 1 -->
+    <div class="card step-panel" id="panel-1">
+      <div class="panel-head">
+        <span class="kicker">STEP 01</span>
+        <h2>租期与装备</h2>
+        <p>先定好取还时间，再挑选需要的装备数量。</p>
+      </div>
+
+      <div class="date-row">
+        <label class="field">
+          <span class="field-label">取用日期</span>
+          <input type="date" id="pickup" value="2026-12-19">
+        </label>
+        <span class="date-arrow" aria-hidden="true">→</span>
+        <label class="field">
+          <span class="field-label">归还日期</span>
+          <input type="date" id="ret" value="2026-12-22">
+        </label>
+      </div>
+
+      <div class="quick-row">
+        <span class="quick-label">快捷租期</span>
+        <button type="button" class="chip" data-days="2">2 天</button>
+        <button type="button" class="chip" data-days="3">3 天</button>
+        <button type="button" class="chip" data-days="5">5 天</button>
+      </div>
+
+      <p class="error" id="date-error" hidden></p>
+      <p class="hint" id="days-hint" style="margin-top:8px">共 3 天 · 已享租金 9 折</p>
+
+      <div class="items" id="items"></div>
+      <p class="error" id="items-error" hidden style="margin-top:12px"></p>
+
+      <div class="panel-actions">
+        <button type="button" class="btn primary" id="to-step-2">下一步：附加服务与优惠</button>
+      </div>
+    </div>
+
+    <!-- STEP 2 -->
+    <div class="card step-panel" id="panel-2" hidden>
+      <div class="panel-head">
+        <span class="kicker">STEP 02</span>
+        <h2>附加服务与优惠</h2>
+        <p>按需加购服务，也可以使用优惠码抵扣费用。</p>
+      </div>
+
+      <div class="addons" id="addons"></div>
+
+      <div class="coupon-block">
+        <label class="field-label" for="coupon-input">优惠码</label>
+        <div class="coupon-row">
+          <input type="text" class="text-input" id="coupon-input" placeholder="输入优惠码，如 WILD10"
+                 autocomplete="off" spellcheck="false" maxlength="24">
+          <button type="button" class="btn ghost" id="apply-coupon">应用</button>
+        </div>
+        <p class="error" id="coupon-error" hidden></p>
+        <div class="coupon-tag" id="coupon-tag" hidden>
+          <span class="tag-code">WILD10</span>
+          <span class="tag-desc">折后租金立减 10%</span>
+          <button type="button" class="tag-remove" id="remove-coupon" aria-label="移除优惠码">×</button>
+        </div>
+        <p class="hint">可用：<b>WILD10</b>（折后租金立减 10%）／<b>FIRST50</b>（总价立减 ¥50，不超过应付金额）</p>
+      </div>
+
+      <div class="panel-actions">
+        <button type="button" class="btn ghost" data-back="1">上一步</button>
+        <button type="button" class="btn primary" id="to-step-3">下一步：联系与确认</button>
+      </div>
+    </div>
+
+    <!-- STEP 3 -->
+    <div class="card step-panel" id="panel-3" hidden>
+      <div class="panel-head">
+        <span class="kicker">STEP 03</span>
+        <h2>联系与确认</h2>
+        <p>留下联系方式，我们会在出发前发送取件提醒。</p>
+      </div>
+
+      <form id="contact-form" novalidate>
+        <div class="form-grid">
+          <div class="field">
+            <label class="field-label" for="f-name">姓名</label>
+            <input type="text" class="text-input" id="f-name" placeholder="请输入取件人姓名" autocomplete="name">
+            <p class="error" data-err="name" hidden></p>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="f-phone">手机号</label>
+            <input type="tel" class="text-input" id="f-phone" placeholder="11 位手机号，以 1 开头"
+                   inputmode="numeric" autocomplete="tel" maxlength="11">
+            <p class="error" data-err="phone" hidden></p>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="f-email">邮箱</label>
+            <input type="email" class="text-input" id="f-email" placeholder="name@example.com"
+                   autocomplete="email" spellcheck="false">
+            <p class="error" data-err="email" hidden></p>
+          </div>
+
+          <div class="field">
+            <span class="field-label">取还方式</span>
+            <div class="radio-row" id="method-row">
+              <label class="radio" data-method="pickup">
+                <input type="radio" name="method" value="pickup" checked>
+                <span class="r-dot"></span>
+                <span>门店自取</span>
+              </label>
+              <label class="radio" data-method="deliver">
+                <input type="radio" name="method" value="deliver">
+                <span class="r-dot"></span>
+                <span>市区配送</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="f-note">备注（可选）</label>
+            <textarea id="f-note" placeholder="例如：需要儿童尺寸睡袋 / 预计到达时间说明"></textarea>
+          </div>
+        </div>
+
+        <div class="panel-actions">
+          <button type="button" class="btn ghost" data-back="2">上一步</button>
+          <button type="submit" class="btn primary">提交订单</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- SUCCESS -->
+    <div class="card step-panel" id="panel-success" hidden>
+      <div class="success-head">
+        <div class="check-circle">
+          <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
+            <path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor"
+                  stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <h2>预订成功</h2>
+        <p>我们已收到你的装备预订，出发前 1 天会发送取件提醒短信。</p>
+        <div class="order-no">订单号 <strong id="order-no">WG-20261219-0000</strong></div>
+      </div>
+      <div class="success-grid" id="success-body"></div>
+      <div class="success-actions">
+        <button type="button" class="btn primary" id="restart">重新预订</button>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- SUMMARY -->
+  <aside class="summary" id="summary-card">
+    <div class="card summary-card">
+      <div class="summary-head">
+        <h2>费用明细</h2>
+        <span class="live"><i></i>实时更新</span>
+      </div>
+      <div id="summary-body"></div>
+    </div>
+  </aside>
+</main>
+
+<div class="mobile-bar" id="mobile-bar">
+  <div>
+    <span class="mb-label">应付总计</span>
+    <strong id="mb-total">¥0.00</strong>
+  </div>
+  <button type="button" class="btn primary tiny" id="mb-view">查看明细</button>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ============ 数据 ============ */
+  var ITEMS = [
+    {id:'tent',  name:'帐篷',   spec:'双人防雨帐 · 2.1 × 1.4 m · 含地钉与风绳', price:68, stock:4},
+    {id:'bag',   name:'睡袋',   spec:'信封式 · 舒适温标 5℃ · 可左右拼接',      price:32, stock:6},
+    {id:'lamp',  name:'营地灯', spec:'USB-C 充电 · 300 流明 · 续航 12 小时',   price:18, stock:8},
+    {id:'chair', name:'折叠椅', spec:'铝合金支架 · 承重 120 kg · 附收纳袋',    price:22, stock:5}
+  ];
+
+  var ADDONS = [
+    {id:'care',    name:'安心保障',       desc:'装备意外损坏 / 丢失免赔，最高 ¥500', price:30},
+    {id:'deliver', name:'营地送达与回收', desc:'市区 30 km 内送到营地，行程结束上门回收', price:25}
+  ];
+
+  var COUPONS = {
+    WILD10:  {label:'WILD10',  desc:'折后租金立减 10%'},
+    FIRST50: {label:'FIRST50', desc:'总价立减 ¥50（不超过应付金额）'}
+  };
+
+  var DEPOSIT = 300;
+  var DEFAULT_PICKUP = '2026-12-19';
+  var DEFAULT_RET    = '2026-12-22';
+
+  /* ============ 状态 ============ */
+  var state = {
+    step: 1,
+    pickup: DEFAULT_PICKUP,
+    ret: DEFAULT_RET,
+    qty: {tent:1, bag:2, lamp:0, chair:0},
+    addons: {care:false, deliver:false},
+    coupon: null,
+    couponError: '',
+    form: {name:'', phone:'', email:'', method:'pickup', note:''},
+    errors: {name:'', phone:'', email:''},
+    done: false,
+    orderNo: ''
+  };
+
+  /* ============ 工具 ============ */
+  function $(sel, root){ return (root || document).querySelector(sel); }
+  function $$(sel, root){ return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+  function round2(n){ return Math.round((n + Number.EPSILON) * 100) / 100; }
+  function money(n){ return '¥' + (Math.round(n * 100) / 100).toFixed(2); }
+  function fmtDisc(n){ return n > 0 ? '−' + money(n) : money(0); }
+  function esc(s){
+    return String(s).replace(/[&<>"']/g, function(m){
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m];
+    });
+  }
+  function parseDate(str){
+    if(!str) return null;
+    var p = String(str).split('-');
+    if(p.length !== 3) return null;
+    var y = Number(p[0]), m = Number(p[1]), d = Number(p[2]);
+    if(!y || !m || !d) return null;
+    var dt = new Date(y, m - 1, d);
+    return isNaN(dt.getTime()) ? null : dt;
+  }
+  function diffDays(a, b){
+    var A = parseDate(a), B = parseDate(b);
+    if(!A || !B) return null;
+    return Math.round((B.getTime() - A.getTime()) / 86400000);
+  }
+  function isoAdd(iso, n){
+    var d = parseDate(iso);
+    if(!d) return iso;
+    d.setDate(d.getDate() + n);
+    var pad = function(x){ return String(x).length < 2 ? '0' + x : String(x); };
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  }
+  function shortDate(iso){
+    var d = parseDate(iso);
+    if(!d) return '—';
+    var pad = function(x){ return String(x).length < 2 ? '0' + x : String(x); };
+    return pad(d.getMonth() + 1) + '/' + pad(d.getDate());
+  }
+
+  /* ============ 计算 ============ */
+  function compute(){
+    var raw = diffDays(state.pickup, state.ret);
+    var validDates = raw !== null && raw > 0;
+    var days = validDates ? raw : 0;
+
+    var rate = 0;
+    if(days >= 5) rate = 0.2;
+    else if(days >= 3) rate = 0.1;
+
+    var lines = [];
+    ITEMS.forEach(function(it){
+      var q = state.qty[it.id] || 0;
+      if(q > 0){
+        lines.push({
+          id: it.id, name: it.name, qty: q, price: it.price,
+          sub: round2(it.price * days * q)
+        });
+      }
+    });
+
+    var rental = round2(lines.reduce(function(s, l){ return s + l.sub; }, 0));
+    var periodDiscount = round2(rental * rate);
+    var rentalAfter = round2(rental - periodDiscount);
+
+    var addonLines = ADDONS.filter(function(a){ return !!state.addons[a.id]; });
+    var addonsTotal = round2(addonLines.reduce(function(s, a){ return s + a.price; }, 0));
+
+    var payable = round2(rentalAfter + addonsTotal);
+
+    var couponDiscount = 0;
+    if(state.coupon === 'WILD10'){
+      couponDiscount = round2(rentalAfter * 0.1);
+    } else if(state.coupon === 'FIRST50'){
+      couponDiscount = round2(Math.min(50, payable));
+    }
+
+    var total = round2(Math.max(0, payable - couponDiscount));
+    var count = lines.reduce(function(s, l){ return s + l.qty; }, 0);
+
+    return {
+      raw: raw, validDates: validDates, days: days, rate: rate,
+      lines: lines, rental: rental, periodDiscount: periodDiscount, rentalAfter: rentalAfter,
+      addonLines: addonLines, addonsTotal: addonsTotal, payable: payable,
+      couponDiscount: couponDiscount, total: total, count: count
+    };
+  }
+
+  /* ============ 构建静态 DOM ============ */
+  function buildItems(){
+    $('#items').innerHTML = ITEMS.map(function(it){
+      return '' +
+        '<div class="item" data-item="' + it.id + '">' +
+          '<div class="item-top">' +
+            '<h3 class="item-name">' + it.name + '<span class="item-stock">库存 ' + it.stock + '</span></h3>' +
+            '<div class="item-sub" data-sub>¥0.00</div>' +
+          '</div>' +
+          '<p class="item-spec">' + it.spec + '</p>' +
+          '<div class="item-bottom">' +
+            '<span class="item-price">¥' + it.price + ' / 天</span>' +
+            '<div class="stepper">' +
+              '<button type="button" class="qbtn" data-act="dec" aria-label="减少' + it.name + '数量">−</button>' +
+              '<span class="qty" data-qty>0</span>' +
+              '<button type="button" class="qbtn" data-act="inc" aria-label="增加' + it.name + '数量">+</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+    }).join('');
+  }
+
+  function buildAddons(){
+    $('#addons').innerHTML = ADDONS.map(function(a){
+      return '' +
+        '<label class="addon" data-addon="' + a.id + '">' +
+          '<input type="checkbox" data-addon-input="' + a.id + '">' +
+          '<span class="box" aria-hidden="true"></span>' +
+          '<span class="addon-main">' +
+            '<span class="addon-name">' + a.name + '</span>' +
+            '<span class="addon-desc">' + a.desc + '</span>' +
+          '</span>' +
+          '<span class="addon-price">+' + money(a.price) + '</span>' +
+        '</label>';
+    }).join('');
+  }
+
+  /* ============ 渲染 ============ */
+  function renderSteps(){
+    $$('.step').forEach(function(el){
+      var n = Number(el.dataset.step);
+      var done = n < state.step;
+      var cur = n === state.step;
+      el.classList.toggle('is-done', done);
+      el.classList.toggle('is-current', cur);
+      var btn = $('.step-trigger', el);
+      btn.disabled = !done;
+      btn.setAttribute('aria-current', cur ? 'step' : 'false');
+      btn.title = done ? '点击返回修改' : '';
+    });
+  }
+
+  function renderDateUI(){
+    var raw = diffDays(state.pickup, state.ret);
+    var invalid = raw === null || raw <= 0;
+    var errEl = $('#date-error');
+    var retInput = $('#ret');
+
+    if(invalid){
+      errEl.textContent = (raw === null)
+        ? '请填写完整的取用与归还日期'
+        : '归还日期必须晚于取用日期，请重新选择';
+      errEl.hidden = false;
+      retInput.classList.add('has-error');
+    } else {
+      errEl.hidden = true;
+      retInput.classList.remove('has-error');
+    }
+
+    var days = invalid ? 0 : raw;
+    var hint = $('#days-hint');
+    if(invalid) hint.textContent = '日期无效，暂无法计算租金';
+    else if(days >= 5) hint.textContent = '共 ' + days + ' 天 · 已享租金 8 折';
+    else if(days >= 3) hint.textContent = '共 ' + days + ' 天 · 已享租金 9 折';
+    else hint.textContent = '共 ' + days + ' 天 · 租满 3 天可享租金 9 折';
+
+    $$('.chip').forEach(function(c){
+      c.classList.toggle('is-active', !invalid && Number(c.dataset.days) === days);
+    });
+  }
+
+  function updateItems(){
+    var c = compute();
+    ITEMS.forEach(function(it){
+      var el = $('.item[data-item="' + it.id + '"]');
+      if(!el) return;
+      var q = state.qty[it.id] || 0;
+      $('[data-qty]', el).textContent = q;
+      $('[data-sub]', el).textContent = money(round2(it.price * c.days * q));
+      $('[data-act="dec"]', el).disabled = (q <= 0);
+      $('[data-act="inc"]', el).disabled = (q >= it.stock);
+      el.classList.toggle('is-selected', q > 0);
+    });
+  }
+
+  function renderAddonStates(){
+    $$('.addon').forEach(function(el){
+      var id = el.dataset.addon;
+      var on = !!state.addons[id];
+      el.classList.toggle('is-checked', on);
+      var input = $('input', el);
+      if(input.checked !== on) input.checked = on;
+    });
+  }
+
+  function renderCoupon(){
+    var tag = $('#coupon-tag');
+    var errEl = $('#coupon-error');
+
+    if(state.coupon){
+      var c = compute();
+      var info = COUPONS[state.coupon];
+      tag.hidden = false;
+      $('.tag-code', tag).textContent = info.label;
+      $('.tag-desc', tag).textContent = info.desc + ' · 已减 ' + money(c.couponDiscount);
+    } else {
+      tag.hidden = true;
+    }
+
+    if(state.couponError){
+      errEl.textContent = state.couponError;
+      errEl.hidden = false;
+    } else {
+      errEl.hidden = true;
+    }
+  }
+
+  function renderSummary(){
+    var c = compute();
+    var datesTxt = c.validDates ? (shortDate(state.pickup) + ' → ' + shortDate(state.ret)) : '日期待修正';
+    var daysTxt = c.validDates ? (c.days + ' 天') : '—';
+
+    var itemLines = c.lines.length
+      ? c.lines.map(function(l){
+          return '<div class="srow sub"><span>' + l.name + ' × ' + l.qty + '</span><span>' + money(l.sub) + '</span></div>';
+        }).join('')
+      : '<div class="srow sub muted"><span>尚未选择装备</span><span>' + money(0) + '</span></div>';
+
+    var addonSubs = c.addonLines.map(function(a){
+      return '<div class="srow sub"><span>· ' + a.name + '</span><span>' + money(a.price) + '</span></div>';
+    }).join('');
+
+    var rateLabel = c.rate === 0.2 ? '8 折' : (c.rate === 0.1 ? '9 折' : '');
+    var couponBadge = state.coupon ? ' <i class="tag-inline">' + state.coupon + '</i>' : '';
+
+    $('#summary-body').innerHTML = '' +
+      (!c.validDates ? '<div class="warn-strip">归还日期需晚于取用日期，金额暂无法计算。</div>' : '') +
+      '<div class="sum-meta">' +
+        '<div><span>取还日期</span><strong>' + datesTxt + '</strong></div>' +
+        '<div><span>租期天数</span><strong>' + daysTxt + '</strong></div>' +
+      '</div>' +
+
+      '<div class="sum-block">' +
+        itemLines +
+        '<div class="srow"><span>租金小计</span><span>' + money(c.rental) + '</span></div>' +
+        '<div class="srow disc"><span>租期折扣' + (rateLabel ? ' <i class="tag-inline">' + rateLabel + '</i>' : '') + '</span><span>' + fmtDisc(c.periodDiscount) + '</span></div>' +
+      '</div>' +
+
+      '<div class="sum-block">' +
+        '<div class="srow"><span>附加服务</span><span>' + money(c.addonsTotal) + '</span></div>' +
+        addonSubs +
+        '<div class="srow disc"><span>优惠码减免' + couponBadge + '</span><span>' + fmtDisc(c.couponDiscount) + '</span></div>' +
+      '</div>' +
+
+      '<div class="sum-total"><span>应付总计</span><span>' + money(c.total) + '</span></div>' +
+      '<p class="deposit">另含 ¥' + DEPOSIT + ' 押金，归还后退回。</p>';
+  }
+
+  function renderPanels(){
+    [1,2,3].forEach(function(n){
+      var el = $('#panel-' + n);
+      var show = !state.done && state.step === n;
+      if(el.hidden === show) el.hidden = !show;
+    });
+    var sc = $('#panel-success');
+    if(sc.hidden === state.done) sc.hidden = !state.done;
+
+    var stepsCard = $('#steps-card');
+    if(stepsCard.hidden === state.done) stepsCard.hidden = !state.done;
+
+    var bar = $('#mobile-bar');
+    if(bar.hidden === state.done) bar.hidden = !state.done;
+  }
+
+  function renderMobileBar(){
+    var c = compute();
+    $('#mb-total').textContent = money(c.total);
+  }
+
+  function render(){
+    renderSteps();
+    renderDateUI();
+    updateItems();
+    renderAddonStates();
+    renderCoupon();
+    renderSummary();
+    renderPanels();
+    renderMobileBar();
+  }
+
+  /* ============ 交互 ============ */
+  function scrollTop(){
+    if(window.scrollY > 60) window.scrollTo({top:0, behavior:'smooth'});
+  }
+
+  function setStep(n){
+    state.step = n;
+    state.couponError = '';
+    render();
+    scrollTop();
+  }
+
+  function validateStep1(){
+    var raw = diffDays(state.pickup, state.ret);
+    var dateOk = raw !== null && raw > 0;
+    var count = ITEMS.reduce(function(s, it){ return s + (state.qty[it.id] || 0); }, 0);
+    var ok = true;
+
+    if(!dateOk){
+      renderDateUI();
+      ok = false;
+    }
+    var itemsErr = $('#items-error');
+    if(count < 1){
+      itemsErr.textContent = '请至少选择 1 件装备后再继续。';
+      itemsErr.hidden = false;
+      ok = false;
+    } else {
+      itemsErr.hidden = true;
+    }
+
+    if(!ok){
+      if(!dateOk){
+        var p = $('#pickup');
+        p.focus({preventScroll:true});
+        p.scrollIntoView({block:'center', behavior:'smooth'});
+      } else {
+        var itemsEl = $('#items');
+        itemsEl.scrollIntoView({block:'center', behavior:'smooth'});
+      }
+      return false;
+    }
+    return true;
+  }
+
+  function applyCoupon(){
+    var input = $('#coupon-input');
+    var raw = input.value;
+    var code = raw.trim().toUpperCase();
+    state.couponError = '';
+
+    if(!code){
+      state.couponError = '请输入优惠码';
+      input.classList.add('has-error');
+      render();
+      return;
+    }
+    if(!COUPONS[code]){
+      state.couponError = '优惠码「' + raw.trim() + '」无效，请检查后重试';
+      input.classList.add('has-error');
+      render();
+      return;
+    }
+
+    state.coupon = code;
+    input.value = '';
+    input.classList.remove('has-error');
+    render();
+  }
+
+  function validateForm(){
+    var f = state.form;
+    var e = {name:'', phone:'', email:''};
+
+    var name = (f.name || '').trim();
+    if(name.length < 2) e.name = '请填写姓名，至少 2 个字符';
+
+    var phone = (f.phone || '').trim();
+    if(!/^1\d{10}$/.test(phone)) e.phone = '请输入 11 位手机号，且以 1 开头';
+
+    var email = (f.email || '').trim();
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) e.email = '请输入有效的邮箱地址，例如 name@example.com';
+
+    return e;
+  }
+
+  function renderFieldError(k){
+    var el = $('#f-' + k);
+    var p = document.querySelector('[data-err="' + k + '"]');
+    var msg = state.errors[k] || '';
+    p.textContent = msg;
+    p.hidden = !msg;
+    if(el) el.classList.toggle('has-error', !!msg);
+  }
+
+  function renderRadioStates(){
+    $$('.radio').forEach(function(el){
+      var on = el.dataset.method === state.form.method;
+      el.classList.toggle('is-checked', on);
+      var input = $('input', el);
+      if(input.checked !== on) input.checked = on;
+    });
+  }
+
+  function genOrderNo(){
+    var d = (state.pickup || DEFAULT_PICKUP).replace(/-/g, '');
+    var rnd = Math.floor(1000 + Math.random() * 9000);
+    return 'WG-' + d + '-' + rnd;
+  }
+
+  function renderSuccess(){
+    var c = compute();
+    var f = state.form;
+    var methodLabel = f.method === 'deliver' ? '市区配送' : '门店自取';
+    var note = (f.note || '').trim();
+
+    $('#order-no').textContent = state.orderNo;
+
+    var html = '' +
+      '<div class="sblock">' +
+        '<h4>联系信息</h4>' +
+        '<dl>' +
+          '<div><dt>姓名</dt><dd>' + esc((f.name || '').trim()) + '</dd></div>' +
+          '<div><dt>手机号</dt><dd>' + esc((f.phone || '').trim()) + '</dd></div>' +
+          '<div><dt>邮箱</dt><dd>' + esc((f.email || '').trim()) + '</dd></div>' +
+          '<div><dt>取还方式</dt><dd>' + methodLabel + '</dd></div>' +
+          (note ? '<div><dt>备注</dt><dd>' + esc(note) + '</dd></div>' : '') +
+        '</dl>' +
+      '</div>' +
+
+      '<div class="sblock">' +
+        '<h4>租期与装备</h4>' +
+        '<dl>' +
+          '<div><dt>租期</dt><dd>' + shortDate(state.pickup) + ' → ' + shortDate(state.ret) + '（' + c.days + ' 天）</dd></div>' +
+          c.lines.map(function(l){
+            return '<div><dt>' + l.name + '</dt><dd>× ' + l.qty + ' · ' + money(l.sub) + '</dd></div>';
+          }).join('') +
+          c.addonLines.map(function(a){
+            return '<div><dt>' + a.name + '</dt><dd>' + money(a.price) + '</dd></div>';
+          }).join('') +
+        '</dl>' +
+      '</div>' +
+
+      '<div class="sblock">' +
+        '<h4>费用</h4>' +
+        '<dl>' +
+          '<div><dt>租金小计</dt><dd>' + money(c.rental) + '</dd></div>' +
+          '<div><dt>租期折扣</dt><dd>' + fmtDisc(c.periodDiscount) + '</dd></div>' +
+          '<div><dt>附加服务</dt><dd>' + money(c.addonsTotal) + '</dd></div>' +
+          '<div><dt>优惠码减免' + (state.coupon ? '（' + state.coupon + '）' : '') + '</dt><dd>' + fmtDisc(c.couponDiscount) + '</dd></div>' +
+          '<div class="strong"><dt>应付总计</dt><dd>' + money(c.total) + '</dd></div>' +
+          '<div><dt>押金</dt><dd>' + money(DEPOSIT) + '（归还后退回）</dd></div>' +
+        '</dl>' +
+      '</div>';
+
+    $('#success-body').innerHTML = html;
+  }
+
+  function syncInputsFromState(){
+    $('#pickup').value = state.pickup;
+    $('#ret').value = state.ret;
+    $('#ret').min = isoAdd(state.pickup, 1);
+    $('#coupon-input').value = '';
+    $('#coupon-input').classList.remove('has-error');
+    $('#f-name').value = state.form.name;
+    $('#f-phone').value = state.form.phone;
+    $('#f-email').value = state.form.email;
+    $('#f-note').value = state.form.note;
+    ['name','phone','email'].forEach(function(k){
+      var el = $('#f-' + k);
+      if(el) el.classList.remove('has-error');
+      var p = document.querySelector('[data-err="' + k + '"]');
+      if(p){ p.hidden = true; p.textContent = ''; }
+    });
+    renderRadioStates();
+  }
+
+  /* ============ 事件绑定 ============ */
+  function bindEvents(){
+    // 日期
+    $('#pickup').addEventListener('change', function(e){
+      state.pickup = e.target.value;
+      $('#ret').min = isoAdd(state.pickup, 1);
+      $('#items-error').hidden = true;
+      render();
+    });
+    $('#ret').addEventListener('change', function(e){
+      state.ret = e.target.value;
+      $('#items-error').hidden = true;
+      render();
+    });
+
+    // 快捷租期
+    $$('.chip').forEach(function(chip){
+      chip.addEventListener('click', function(){
+        var n = Number(chip.dataset.days);
+        if(!state.pickup) return;
+        state.ret = isoAdd(state.pickup, n);
+        $('#ret').value = state.ret;
+        $('#ret').min = isoAdd(state.pickup, 1);
+        $('#items-error').hidden = true;
+        render();
+      });
+    });
+
+    // 装备数量
+    $('#items').addEventListener('click', function(e){
+      var btn = e.target.closest ? e.target.closest('.qbtn') : null;
+      if(!btn || btn.disabled) return;
+      var wrap = btn.closest('.item');
+      var id = wrap.dataset.item;
+      var item = ITEMS.filter(function(i){ return i.id === id; })[0];
+      if(!item) return;
+
+      var cur = state.qty[id] || 0;
+      if(btn.dataset.act === 'inc') cur = Math.min(item.stock, cur + 1);
+      else cur = Math.max(0, cur - 1);
+      state.qty[id] = cur;
+
+      $('#items-error').hidden = true;
+      render();
+    });
+
+    // 附加服务
+    $('#addons').addEventListener('change', function(e){
+      var input = e.target;
+      if(!input || !input.dataset || !input.dataset.addonInput) return;
+      state.addons[input.dataset.addonInput] = input.checked;
+      render();
+    });
+
+    // 优惠码
+    $('#apply-coupon').addEventListener('click', applyCoupon);
+    $('#coupon-input').addEventListener('keydown', function(e){
+      if(e.key === 'Enter'){
+        e.preventDefault();
+        applyCoupon();
+      }
+    });
+    $('#coupon-input').addEventListener('input', function(){
+      if(state.couponError){
+        state.couponError = '';
+        $('#coupon-input').classList.remove('has-error');
+        renderCoupon();
+      }
+    });
+    $('#remove-coupon').addEventListener('click', function(){
+      state.coupon = null;
+      state.couponError = '';
+      $('#coupon-input').classList.remove('has-error');
+      render();
+    });
+
+    // 步骤切换
+    $('#to-step-2').addEventListener('click', function(){
+      if(validateStep1()) setStep(2);
+    });
+    $('#to-step-3').addEventListener('click', function(){
+      setStep(3);
+    });
+    $$('[data-back]').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        setStep(Number(btn.dataset.back));
+      });
+    });
+    $$('.step').forEach(function(el){
+      var n = Number(el.dataset.step);
+      $('.step-trigger', el).addEventListener('click', function(){
+        if(n < state.step) setStep(n);
+      });
+    });
+
+    // 表单输入
+    ['name','phone','email','note'].forEach(function(k){
+      var el = $('#f-' + k);
+      el.addEventListener('input', function(){
+        state.form[k] = el.value;
+        if(k !== 'note' && state.errors[k]){
+          var errs = validateForm();
+          state.errors[k] = errs[k] || '';
+          renderFieldError(k);
+        }
+      });
+    });
+    $('#method-row').addEventListener('change', function(e){
+      if(e.target && e.target.name === 'method'){
+        state.form.method = e.target.value;
+        renderRadioStates();
+      }
+    });
+
+    // 提交
+    $('#contact-form').addEventListener('submit', function(e){
+      e.preventDefault();
+
+      state.form.name = $('#f-name').value;
+      state.form.phone = $('#f-phone').value;
+      state.form.email = $('#f-email').value;
+      state.form.note = $('#f-note').value;
+
+      var errs = validateForm();
+      state.errors.name = errs.name;
+      state.errors.phone = errs.phone;
+      state.errors.email = errs.email;
+      ['name','phone','email'].forEach(renderFieldError);
+
+      var order = ['name','phone','email'];
+      var first = null;
+      for(var i = 0; i < order.length; i++){
+        if(state.errors[order[i]]){ first = order[i]; break; }
+      }
+
+      if(first){
+        var el = $('#f-' + first);
+        el.focus({preventScroll:true});
+        el.scrollIntoView({block:'center', behavior:'smooth'});
+        return;
+      }
+
+      state.orderNo = genOrderNo();
+      state.done = true;
+      renderSuccess();
+      render();
+      window.scrollTo({top:0, behavior:'smooth'});
+    });
+
+    // 重新预订
+    $('#restart').addEventListener('click', function(){
+      state.step = 1;
+      state.pickup = DEFAULT_PICKUP;
+      state.ret = DEFAULT_RET;
+      state.qty = {tent:1, bag:2, lamp:0, chair:0};
+      state.addons = {care:false, deliver:false};
+      state.coupon = null;
+      state.couponError = '';
+      state.form = {name:'', phone:'', email:'', method:'pickup', note:''};
+      state.errors = {name:'', phone:'', email:''};
+      state.done = false;
+      state.orderNo = '';
+
+      syncInputsFromState();
+      render();
+      window.scrollTo({top:0, behavior:'smooth'});
+    });
+
+    // 手机端查看明细
+    $('#mb-view').addEventListener('click', function(){
+      $('#summary-card').scrollIntoView({block:'start', behavior:'smooth'});
+    });
+  }
+
+  /* ============ 启动 ============ */
+  function init(){
+    buildItems();
+    buildAddons();
+    bindEvents();
+    syncInputsFromState();
+    render();
+  }
+
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+</script>
+</body>
+</html>

@@ -470,6 +470,23 @@
 	color: var(--text-muted);
 }
 
+.code-test-summary.is-fail {
+	border-color: color-mix(in srgb, #dc2626 30%, transparent);
+	background: color-mix(in srgb, #dc2626 8%, transparent);
+}
+
+.code-test-summary.is-fail strong {
+	color: #b91c1c;
+}
+
+[data-theme='dark'] .code-test-summary.is-fail strong {
+	color: #f87171;
+}
+
+.code-model-card {
+	margin-bottom: 0;
+}
+
 /* ---------- 参考代码 ---------- */
 
 .code-details {

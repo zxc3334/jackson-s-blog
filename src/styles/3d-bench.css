@@ -43,12 +43,20 @@
 	--model-color: #4f46e5;
 }
 
+.threed-build--hy4 {
+	--model-color: #d97706;
+}
+
 [data-theme='dark'] .threed-build--astra {
 	--model-color: #5eead4;
 }
 
 [data-theme='dark'] .threed-build--deepseek {
 	--model-color: #a5b4fc;
+}
+
+[data-theme='dark'] .threed-build--hy4 {
+	--model-color: #fbbf24;
 }
 
 .threed-build__head {

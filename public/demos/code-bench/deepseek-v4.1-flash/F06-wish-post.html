@@ -1,0 +1,1897 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>心愿邮局 · WISH POST</title>
+<style>
+  :root {
+    --cream: #FFF4E2;
+    --ink: #2A1D33;
+    --plane-color: #FFB35C;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+
+  body {
+    margin: 0;
+    overflow-x: hidden;
+    background: #060A1A;
+    color: var(--cream);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  button, textarea, input { font: inherit; }
+  button { -webkit-tap-highlight-color: transparent; }
+  ::selection { background: rgba(255, 179, 92, .35); color: #FFF9EE; }
+
+  .sr-only {
+    position: absolute !important;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .app {
+    position: relative;
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    min-height: 620px;
+    overflow: hidden;
+    isolation: isolate;
+  }
+
+  /* ============ 场景 ============ */
+  .sky {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    background:
+      radial-gradient(900px 440px at 74% 66%, rgba(255, 163, 104, .34), transparent 65%),
+      radial-gradient(700px 420px at 18% 18%, rgba(118, 96, 202, .16), transparent 70%),
+      linear-gradient(180deg, #060A1A 0%, #0C1431 27%, #211A3D 50%, #572E54 70%, #B55F5A 87%, #E8A06A 100%);
+  }
+
+  .sky-glow {
+    position: absolute;
+    left: -10%;
+    right: -10%;
+    bottom: 15%;
+    height: 34%;
+    z-index: 1;
+    background: radial-gradient(ellipse at 50% 100%, rgba(255, 186, 120, .32), transparent 70%);
+    filter: blur(8px);
+    pointer-events: none;
+  }
+
+  .sky::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    pointer-events: none;
+    background: radial-gradient(ellipse at 50% 42%, transparent 48%, rgba(3, 5, 15, .38) 100%);
+  }
+
+  .stars {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+  }
+
+  .star {
+    position: absolute;
+    border-radius: 50%;
+    background: #FFF4D6;
+    opacity: .3;
+    animation: twinkle var(--dur, 4s) ease-in-out var(--delay, 0s) infinite alternate;
+  }
+
+  .moon {
+    position: absolute;
+    top: 16%;
+    right: 15%;
+    width: 62px;
+    height: 62px;
+    z-index: 1;
+    border-radius: 50%;
+    background: radial-gradient(circle at 38% 34%, #FFF9E3 0%, #FFE6AC 56%, #F4C477 100%);
+    box-shadow: inset -14px -7px 0 0 rgba(12, 17, 42, .92), 0 0 46px rgba(255, 214, 138, .34);
+    opacity: .95;
+    animation: moonGlow 9s ease-in-out infinite alternate;
+  }
+
+  .hills {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    height: 44%;
+    min-height: 280px;
+    z-index: 2;
+    display: block;
+    pointer-events: none;
+  }
+
+  /* ============ 顶栏 ============ */
+  .topbar {
+    position: absolute;
+    z-index: 20;
+    top: 28px;
+    left: 48px;
+    right: 48px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 20px;
+    pointer-events: none;
+    animation: fadeUp .6s .05s both;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 0;
+  }
+
+  .brand-mark {
+    width: 46px;
+    height: 46px;
+    flex: 0 0 auto;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    color: #FFB35C;
+    background: rgba(255, 244, 226, .06);
+    border: 1px solid rgba(255, 220, 180, .22);
+    box-shadow: 0 0 32px rgba(255, 179, 92, .12), inset 0 1px 0 rgba(255, 255, 255, .08);
+  }
+
+  .brand-mark svg { width: 28px; height: 28px; display: block; }
+
+  .brand-text h1 {
+    margin: 0;
+    font-family: "Songti SC", "STSong", "Noto Serif CJK SC", "SimSun", Georgia, serif;
+    font-size: 32px;
+    line-height: 1.1;
+    letter-spacing: .14em;
+    font-weight: 600;
+    color: #FFF3DD;
+    text-shadow: 0 4px 24px rgba(0, 0, 0, .32);
+  }
+
+  .brand-text p {
+    margin: 6px 0 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    line-height: 1.2;
+    letter-spacing: .22em;
+    color: rgba(255, 235, 214, .62);
+    text-transform: uppercase;
+  }
+
+  .dot-sep { opacity: .5; }
+
+  .open-pill {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 220, 180, .18);
+    background: rgba(14, 18, 40, .38);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    font-size: 11px;
+    letter-spacing: .16em;
+    color: rgba(255, 239, 220, .78);
+    white-space: nowrap;
+  }
+
+  .pill-short { display: none; }
+
+  .pulse-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #FFB35C;
+    box-shadow: 0 0 0 0 rgba(255, 179, 92, .5);
+    animation: pulse 2.4s ease-out infinite;
+  }
+
+  /* ============ 主布局 ============ */
+  .layout {
+    position: absolute;
+    z-index: 10;
+    top: 124px;
+    left: 48px;
+    right: 48px;
+    display: grid;
+    grid-template-columns: minmax(0, 680px) minmax(280px, 360px);
+    justify-content: space-between;
+    align-items: start;
+    gap: 24px;
+  }
+
+  /* ============ 书写卡片 ============ */
+  .paper-card {
+    position: relative;
+    overflow: hidden;
+    padding: 22px 24px 20px;
+    border-radius: 24px;
+    color: var(--ink);
+    border: 1px solid rgba(255, 244, 226, .8);
+    background:
+      radial-gradient(400px 180px at 100% 0%, rgba(255, 179, 92, .18), transparent 70%),
+      linear-gradient(150deg, #FFF9ED 0%, #F8E9D6 100%);
+    box-shadow: 0 28px 70px rgba(3, 5, 18, .42), inset 0 2px 0 rgba(255, 255, 255, .7);
+    animation: fadeUp .7s .15s both;
+  }
+
+  .composer-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .eyebrow {
+    margin: 0 0 6px;
+    font-size: 10px;
+    line-height: 1.2;
+    font-weight: 700;
+    letter-spacing: .24em;
+    color: #A06A52;
+    text-transform: uppercase;
+  }
+
+  .composer-head h2,
+  .wishes-head h2 {
+    margin: 0;
+    font-family: "Songti SC", "STSong", "Noto Serif CJK SC", "SimSun", Georgia, serif;
+    font-weight: 600;
+  }
+
+  .composer-head h2 {
+    font-size: 24px;
+    line-height: 1.2;
+    letter-spacing: .08em;
+    color: #2A1D33;
+  }
+
+  .stamp {
+    width: 44px;
+    height: 52px;
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    border: 1px dashed rgba(42, 29, 51, .28);
+    border-radius: 6px;
+    background: rgba(255, 255, 255, .25);
+    color: rgba(42, 29, 51, .45);
+    font-size: 10px;
+    line-height: 1;
+    letter-spacing: .08em;
+    transform: rotate(4deg);
+  }
+
+  .stamp svg { width: 22px; height: 16px; display: block; }
+
+  .input-wrap {
+    margin-top: 10px;
+    padding-bottom: 4px;
+    border-bottom: 1px solid rgba(42, 29, 51, .18);
+    transition: border-color .2s ease, box-shadow .2s ease;
+  }
+
+  .input-wrap:focus-within {
+    border-color: #C96B4E;
+    box-shadow: 0 8px 0 -7px rgba(201, 107, 78, .35);
+  }
+
+  .input-wrap.has-error {
+    border-color: #B52F2F;
+    box-shadow: 0 8px 0 -7px rgba(181, 47, 47, .28);
+  }
+
+  .input-wrap.shake { animation: shake .42s ease; }
+
+  #wishInput {
+    display: block;
+    width: 100%;
+    min-height: 58px;
+    max-height: 92px;
+    padding: 4px 0 0;
+    resize: none;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: #2A1D33;
+    font-size: 17px;
+    line-height: 1.65;
+    letter-spacing: .03em;
+  }
+
+  #wishInput::placeholder { color: rgba(42, 29, 51, .36); }
+  #wishInput.swap { animation: inputSwap .35s ease; }
+
+  .input-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 18px;
+  }
+
+  .error-msg {
+    flex: 1;
+    min-width: 0;
+    font-size: 11px;
+    line-height: 1.2;
+    font-weight: 600;
+    color: #B52F2F;
+    opacity: 0;
+    transform: translateY(-2px);
+    transition: opacity .2s ease, transform .2s ease;
+  }
+
+  .has-error .error-msg {
+    opacity: 1;
+    transform: none;
+  }
+
+  .counter {
+    margin-left: auto;
+    font-size: 11px;
+    color: #8C6B5B;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: .06em;
+    white-space: nowrap;
+  }
+
+  .counter.near-limit {
+    color: #B54A2F;
+    font-weight: 700;
+  }
+
+  .controls {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    margin-top: 12px;
+  }
+
+  .palette {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .palette-label {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .16em;
+    color: #8C6B5B;
+  }
+
+  .color-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .color-option {
+    position: relative;
+    cursor: pointer;
+  }
+
+  .color-option input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .color-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 9px;
+    border-radius: 999px;
+    border: 1px solid rgba(42, 29, 51, .15);
+    background: rgba(255, 255, 255, .38);
+    color: #4E3D50;
+    font-size: 11px;
+    line-height: 1.2;
+    white-space: nowrap;
+    user-select: none;
+    transition: transform .2s ease, background .2s ease, border-color .2s ease, color .2s ease, box-shadow .2s ease;
+  }
+
+  .swatch {
+    width: 10px;
+    height: 10px;
+    flex: 0 0 auto;
+    border-radius: 50%;
+    background: var(--sw);
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .06);
+  }
+
+  .color-option:hover .color-chip {
+    border-color: rgba(42, 29, 51, .4);
+    transform: translateY(-1px);
+  }
+
+  .color-option input:checked + .color-chip {
+    background: #2A1D33;
+    border-color: #2A1D33;
+    color: #FFF6E8;
+    box-shadow: 0 6px 14px rgba(42, 29, 51, .22);
+  }
+
+  .color-option input:focus-visible + .color-chip {
+    outline: 2px solid #C96B4E;
+    outline-offset: 2px;
+  }
+
+  .actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .btn {
+    height: 40px;
+    padding: 0 16px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    border: 0;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .06em;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: transform .18s ease, box-shadow .18s ease, background .18s ease, opacity .18s ease;
+  }
+
+  .btn:active { transform: translateY(1px) scale(.99); }
+  .btn:focus-visible { outline: 2px solid #FFB35C; outline-offset: 2px; }
+
+  .btn.ghost {
+    background: rgba(42, 29, 51, .06);
+    border: 1px solid rgba(42, 29, 51, .12);
+    color: #4E3D50;
+  }
+
+  .btn.ghost:hover { background: rgba(42, 29, 51, .1); }
+
+  .btn.primary {
+    min-width: 118px;
+    background: linear-gradient(135deg, #2B2045, #17132C);
+    color: #FFF6E8;
+    box-shadow: 0 10px 22px rgba(26, 18, 48, .28), inset 0 1px 0 rgba(255, 255, 255, .12);
+  }
+
+  .btn.primary:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 14px 28px rgba(26, 18, 48, .35), inset 0 1px 0 rgba(255, 255, 255, .12);
+  }
+
+  .btn.primary:disabled {
+    opacity: .6;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+  }
+
+  .btn-plane {
+    width: 22px;
+    height: 16px;
+    display: block;
+    color: var(--plane-color);
+    transition: transform .25s ease;
+  }
+
+  .btn.primary:hover .btn-plane {
+    transform: translate(2px, -2px) rotate(-4deg);
+  }
+
+  .icon-sparkle {
+    width: 14px;
+    height: 14px;
+    display: block;
+  }
+
+  /* ============ 心愿列表 ============ */
+  .glass-card {
+    min-width: 0;
+    padding: 20px 18px 16px;
+    border-radius: 24px;
+    color: #FFF2DD;
+    border: 1px solid rgba(255, 220, 180, .14);
+    background: linear-gradient(160deg, rgba(24, 28, 56, .78), rgba(14, 16, 36, .62));
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, .28), inset 0 1px 0 rgba(255, 255, 255, .06);
+    animation: fadeUp .7s .25s both;
+  }
+
+  .wishes-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .eyebrow.light { color: rgba(255, 210, 165, .62); }
+
+  .wishes-head h2 {
+    font-size: 20px;
+    line-height: 1.2;
+    letter-spacing: .08em;
+    color: #FFF3DD;
+  }
+
+  .wish-count {
+    flex: 0 0 auto;
+    padding: 5px 8px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 215, 163, .22);
+    background: rgba(255, 215, 163, .07);
+    color: #FFD7A3;
+    font-size: 10px;
+    line-height: 1;
+    letter-spacing: .14em;
+    white-space: nowrap;
+  }
+
+  .wish-list {
+    list-style: none;
+    margin: 14px 0 0;
+    padding: 0 3px 0 0;
+    max-height: 490px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 215, 163, .2) transparent;
+  }
+
+  .wish-list::-webkit-scrollbar { width: 4px; }
+  .wish-list::-webkit-scrollbar-thumb {
+    background: rgba(255, 215, 163, .2);
+    border-radius: 999px;
+  }
+
+  .wish-item {
+    display: flex;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    border: 1px solid rgba(255, 255, 255, .06);
+    border-left: 2px solid var(--wish-color, #FFB35C);
+    background: rgba(255, 255, 255, .045);
+  }
+
+  .wish-item.is-new {
+    animation: wishIn .48s cubic-bezier(.2, .8, .2, 1) both;
+  }
+
+  .wish-dot {
+    width: 8px;
+    height: 8px;
+    flex: 0 0 auto;
+    margin-top: 5px;
+    border-radius: 50%;
+    background: var(--wish-color, #FFB35C);
+    box-shadow: 0 0 10px var(--wish-glow, rgba(255, 179, 92, .6));
+  }
+
+  .wish-content {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .wish-content p {
+    margin: 0;
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: rgba(255, 244, 226, .94);
+    word-break: break-word;
+    white-space: pre-wrap;
+  }
+
+  .wish-content time {
+    display: block;
+    margin-top: 4px;
+    font-size: 10px;
+    line-height: 1.2;
+    color: rgba(255, 235, 214, .45);
+    letter-spacing: .04em;
+  }
+
+  .wishes-foot {
+    margin: 12px 0 0;
+    font-size: 10px;
+    line-height: 1.4;
+    letter-spacing: .04em;
+    color: rgba(255, 235, 214, .38);
+  }
+
+  /* ============ 邮筒 ============ */
+  .mailbox-zone {
+    position: absolute;
+    z-index: 14;
+    left: 42px;
+    bottom: 20px;
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+    pointer-events: none;
+    animation: fadeUp .8s .35s both;
+  }
+
+  .mailbox {
+    width: 190px;
+    flex: 0 0 auto;
+    transform-origin: 50% 100%;
+  }
+
+  .mailbox-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+    filter: drop-shadow(0 18px 18px rgba(0, 0, 0, .35));
+  }
+
+  #mailboxGlow {
+    opacity: 0;
+    transition: opacity .4s ease;
+  }
+
+  #mailboxBadge circle {
+    transition: fill .4s ease;
+  }
+
+  #mailboxFlag {
+    transform-box: fill-box;
+    transform-origin: 0% 100%;
+    transform: rotate(64deg);
+    transition: transform .75s cubic-bezier(.2, .85, .25, 1.1);
+  }
+
+  .mailbox-zone.received .mailbox {
+    animation: mailboxNudge .7s cubic-bezier(.2, .8, .2, 1);
+  }
+
+  .mailbox-zone.received #mailboxFlag {
+    transform: rotate(0deg);
+  }
+
+  .mailbox-zone.received #mailboxGlow {
+    opacity: .9;
+    animation: mailboxGlow 1.6s ease-out;
+  }
+
+  .mailbox-zone.received #mailboxBadge circle {
+    fill: #FFE7A8;
+  }
+
+  .mailbox-status {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    max-width: 172px;
+    margin-bottom: 78px;
+    padding: 9px 12px;
+    border-radius: 14px;
+    border: 1px solid rgba(255, 220, 180, .16);
+    background: rgba(13, 17, 38, .58);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05);
+    transition: border-color .35s ease, box-shadow .35s ease, background .35s ease;
+  }
+
+  .mailbox-status::before {
+    content: "";
+    position: absolute;
+    left: -5px;
+    top: 50%;
+    width: 9px;
+    height: 9px;
+    border-left: 1px solid rgba(255, 220, 180, .16);
+    border-bottom: 1px solid rgba(255, 220, 180, .16);
+    background: rgba(13, 17, 38, .58);
+    border-radius: 2px;
+    transform: translateY(-50%) rotate(45deg);
+  }
+
+  .status-dot {
+    width: 7px;
+    height: 7px;
+    flex: 0 0 auto;
+    border-radius: 50%;
+    background: #8FA6B8;
+    box-shadow: 0 0 0 3px rgba(143, 166, 184, .12);
+    transition: background .35s ease, box-shadow .35s ease;
+  }
+
+  .status-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .status-text strong {
+    font-size: 11.5px;
+    line-height: 1.2;
+    font-weight: 700;
+    letter-spacing: .06em;
+    color: #FFF2DD;
+    white-space: nowrap;
+  }
+
+  .status-text span {
+    font-size: 9.5px;
+    line-height: 1.3;
+    letter-spacing: .03em;
+    color: rgba(255, 235, 214, .55);
+  }
+
+  .mailbox-zone.received .mailbox-status {
+    border-color: rgba(255, 205, 145, .48);
+    background: rgba(31, 24, 35, .72);
+    box-shadow: 0 0 26px rgba(255, 179, 92, .2), inset 0 1px 0 rgba(255, 255, 255, .08);
+  }
+
+  .mailbox-zone.received .mailbox-status::before {
+    background: rgba(31, 24, 35, .72);
+    border-color: rgba(255, 205, 145, .48);
+  }
+
+  .mailbox-zone.received .status-dot {
+    background: #FFD27A;
+    box-shadow: 0 0 12px rgba(255, 210, 122, .85);
+  }
+
+  /* ============ 飞行层 ============ */
+  #trailCanvas {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    pointer-events: none;
+  }
+
+  .plane {
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: 60;
+    width: 68px;
+    height: 49px;
+    pointer-events: none;
+    opacity: 0;
+    will-change: transform, opacity;
+    transform-origin: 50% 50%;
+    filter: drop-shadow(0 12px 12px rgba(0, 0, 0, .32));
+  }
+
+  .plane svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  .plane .p1 { fill: var(--p1, #FFD79A); }
+  .plane .p2 { fill: var(--p2, #FFB35C); }
+  .plane .p3 { fill: var(--p3, #E37C39); }
+  .plane path { stroke: rgba(255, 255, 255, .12); stroke-width: .5; }
+
+  /* ============ 动画 ============ */
+  @keyframes twinkle {
+    from { opacity: .2; transform: scale(.85); }
+    to { opacity: .95; transform: scale(1.1); }
+  }
+
+  @keyframes moonGlow {
+    from { box-shadow: inset -14px -7px 0 0 rgba(12, 17, 42, .92), 0 0 38px rgba(255, 214, 138, .26); }
+    to { box-shadow: inset -14px -7px 0 0 rgba(12, 17, 42, .92), 0 0 62px rgba(255, 214, 138, .42); }
+  }
+
+  @keyframes pulse {
+    0% { box-shadow: 0 0 0 0 rgba(255, 179, 92, .5); }
+    70% { box-shadow: 0 0 0 7px rgba(255, 179, 92, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(255, 179, 92, 0); }
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(14px); }
+    to { opacity: 1; transform: none; }
+  }
+
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-5px); }
+    40% { transform: translateX(4px); }
+    60% { transform: translateX(-3px); }
+    80% { transform: translateX(2px); }
+  }
+
+  @keyframes inputSwap {
+    from { opacity: .2; transform: translateY(4px); }
+    to { opacity: 1; transform: none; }
+  }
+
+  @keyframes wishIn {
+    from { opacity: 0; transform: translateY(-8px) scale(.98); }
+    to { opacity: 1; transform: none; }
+  }
+
+  @keyframes mailboxNudge {
+    0%, 100% { transform: translateY(0) rotate(0); }
+    35% { transform: translateY(-6px) rotate(-1.2deg); }
+    70% { transform: translateY(1px) rotate(.6deg); }
+  }
+
+  @keyframes mailboxGlow {
+    0% { opacity: 0; }
+    30% { opacity: .95; }
+    100% { opacity: .42; }
+  }
+
+  /* ============ 平板 / 窄屏 ============ */
+  @media (max-width: 1080px) {
+    .topbar {
+      top: 18px;
+      left: 20px;
+      right: 20px;
+    }
+
+    .brand-mark { width: 40px; height: 40px; }
+    .brand-mark svg { width: 24px; height: 24px; }
+    .brand-text h1 { font-size: 26px; }
+
+    .layout {
+      top: 78px;
+      left: 20px;
+      right: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .paper-card { padding: 18px 20px 17px; }
+
+    .wish-list { max-height: 180px; }
+
+    .mailbox-zone {
+      left: 20px;
+      bottom: 14px;
+    }
+
+    .mailbox { width: 170px; }
+    .mailbox-status { margin-bottom: 64px; }
+  }
+
+  /* ============ 手机 ============ */
+  @media (max-width: 560px) {
+    .topbar {
+      top: 14px;
+      left: 16px;
+      right: 16px;
+    }
+
+    .brand { gap: 10px; }
+    .brand-mark { width: 36px; height: 36px; }
+    .brand-mark svg { width: 22px; height: 22px; }
+
+    .brand-text h1 {
+      font-size: 23px;
+      letter-spacing: .12em;
+    }
+
+    .brand-text p {
+      margin-top: 3px;
+      gap: 6px;
+      font-size: 9px;
+      letter-spacing: .16em;
+    }
+
+    .hide-mobile { display: none; }
+    .pill-full { display: none; }
+    .pill-short { display: inline; }
+
+    .open-pill {
+      gap: 5px;
+      padding: 6px 9px;
+      font-size: 9px;
+    }
+
+    .layout {
+      top: 66px;
+      left: 16px;
+      right: 16px;
+      gap: 12px;
+    }
+
+    .paper-card {
+      padding: 14px 15px 13px;
+      border-radius: 20px;
+    }
+
+    .composer-head h2 { font-size: 20px; }
+
+    .eyebrow {
+      margin-bottom: 4px;
+      font-size: 9px;
+      letter-spacing: .18em;
+    }
+
+    .stamp {
+      width: 36px;
+      height: 42px;
+      border-radius: 5px;
+      font-size: 9px;
+    }
+
+    .stamp svg { width: 18px; height: 14px; }
+
+    .input-wrap {
+      margin-top: 6px;
+      padding-bottom: 2px;
+    }
+
+    #wishInput {
+      min-height: 52px;
+      max-height: 80px;
+      padding-top: 2px;
+      font-size: 15.5px;
+      line-height: 1.6;
+    }
+
+    .input-meta { min-height: 16px; }
+    .error-msg { font-size: 10.5px; }
+    .counter { font-size: 10px; }
+
+    .controls {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 9px;
+      margin-top: 9px;
+    }
+
+    .palette-label { display: none; }
+
+    .color-options {
+      justify-content: space-between;
+      gap: 5px;
+    }
+
+    .color-chip {
+      gap: 5px;
+      padding: 4px 7px;
+      font-size: 10.5px;
+    }
+
+    .swatch { width: 9px; height: 9px; }
+
+    .actions { gap: 8px; }
+
+    .btn {
+      flex: 1;
+      height: 38px;
+      padding: 0 12px;
+      font-size: 11.5px;
+    }
+
+    .btn.primary {
+      flex: 1.12;
+      min-width: 0;
+    }
+
+    .btn-plane { width: 20px; height: 14px; }
+
+    .glass-card {
+      padding: 12px 14px 11px;
+      border-radius: 20px;
+    }
+
+    .wishes-head h2 { font-size: 18px; }
+
+    .wish-count {
+      padding: 4px 7px;
+      font-size: 9px;
+    }
+
+    .wish-list {
+      margin-top: 9px;
+      max-height: 144px;
+      gap: 6px;
+      padding-right: 2px;
+    }
+
+    .wish-item {
+      gap: 8px;
+      padding: 8px 9px;
+      border-radius: 12px;
+    }
+
+    .wish-content p {
+      font-size: 11.5px;
+      line-height: 1.45;
+    }
+
+    .wish-content time {
+      margin-top: 2px;
+      font-size: 9px;
+    }
+
+    .wishes-foot { display: none; }
+
+    .mailbox-zone {
+      left: 14px;
+      bottom: 10px;
+      gap: 8px;
+    }
+
+    .mailbox { width: 150px; }
+
+    .mailbox-status {
+      max-width: 152px;
+      margin-bottom: 46px;
+      padding: 7px 9px;
+      gap: 7px;
+      border-radius: 12px;
+    }
+
+    .mailbox-status::before { display: none; }
+    .status-dot { width: 6px; height: 6px; }
+    .status-text strong { font-size: 11px; }
+    .status-text span { font-size: 9px; }
+
+    .moon {
+      top: 15%;
+      right: 8%;
+      width: 42px;
+      height: 42px;
+    }
+
+    .hills { min-height: 250px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .star,
+    .moon,
+    .pulse-dot,
+    .topbar,
+    .paper-card,
+    .wishes,
+    .mailbox-zone {
+      animation: none !important;
+    }
+
+    .btn,
+    .color-chip,
+    .mailbox,
+    #mailboxFlag,
+    #mailboxGlow,
+    .mailbox-status,
+    #wishInput {
+      transition-duration: .01ms !important;
+    }
+  }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <div class="sky" aria-hidden="true">
+    <div class="sky-glow"></div>
+    <div class="stars" id="stars"></div>
+    <div class="moon"></div>
+    <svg class="hills" viewBox="0 0 1440 420" preserveAspectRatio="none">
+      <path d="M0 250 C 160 190 260 230 420 205 C 590 178 700 240 860 218 C 1030 194 1160 150 1440 220 L1440 420 L0 420 Z" fill="#3B2548" opacity=".75"/>
+      <path d="M0 310 C 180 260 320 300 500 270 C 690 238 820 290 1000 265 C 1180 240 1300 280 1440 260 L1440 420 L0 420 Z" fill="#241832"/>
+      <path d="M0 355 C 200 330 360 360 560 335 C 760 310 930 350 1120 330 C 1280 314 1380 340 1440 328 L1440 420 L0 420 Z" fill="#120E22"/>
+      <g fill="#FFD27A" opacity=".6">
+        <circle cx="250" cy="315" r="2"/>
+        <circle cx="278" cy="306" r="1.4"/>
+        <circle cx="334" cy="322" r="1.8"/>
+        <circle cx="642" cy="302" r="1.6"/>
+        <circle cx="690" cy="312" r="2"/>
+        <circle cx="718" cy="300" r="1.3"/>
+        <circle cx="1032" cy="294" r="1.8"/>
+        <circle cx="1086" cy="303" r="1.4"/>
+        <circle cx="1268" cy="319" r="1.7"/>
+      </g>
+    </svg>
+  </div>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 48 48" fill="none">
+          <circle cx="24" cy="24" r="21" stroke="currentColor" stroke-opacity=".35" stroke-width="1.2" stroke-dasharray="2 4"/>
+          <path d="M35 14 L13 22 L22 25 L26 34 L35 14Z" fill="currentColor" fill-opacity=".92"/>
+          <path d="M35 14 L22 25" stroke="#1A142E" stroke-opacity=".35" stroke-width="1.2"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <h1>心愿邮局</h1>
+        <p>
+          <span>WISH POST</span>
+          <span class="dot-sep">·</span>
+          <span class="hide-mobile">把愿望交给晚风</span>
+        </p>
+      </div>
+    </div>
+    <div class="open-pill">
+      <span class="pulse-dot"></span>
+      <span class="pill-full">暮色投递中</span>
+      <span class="pill-short">投递中</span>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="paper-card" aria-labelledby="composerTitle">
+      <div class="composer-head">
+        <div>
+          <p class="eyebrow">A LETTER TO THE EVENING</p>
+          <h2 id="composerTitle">写下你的心愿</h2>
+        </div>
+        <div class="stamp" aria-hidden="true">
+          <svg viewBox="0 0 70 50">
+            <path d="M66 25 L6 7 L33 26 Z" fill="currentColor"/>
+            <path d="M66 25 L33 26 L16 45 Z" fill="currentColor" opacity=".72"/>
+          </svg>
+          <span>40字</span>
+        </div>
+      </div>
+
+      <div class="input-wrap" id="inputWrap">
+        <label class="sr-only" for="wishInput">心愿内容</label>
+        <textarea
+          id="wishInput"
+          maxlength="40"
+          rows="2"
+          placeholder="写下一句心愿…（最多 40 字）"
+          spellcheck="false"
+          autocomplete="off"
+          aria-describedby="counter errorMsg"
+        >愿今天的晚风，把好消息吹到你身边。</textarea>
+        <div class="input-meta">
+          <span class="error-msg" id="errorMsg" role="alert"></span>
+          <span class="counter" id="counter">0 / 40</span>
+        </div>
+      </div>
+
+      <div class="controls">
+        <fieldset class="palette">
+          <legend class="sr-only">选择纸飞机配色</legend>
+          <span class="palette-label" aria-hidden="true">纸飞机</span>
+          <div class="color-options">
+            <label class="color-option">
+              <input type="radio" name="planeColor" value="apricot" checked>
+              <span class="color-chip"><i class="swatch" style="--sw:#FFB35C"></i>杏橙</span>
+            </label>
+            <label class="color-option">
+              <input type="radio" name="planeColor" value="sakura">
+              <span class="color-chip"><i class="swatch" style="--sw:#FF7D9C"></i>樱粉</span>
+            </label>
+            <label class="color-option">
+              <input type="radio" name="planeColor" value="mint">
+              <span class="color-chip"><i class="swatch" style="--sw:#6FE0C0"></i>薄荷</span>
+            </label>
+            <label class="color-option">
+              <input type="radio" name="planeColor" value="dusk">
+              <span class="color-chip"><i class="swatch" style="--sw:#8AB6FF"></i>暮蓝</span>
+            </label>
+          </div>
+        </fieldset>
+
+        <div class="actions">
+          <button class="btn ghost" id="inspireBtn" type="button">
+            <svg class="icon-sparkle" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 2.5l1.9 5.6 5.6 1.9-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.9L12 2.5z" fill="currentColor"/>
+              <circle cx="19" cy="18" r="1.3" fill="currentColor" opacity=".7"/>
+            </svg>
+            <span>换一句灵感</span>
+          </button>
+          <button class="btn primary" id="sendBtn" type="button">
+            <span class="btn-label">寄出心愿</span>
+            <svg class="btn-plane" viewBox="0 0 70 50" aria-hidden="true">
+              <path d="M66 25 L6 7 L33 26 Z" fill="currentColor"/>
+              <path d="M66 25 L33 26 L16 45 Z" fill="currentColor" opacity=".78"/>
+              <path d="M33 26 L16 45 L29 34 Z" fill="currentColor" opacity=".55"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <aside class="glass-card wishes" aria-labelledby="wishesTitle">
+      <div class="wishes-head">
+        <div>
+          <p class="eyebrow light">DELIVERED WISHES</p>
+          <h2 id="wishesTitle">已寄出的心愿</h2>
+        </div>
+        <span class="wish-count" id="wishCount">02 / 05</span>
+      </div>
+      <ul class="wish-list" id="wishList"></ul>
+      <p class="wishes-foot">邮筒会替你收好最近 5 封心愿。</p>
+    </aside>
+  </main>
+
+  <section class="mailbox-zone" id="mailboxZone" aria-label="邮筒">
+    <div class="mailbox" id="mailbox">
+      <svg class="mailbox-svg" viewBox="0 0 250 270" role="img" aria-label="一只绿色邮筒，带金色投信口和红色小旗">
+        <defs>
+          <linearGradient id="mailBody" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#4C9C87"/>
+            <stop offset="0.5" stop-color="#2F7A6A"/>
+            <stop offset="1" stop-color="#174A45"/>
+          </linearGradient>
+          <linearGradient id="mailBodyLight" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#FFFFFF" stop-opacity=".22"/>
+            <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+          </linearGradient>
+          <linearGradient id="brass" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#FFE3A6"/>
+            <stop offset="0.45" stop-color="#E9B55F"/>
+            <stop offset="1" stop-color="#B87A2D"/>
+          </linearGradient>
+          <radialGradient id="glowGrad">
+            <stop offset="0" stop-color="#FFE3A6" stop-opacity=".95"/>
+            <stop offset="0.5" stop-color="#FFB35C" stop-opacity=".45"/>
+            <stop offset="1" stop-color="#FFB35C" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="postGrad" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#2B5B56"/>
+            <stop offset="1" stop-color="#123332"/>
+          </linearGradient>
+        </defs>
+
+        <ellipse cx="120" cy="258" rx="78" ry="9" fill="#050713" opacity=".45"/>
+        <rect x="108" y="196" width="24" height="58" rx="6" fill="url(#postGrad)"/>
+        <path d="M82 250 Q120 238 158 250 L158 258 Q120 266 82 258 Z" fill="#1B4442"/>
+
+        <path d="M56 202 L56 116 C56 76 84 48 120 48 C156 48 184 76 184 116 L184 202 Z" fill="url(#mailBody)"/>
+        <path d="M64 198 L64 118 C64 83 88 58 120 58 L120 198 Z" fill="url(#mailBodyLight)" opacity=".55"/>
+        <rect x="52" y="190" width="136" height="16" rx="8" fill="#123C39"/>
+        <rect x="52" y="190" width="136" height="5" rx="2.5" fill="#FFFFFF" opacity=".08"/>
+        <path d="M76 64 C92 52 108 48 120 48 C132 48 148 52 164 64" fill="none" stroke="#FFFFFF" stroke-opacity=".18" stroke-width="2" stroke-linecap="round"/>
+
+        <circle id="mailboxGlow" cx="120" cy="80" r="38" fill="url(#glowGrad)"/>
+
+        <g id="mailboxBadge">
+          <circle cx="120" cy="80" r="12" fill="#F4D9A0" opacity=".95"/>
+          <path d="M120 72 L122.4 77.2 L128 77.9 L123.8 81.8 L125 87.4 L120 84.6 L115 87.4 L116.2 81.8 L112 77.9 L117.6 77.2 Z" fill="#7A4B20" opacity=".85"/>
+        </g>
+
+        <rect x="70" y="100" width="100" height="28" rx="14" fill="url(#brass)" stroke="#A96C25" stroke-width="1.5"/>
+        <rect id="mailboxSlot" x="82" y="109" width="76" height="10" rx="5" fill="#0C1A1C"/>
+        <path d="M88 112 H152" stroke="#5A7A72" stroke-opacity=".55" stroke-width="1.5" stroke-linecap="round"/>
+
+        <rect x="72" y="144" width="96" height="42" rx="12" fill="#FFFFFF" fill-opacity=".06" stroke="#FFFFFF" stroke-opacity=".08"/>
+        <text x="120" y="171" text-anchor="middle" font-size="11" letter-spacing="3" fill="#F4D9A0" opacity=".85" font-family="Georgia, serif">WISH</text>
+
+        <g id="mailboxFlag">
+          <rect x="184" y="96" width="6" height="64" rx="3" fill="#D9574A"/>
+          <path d="M190 98 L222 107 L190 118 Z" fill="#F26B5E"/>
+          <circle cx="187" cy="94" r="4" fill="#FFD27A"/>
+        </g>
+      </svg>
+    </div>
+
+    <div class="mailbox-status" id="mailboxStatus">
+      <span class="status-dot"></span>
+      <div class="status-text">
+        <strong id="mailboxTitle">投信口已就绪</strong>
+        <span id="mailboxHint">等一架纸飞机降落</span>
+      </div>
+    </div>
+  </section>
+
+  <canvas id="trailCanvas" aria-hidden="true"></canvas>
+
+  <div class="plane" id="plane" aria-hidden="true">
+    <svg viewBox="0 0 70 50">
+      <path class="p1" d="M66 25 L6 7 L33 26 Z"/>
+      <path class="p2" d="M66 25 L33 26 L16 45 Z"/>
+      <path class="p3" d="M33 26 L16 45 L29 34 Z"/>
+      <path d="M66 25 L33 26" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="1.2"/>
+    </svg>
+  </div>
+
+  <div class="sr-only" id="live" aria-live="polite"></div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const COLORS = {
+    apricot: {
+      name: '杏橙',
+      p1: '#FFD79A',
+      p2: '#FFB35C',
+      p3: '#E37C39',
+      solid: '#FFB35C',
+      glow: 'rgba(255,179,92,.6)',
+      trail: '255,179,92'
+    },
+    sakura: {
+      name: '樱粉',
+      p1: '#FFC2D2',
+      p2: '#FF7D9C',
+      p3: '#D94D73',
+      solid: '#FF7D9C',
+      glow: 'rgba(255,125,156,.6)',
+      trail: '255,125,156'
+    },
+    mint: {
+      name: '薄荷',
+      p1: '#B8F7E3',
+      p2: '#6FE0C0',
+      p3: '#2EAD90',
+      solid: '#6FE0C0',
+      glow: 'rgba(111,224,192,.55)',
+      trail: '111,224,192'
+    },
+    dusk: {
+      name: '暮蓝',
+      p1: '#C7DCFF',
+      p2: '#8AB6FF',
+      p3: '#547BE0',
+      solid: '#8AB6FF',
+      glow: 'rgba(138,182,255,.55)',
+      trail: '138,182,255'
+    }
+  };
+
+  const INSPIRATIONS = [
+    '愿今天的晚风，把好消息吹到你身边。',
+    '希望明年此时，我们仍在彼此身边。',
+    '愿所有认真生活的人，都被温柔以待。',
+    '想把今晚的月亮，折成信寄给你。',
+    '希望下一次抬头，能看见同一颗星。',
+    '愿每一次出发，都能平安抵达。',
+    '希望日子慢一点，快乐久一点。',
+    '愿未说出口的想念，都有回音。'
+  ];
+
+  const $ = (id) => document.getElementById(id);
+
+  const input = $('wishInput');
+  const counter = $('counter');
+  const inputWrap = $('inputWrap');
+  const errorMsg = $('errorMsg');
+  const sendBtn = $('sendBtn');
+  const inspireBtn = $('inspireBtn');
+  const wishList = $('wishList');
+  const wishCount = $('wishCount');
+  const mailboxZone = $('mailboxZone');
+  const mailboxTitle = $('mailboxTitle');
+  const mailboxHint = $('mailboxHint');
+  const plane = $('plane');
+  const live = $('live');
+  const canvas = $('trailCanvas');
+  const ctx = canvas.getContext('2d');
+
+  const state = {
+    color: 'apricot',
+    flying: false,
+    flight: null,
+    particles: [],
+    wishes: [
+      { text: '愿晚风替我把想念送到你身边。', color: 'apricot', time: '19:42' },
+      { text: '希望下一次抬头，能看见同一颗星。', color: 'dusk', time: '昨天 21:08' }
+    ],
+    lastInspiration: -1,
+    sentText: '',
+    sentColor: 'apricot',
+    errorTimer: 0
+  };
+
+  let rafId = null;
+  let lastFrame = 0;
+  let dpr = 1;
+
+  /* ---------- 星空 ---------- */
+  function createStars() {
+    const starsEl = $('stars');
+    if (!starsEl) return;
+    const count = window.innerWidth < 600 ? 46 : 82;
+    const frag = document.createDocumentFragment();
+
+    for (let i = 0; i < count; i++) {
+      const s = document.createElement('span');
+      s.className = 'star';
+      const size = 0.8 + Math.random() * 1.8;
+      s.style.width = size.toFixed(2) + 'px';
+      s.style.height = size.toFixed(2) + 'px';
+      s.style.left = (Math.random() * 100).toFixed(2) + '%';
+      s.style.top = (Math.random() * 70).toFixed(2) + '%';
+      s.style.setProperty('--dur', (2.8 + Math.random() * 4.2).toFixed(2) + 's');
+      s.style.setProperty('--delay', (-Math.random() * 6).toFixed(2) + 's');
+      if (Math.random() < 0.14) {
+        s.style.boxShadow = '0 0 6px rgba(255,236,190,.85)';
+      }
+      frag.appendChild(s);
+    }
+
+    starsEl.appendChild(frag);
+  }
+
+  /* ---------- 画布 ---------- */
+  function resizeCanvas() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    canvas.width = Math.max(1, Math.round(w * dpr));
+    canvas.height = Math.max(1, Math.round(h * dpr));
+    canvas.style.width = w + 'px';
+    canvas.style.height = h + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  /* ---------- 字数 ---------- */
+  function updateCounter() {
+    const len = input.value.length;
+    counter.textContent = len + ' / 40';
+    counter.classList.toggle('near-limit', len >= 34);
+  }
+
+  /* ---------- 错误提示 ---------- */
+  function showError(msg) {
+    inputWrap.classList.add('has-error');
+    errorMsg.textContent = msg;
+    input.setAttribute('aria-invalid', 'true');
+
+    inputWrap.classList.remove('shake');
+    void inputWrap.offsetWidth;
+    inputWrap.classList.add('shake');
+
+    window.clearTimeout(state.errorTimer);
+    state.errorTimer = window.setTimeout(() => {
+      inputWrap.classList.remove('shake');
+    }, 500);
+  }
+
+  function clearError() {
+    inputWrap.classList.remove('has-error');
+    inputWrap.classList.remove('shake');
+    errorMsg.textContent = '';
+    input.removeAttribute('aria-invalid');
+  }
+
+  /* ---------- 配色 ---------- */
+  function applyColor(key) {
+    const c = COLORS[key] || COLORS.apricot;
+    state.color = COLORS[key] ? key : 'apricot';
+    document.documentElement.style.setProperty('--plane-color', c.solid);
+  }
+
+  /* ---------- 心愿列表 ---------- */
+  function renderWishes(animateFirst) {
+    wishList.innerHTML = '';
+    const frag = document.createDocumentFragment();
+
+    state.wishes.forEach((wish, index) => {
+      const c = COLORS[wish.color] || COLORS.apricot;
+      const li = document.createElement('li');
+      li.className = 'wish-item' + (animateFirst && index === 0 ? ' is-new' : '');
+      li.style.setProperty('--wish-color', c.solid);
+      li.style.setProperty('--wish-glow', c.glow);
+
+      const dot = document.createElement('span');
+      dot.className = 'wish-dot';
+      dot.setAttribute('aria-hidden', 'true');
+
+      const content = document.createElement('div');
+      content.className = 'wish-content';
+
+      const p = document.createElement('p');
+      p.textContent = wish.text;
+
+      const time = document.createElement('time');
+      time.textContent = wish.time;
+
+      content.appendChild(p);
+      content.appendChild(time);
+      li.appendChild(dot);
+      li.appendChild(content);
+      frag.appendChild(li);
+    });
+
+    wishList.appendChild(frag);
+    wishCount.textContent = String(state.wishes.length).padStart(2, '0') + ' / 05';
+
+    if (animateFirst) wishList.scrollTop = 0;
+  }
+
+  function addWish(wish) {
+    state.wishes.unshift(wish);
+    if (state.wishes.length > 5) state.wishes.length = 5;
+    renderWishes(true);
+  }
+
+  /* ---------- 灵感 ---------- */
+  function inspire() {
+    if (!INSPIRATIONS.length) return;
+
+    let idx = Math.floor(Math.random() * INSPIRATIONS.length);
+    let tries = 0;
+
+    while (
+      tries < 24 &&
+      (idx === state.lastInspiration || INSPIRATIONS[idx] === input.value.trim())
+    ) {
+      idx = Math.floor(Math.random() * INSPIRATIONS.length);
+      tries++;
+    }
+
+    state.lastInspiration = idx;
+    input.value = INSPIRATIONS[idx];
+    updateCounter();
+    clearError();
+
+    input.classList.remove('swap');
+    void input.offsetWidth;
+    input.classList.add('swap');
+
+    window.setTimeout(() => input.classList.remove('swap'), 420);
+    live.textContent = '灵感已更换：' + INSPIRATIONS[idx];
+  }
+
+  /* ---------- 三次贝塞尔 ---------- */
+  function cubicPoint(p0, p1, p2, p3, t) {
+    const mt = 1 - t;
+    const a = mt * mt * mt;
+    const b = 3 * mt * mt * t;
+    const c = 3 * mt * t * t;
+    const d = t * t * t;
+    return {
+      x: a * p0.x + b * p1.x + c * p2.x + d * p3.x,
+      y: a * p0.y + b * p1.y + c * p2.y + d * p3.y
+    };
+  }
+
+  function cubicTangent(p0, p1, p2, p3, t) {
+    const mt = 1 - t;
+    return {
+      x: 3 * mt * mt * (p1.x - p0.x) + 6 * mt * t * (p2.x - p1.x) + 3 * t * t * (p3.x - p2.x),
+      y: 3 * mt * mt * (p1.y - p0.y) + 6 * mt * t * (p2.y - p1.y) + 3 * t * t * (p3.y - p2.y)
+    };
+  }
+
+  /* ---------- 粒子 ---------- */
+  function spawnTrail(x, y, prevX, prevY, rgb, count) {
+    const n = count || 1;
+
+    for (let i = 0; i < n; i++) {
+      const jitter = n > 1 ? 7 : 3;
+      const life = 0.42 + Math.random() * 0.55;
+      state.particles.push({
+        x: x + (Math.random() - 0.5) * jitter,
+        y: y + (Math.random() - 0.5) * jitter,
+        vx: (Math.random() - 0.5) * 30 - (x - prevX) * 0.8,
+        vy: (Math.random() - 0.5) * 30 - (y - prevY) * 0.8 + 6,
+        life,
+        maxLife: life,
+        size: 1.2 + Math.random() * 2.6,
+        alpha: 0.55 + Math.random() * 0.4,
+        rgb
+      });
+    }
+
+    if (state.particles.length > 280) {
+      state.particles.splice(0, state.particles.length - 280);
+    }
+  }
+
+  function spawnBurst(x, y, rgb) {
+    for (let i = 0; i < 20; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 35 + Math.random() * 130;
+      const life = 0.45 + Math.random() * 0.55;
+      const useGold = Math.random() < 0.45;
+
+      state.particles.push({
+        x: x + Math.cos(angle) * 4,
+        y: y + Math.sin(angle) * 4,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 12,
+        life,
+        maxLife: life,
+        size: 1.3 + Math.random() * 2.2,
+        alpha: 0.8,
+        rgb: useGold ? '255,214,138' : rgb
+      });
+    }
+  }
+
+  function updateParticles(dt) {
+    if (!state.particles.length) return;
+
+    const drag = Math.pow(0.16, dt);
+    const alive = [];
+
+    for (const p of state.particles) {
+      p.life -= dt;
+      if (p.life <= 0) continue;
+
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vx *= drag;
+      p.vy = p.vy * drag + 8 * dt;
+      alive.push(p);
+    }
+
+    state.particles = alive;
+  }
+
+  function drawParticles() {
+    ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    if (!state.particles.length) return;
+
+    for (const p of state.particles) {
+      const k = Math.max(0, p.life / p.maxLife);
+      const alpha = p.alpha * Math.pow(k, 0.7);
+      const r = p.size * (0.35 + 0.65 * k);
+
+      ctx.fillStyle = 'rgba(' + p.rgb + ',' + (alpha * 0.16).toFixed(3) + ')';
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, r * 2.8, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(' + p.rgb + ',' + alpha.toFixed(3) + ')';
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  /* ---------- 动画循环 ---------- */
+  function startLoop() {
+    if (rafId !== null) return;
+    lastFrame = performance.now();
+    rafId = requestAnimationFrame(tick);
+  }
+
+  function tick(now) {
+    const dt = Math.min(0.05, Math.max(0.001, (now - lastFrame) / 1000));
+    lastFrame = now;
+
+    if (state.flying && state.flight) {
+      const f = state.flight;
+      const t = Math.min(1, (now - f.startTime) / f.duration);
+      const e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+
+      const pos = cubicPoint(f.start, f.c1, f.c2, f.target, e);
+      const tan = cubicTangent(f.start, f.c1, f.c2, f.target, e);
+      const angle = Math.atan2(tan.y, tan.x) * 180 / Math.PI;
+
+      let scale = 0.55 + 0.45 * Math.min(1, e * 5);
+      if (e > 0.86) {
+        scale *= Math.max(0.12, 1 - ((e - 0.86) / 0.14) * 0.82);
+      }
+
+      let opacity = Math.min(1, e * 9);
+      if (e > 0.9) {
+        opacity *= Math.max(0, 1 - (e - 0.9) / 0.1);
+      }
+
+      plane.style.opacity = opacity.toFixed(3);
+      plane.style.transform =
+        'translate3d(' + (pos.x - 34).toFixed(2) + 'px,' + (pos.y - 24).toFixed(2) + 'px,0) ' +
+        'rotate(' + angle.toFixed(2) + 'deg) scale(' + scale.toFixed(3) + ')';
+
+      f.spawnAcc += dt * 85;
+      while (f.spawnAcc >= 1) {
+        f.spawnAcc -= 1;
+        spawnTrail(pos.x, pos.y, f.lastPos.x, f.lastPos.y, f.rgb, 1);
+      }
+      f.lastPos = pos;
+
+      if (t >= 1) finishFlight();
+    }
+
+    updateParticles(dt);
+    drawParticles();
+
+    if (state.flying || state.particles.length > 0) {
+      rafId = requestAnimationFrame(tick);
+    } else {
+      rafId = null;
+      ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    }
+  }
+
+  /* ---------- 寄出 ---------- */
+  function sendWish() {
+    if (state.flying) return;
+
+    const raw = input.value;
+    const text = raw.trim();
+
+    if (!text) {
+      showError('心愿不能是空的，先写一句再寄出吧。');
+      return;
+    }
+
+    clearError();
+
+    const colorKey = COLORS[state.color] ? state.color : 'apricot';
+    const c = COLORS[colorKey];
+
+    const btnRect = sendBtn.getBoundingClientRect();
+    const slotEl = $('mailboxSlot');
+    const slotRect = slotEl.getBoundingClientRect();
+
+    const start = {
+      x: btnRect.left + btnRect.width * 0.78,
+      y: btnRect.top + btnRect.height * 0.38
+    };
+
+    const target = {
+      x: slotRect.left + slotRect.width * 0.5,
+      y: slotRect.top + slotRect.height * 0.5
+    };
+
+    const dx = target.x - start.x;
+    const dy = target.y - start.y;
+    const dist = Math.hypot(dx, dy);
+
+    const lift = Math.max(
+      110,
+      Math.min(220, Math.abs(dx) * 0.28 + Math.abs(dy) * 0.18 + 60)
+    );
+
+    const c1 = { x: start.x + dx * 0.12, y: start.y - lift };
+    const c2 = { x: target.x - dx * 0.22, y: target.y - lift * 0.72 };
+    const duration = Math.min(1900, Math.max(1250, 1050 + dist * 0.9));
+
+    state.flying = true;
+    state.sentText = raw;
+    state.sentColor = colorKey;
+    state.flight = {
+      start,
+      target,
+      c1,
+      c2,
+      duration,
+      startTime: performance.now(),
+      lastPos: start,
+      spawnAcc: 0,
+      rgb: c.trail
+    };
+
+    sendBtn.disabled = true;
+    sendBtn.setAttribute('aria-busy', 'true');
+    sendBtn.classList.add('is-flying');
+    sendBtn.querySelector('.btn-label').textContent = '正在投递…';
+
+    mailboxZone.classList.remove('received');
+    mailboxTitle.textContent = '纸飞机起飞了';
+    mailboxHint.textContent = '沿着晚风，飞向邮筒';
+
+    plane.style.setProperty('--p1', c.p1);
+    plane.style.setProperty('--p2', c.p2);
+    plane.style.setProperty('--p3', c.p3);
+    plane.style.opacity = '0';
+    plane.style.transform =
+      'translate3d(' + (start.x - 34).toFixed(2) + 'px,' + (start.y - 24).toFixed(2) + 'px,0) ' +
+      'rotate(-20deg) scale(.5)';
+
+    spawnTrail(start.x, start.y, start.x, start.y, c.trail, 6);
+    startLoop();
+
+    live.textContent = '纸飞机起飞了，正在把心愿送往邮筒。';
+  }
+
+  function finishFlight() {
+    if (!state.flying || !state.flight) return;
+
+    const f = state.flight;
+    state.flying = false;
+    state.flight = null;
+
+    plane.style.opacity = '0';
+
+    sendBtn.disabled = false;
+    sendBtn.removeAttribute('aria-busy');
+    sendBtn.classList.remove('is-flying');
+    sendBtn.querySelector('.btn-label').textContent = '寄出心愿';
+
+    const text = state.sentText.trim();
+    const colorKey = COLORS[state.sentColor] ? state.sentColor : 'apricot';
+
+    addWish({
+      text,
+      color: colorKey,
+      time: '刚刚'
+    });
+
+    mailboxZone.classList.add('received');
+    mailboxTitle.textContent = '心愿已收到';
+    mailboxHint.textContent = '邮筒为你亮了一下';
+
+    if (input.value === state.sentText) {
+      input.value = '';
+      updateCounter();
+    }
+
+    clearError();
+    spawnBurst(f.target.x, f.target.y, COLORS[colorKey].trail);
+    live.textContent = '心愿已寄出：' + text + '。邮筒已收到。';
+  }
+
+  /* ---------- 初始化 ---------- */
+  createStars();
+  resizeCanvas();
+
+  input.value = INSPIRATIONS[0];
+  state.lastInspiration = 0;
+  updateCounter();
+
+  applyColor('apricot');
+
+  document.querySelectorAll('input[name="planeColor"]').forEach((radio) => {
+    radio.addEventListener('change', () => {
+      if (radio.checked) applyColor(radio.value);
+    });
+  });
+
+  input.addEventListener('input', () => {
+    updateCounter();
+    clearError();
+  });
+
+  input.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+      e.preventDefault();
+      sendWish();
+    }
+  });
+
+  sendBtn.addEventListener('click', sendWish);
+  inspireBtn.addEventListener('click', inspire);
+
+  window.addEventListener('resize', resizeCanvas);
+  renderWishes(false);
+})();
+</script>
+</body>
+</html>

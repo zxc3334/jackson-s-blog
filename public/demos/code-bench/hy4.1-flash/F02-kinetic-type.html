@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Kinetic Typography Lab</title>
+  <style>
+    :root {
+      --bg: #ECEAE3;
+      --ink: #0D0D0D;
+      --accent: #0033FF;
+      --red: #FF0033;
+      --line: rgba(13, 13, 13, 0.15);
+      --font-main: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+      --font-mono: 'SF Mono', Consolas, 'Liberation Mono', Menlo, monospace;
+    }
+    
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-main);
+      -webkit-font-smoothing: antialiased;
+    }
+    
+    .poster {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+      padding: clamp(16px, 2.5vw, 32px);
+      gap: clamp(12px, 1.5vw, 24px);
+    }
+    
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      border-bottom: 2px solid var(--ink);
+      padding-bottom: 12px;
+    }
+    
+    .header h1 {
+      font-size: clamp(24px, 4.2vw, 56px);
+      font-weight: 900;
+      letter-spacing: -0.04em;
+      line-height: 0.9;
+      text-transform: uppercase;
+    }
+    
+    .header .meta {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      text-align: right;
+      line-height: 1.5;
+      letter-spacing: 0.05em;
+      font-weight: 600;
+    }
+    
+    .stage {
+      flex: 1;
+      position: relative;
+      border: 1px solid var(--line);
+      background: var(--bg);
+      overflow: hidden;
+      cursor: crosshair;
+    }
+    
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    
+    .stage-overlay {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      background: var(--ink);
+      color: var(--bg);
+      padding: 5px 8px;
+      letter-spacing: 0.08em;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+    }
+    
+    .dot {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      background: var(--accent);
+      border-radius: 50%;
+      margin-right: 8px;
+      animation: blink 1s infinite alternate;
+    }
+    
+    @keyframes blink {
+      from { opacity: 0.2; }
+      to { opacity: 1; }
+    }
+    
+    .stage-coords {
+      position: absolute;
+      bottom: 12px;
+      right: 12px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: rgba(13, 13, 13, 0.5);
+      pointer-events: none;
+      letter-spacing: 0.05em;
+    }
+    
+    .controls {
+      display: grid;
+      grid-template-columns: 2fr 1.4fr 1.4fr;
+      border-top: 2px solid var(--ink);
+      padding-top: 16px;
+      gap: clamp(16px, 2vw, 32px);
+    }
+    
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    
+    .control-group label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      color: rgba(13, 13, 13, 0.6);
+      font-weight: 600;
+    }
+    
+    input[type="text"] {
+      width: 100%;
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid var(--ink);
+      padding: 4px 0;
+      font-family: var(--font-main);
+      font-size: clamp(18px, 2vw, 28px);
+      font-weight: 900;
+      text-transform: uppercase;
+      outline: none;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      transition: color 0.2s, border-color 0.2s;
+    }
+    
+    input[type="text"]:focus {
+      border-bottom-color: var(--accent);
+      color: var(--accent);
+    }
+    
+    .btn-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    
+    button {
+      background: transparent;
+      border: 1px solid var(--ink);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 8px 12px;
+      cursor: pointer;
+      text-transform: uppercase;
+      transition: all 0.15s ease;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+    
+    button:hover {
+      background: var(--ink);
+      color: var(--bg);
+    }
+    
+    button.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #FFF;
+    }
+    
+    .slider-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex: 1;
+    }
+    
+    input[type="range"] {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 2px;
+      background: var(--ink);
+      outline: none;
+    }
+    
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 12px;
+      height: 12px;
+      background: var(--accent);
+      border: none;
+      cursor: pointer;
+      border-radius: 0;
+      transition: transform 0.1s;
+    }
+    
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.3);
+    }
+    
+    #speedValue {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      width: 30px;
+      text-align: right;
+    }
+    
+    @media (max-width: 768px) {
+      .poster { padding: 16px; gap: 12px; }
+      .header { align-items: flex-start; flex-direction: column; gap: 6px; padding-bottom: 8px; }
+      .header .meta { text-align: left; }
+      .controls { grid-template-columns: 1fr; gap: 12px; padding-top: 12px; }
+      .control-group { gap: 6px; }
+      .btn-row { flex-wrap: nowrap; }
+      button { flex: 1; padding: 8px 4px; }
+      input[type="text"] { font-size: 22px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="poster">
+    <header class="header">
+      <h1>Kinetic Type</h1>
+      <div class="meta">
+        INTERACTIVE LAB / EXP. 001<br>
+        TYPOGRAPHY IN MOTION
+      </div>
+    </header>
+    
+    <main class="stage" id="stage">
+      <canvas id="stageCanvas"></canvas>
+      <div class="stage-overlay" id="modeIndicator">
+        <span class="dot"></span> ACTIVE // BOUNCE
+      </div>
+      <div class="stage-coords" id="coords">RES: -- × --</div>
+    </main>
+    
+    <footer class="controls">
+      <div class="control-group">
+        <label for="textInput">01 / TEXT INPUT</label>
+        <input type="text" id="textInput" value="FORM FOLLOWS MOTION" maxlength="40" autocomplete="off" spellcheck="false" />
+      </div>
+      <div class="control-group">
+        <label>02 / MOTION MODE</label>
+        <div class="btn-row">
+          <button class="mode-btn active" data-mode="bounce">BOUNCE</button>
+          <button class="mode-btn" data-mode="glitch">GLITCH</button>
+          <button class="mode-btn" data-mode="particle">PARTICLE</button>
+        </div>
+      </div>
+      <div class="control-group">
+        <label>03 / PLAYBACK</label>
+        <div class="btn-row">
+          <button id="playPauseBtn" style="flex: 0 0 auto; min-width: 70px;">PAUSE</button>
+          <div class="slider-wrap">
+            <input type="range" id="speedSlider" min="0.2" max="3.0" step="0.1" value="1.0" />
+            <span id="speedValue">1.0x</span>
+          </div>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('stageCanvas');
+    const ctx = canvas.getContext('2d', { alpha: false });
+    const offCanvas = document.createElement('canvas');
+    const offCtx = offCanvas.getContext('2d', { willReadFrequently: true });
+    const coordsEl = document.getElementById('coords');
+
+    const COLORS = {
+      bg: '#ECEAE3',
+      ink: '#0D0D0D',
+      accent: '#0033FF',
+      red: '#FF0033',
+      grid: 'rgba(13, 13, 13, 0.06)'
+    };
+
+    const state = {
+      text: 'FORM FOLLOWS MOTION',
+      mode: 'bounce',
+      playing: true,
+      speed: 1.0,
+      time: 0,
+      width: 0,
+      height: 0,
+      dpr: 1,
+      layout: null,
+      particles: [],
+      particleSize: 4
+    };
+
+    const mouse = { x: -9999, y: -9999, active: false };
+
+    function resize() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      state.dpr = Math.min(window.devicePixelRatio || 1, 2);
+      state.width = rect.width;
+      state.height = rect.height;
+      
+      canvas.width = Math.floor(rect.width * state.dpr);
+      canvas.height = Math.floor(rect.height * state.dpr);
+      ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
+      
+      offCanvas.width = canvas.width;
+      offCanvas.height = canvas.height;
+      offCtx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
+      
+      coordsEl.textContent = `RES: ${Math.floor(rect.width)} × ${Math.floor(rect.height)}`;
+      rebuildLayout();
+    }
+
+    function rebuildLayout() {
+      const maxW = state.width * 0.86;
+      const maxH = state.height * 0.76;
+      const font = '900';
+      const family = "'Helvetica Neue', Helvetica, Arial, sans-serif";
+      
+      let fontSize = Math.min(maxW * 0.25, maxH * 0.5, 260);
+      let lines = [];
+      let lineHeight = 0;
+      
+      while (fontSize > 14) {
+        offCtx.font = `${font} ${fontSize}px ${family}`;
+        const words = (state.text.trim() || 'TYPE SOMETHING').toUpperCase().split(/\s+/);
+        lines = [];
+        let curr = "";
+        
+        for (let w of words) {
+          if (offCtx.measureText(w).width > maxW) {
+            if (curr) { lines.push(curr); curr = ""; }
+            for (let c of w) {
+              if (offCtx.measureText(curr + c).width > maxW && curr) {
+                lines.push(curr); curr = c;
+              } else {
+                curr += c;
+              }
+            }
+          } else {
+            let test = curr ? curr + " " + w : w;
+            if (offCtx.measureText(test).width > maxW && curr) {
+              lines.push(curr); curr = w;
+            } else {
+              curr = test;
+            }
+          }
+        }
+        if (curr) lines.push(curr);
+        
+        lineHeight = fontSize * 1.05;
+        if (lines.length * lineHeight <= maxH) break;
+        fontSize -= 2;
+      }
+      
+      state.layout = { fontSize, lines, lineHeight, font, family };
+      
+      offCtx.clearRect(0, 0, state.width, state.height);
+      offCtx.fillStyle = COLORS.ink;
+      offCtx.font = `${font} ${fontSize}px ${family}`;
+      offCtx.textAlign = 'center';
+      offCtx.textBaseline = 'middle';
+      
+      const startY = state.height / 2 - (lines.length * lineHeight) / 2 + lineHeight / 2;
+      lines.forEach((line, i) => {
+        offCtx.fillText(line, state.width / 2, startY + i * lineHeight);
+      });
+      
+      buildParticles();
+    }
+
+    function buildParticles() {
+      const gap = Math.max(4, Math.floor(Math.min(state.width, state.height) / 110));
+      const step = gap * state.dpr;
+      const imgData = offCtx.getImageData(0, 0, offCanvas.width, offCanvas.height).data;
+      const w = offCanvas.width;
+      const h = offCanvas.height;
+      const particles = [];
+      
+      for (let y = 0; y < h; y += step) {
+        for (let x = 0; x < w; x += step) {
+          const idx = (y * w + x) * 4;
+          if (imgData[idx + 3] > 128) {
+            const tx = x / state.dpr;
+            const ty = y / state.dpr;
+            const angle = Math.random() * Math.PI * 2;
+            const radius = Math.max(state.width, state.height) * (0.6 + Math.random() * 0.6);
+            const scatterX = state.width / 2 + Math.cos(angle) * radius;
+            const scatterY = state.height / 2 + Math.sin(angle) * radius;
+            particles.push({
+              tx, ty, scatterX, scatterY,
+              seed: Math.random() * 100,
+              isAccent: Math.random() < 0.08
+            });
+          }
+        }
+      }
+      state.particles = particles;
+      state.particleSize = Math.max(2, gap * 0.85);
+    }
+
+    function drawGrid() {
+      ctx.fillStyle = COLORS.bg;
+      ctx.fillRect(0, 0, state.width, state.height);
+      
+      ctx.strokeStyle = COLORS.grid;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      const step = 40;
+      for (let x = 0; x < state.width; x += step) {
+        ctx.moveTo(Math.floor(x) + 0.5, 0);
+        ctx.lineTo(Math.floor(x) + 0.5, state.height);
+      }
+      for (let y = 0; y < state.height; y += step) {
+        ctx.moveTo(0, Math.floor(y) + 0.5);
+        ctx.lineTo(state.width, Math.floor(y) + 0.5);
+      }
+      ctx.stroke();
+      
+      ctx.strokeStyle = 'rgba(13,13,13,0.15)';
+      ctx.beginPath();
+      ctx.moveTo(state.width / 2 - 12, state.height / 2);
+      ctx.lineTo(state.width / 2 + 12, state.height / 2);
+      ctx.moveTo(state.width / 2, state.height / 2 - 12);
+      ctx.lineTo(state.width / 2, state.height / 2 + 12);
+      ctx.stroke();
+    }
+
+    function drawBounce() {
+      const { fontSize, lines, lineHeight, font, family } = state.layout;
+      ctx.font = `${font} ${fontSize}px ${family}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      
+      const startY = state.height / 2 - (lines.length * lineHeight) / 2 + lineHeight / 2;
+      const t = state.time;
+      let globalCharIdx = 0;
+      const totalChars = lines.join('').length;
+      
+      lines.forEach((line, li) => {
+        const chars = Array.from(line);
+        const totalW = ctx.measureText(line).width;
+        let currX = state.width / 2 - totalW / 2;
+        const y = startY + li * lineHeight;
+        
+        chars.forEach((char) => {
+          const cw = ctx.measureText(char).width;
+          const cx = currX + cw / 2;
+          currX += cw;
+          
+          let mouseForce = 0;
+          if (mouse.active) {
+            const dx = cx - mouse.x;
+            const dy = y - mouse.y;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            if (dist < 110) mouseForce = (110 - dist) / 110;
+          }
+          
+          const phase = t * 4 + globalCharIdx * 0.45;
+          const wave = Math.sin(phase);
+          const dy = wave * (fontSize * 0.12) - mouseForce * 40;
+          const scaleX = 1 - wave * 0.08 + mouseForce * 0.35;
+          const scaleY = 1 + wave * 0.12 + mouseForce * 0.35;
+          const rot = Math.cos(phase * 0.5) * 0.06 + (mouseForce * (cx > mouse.x ? 0.25 : -0.25));
+          
+          ctx.save();
+          ctx.translate(cx, y + dy);
+          ctx.rotate(rot);
+          ctx.scale(scaleX, scaleY);
+          
+          const accentIdx = Math.floor(t * 6) % (totalChars + 8);
+          if (globalCharIdx === accentIdx || mouseForce > 0.25) {
+            ctx.fillStyle = COLORS.accent;
+          } else {
+            ctx.fillStyle = COLORS.ink;
+          }
+          
+          ctx.fillText(char, 0, 0);
+          ctx.restore();
+          globalCharIdx++;
+        });
+      });
+    }
+
+    function drawGlitch() {
+      const t = state.time;
+      const pulseFreq = 0.6 + state.speed * 0.25;
+      const cycle = Math.sin(t * pulseFreq);
+      const isBurst = cycle > 0.95 || (mouse.active && Math.random() < 0.15);
+      const intensity = isBurst ? 1 : Math.max(0, (cycle - 0.75) * 0.4);
+      
+      ctx.save();
+      
+      const split = 2 + intensity * 24;
+      ctx.globalCompositeOperation = 'multiply';
+      
+      ctx.fillStyle = COLORS.red;
+      ctx.drawImage(offCanvas, -split, 0, state.width, state.height);
+      
+      ctx.fillStyle = COLORS.accent;
+      ctx.drawImage(offCanvas, split, 0, state.width, state.height);
+      
+      ctx.fillStyle = COLORS.ink;
+      ctx.globalAlpha = 0.25 + (1 - intensity) * 0.75;
+      ctx.drawImage(offCanvas, 0, 0, state.width, state.height);
+      
+      ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = 'source-over';
+      
+      if (intensity > 0.05) {
+        const slices = Math.floor(3 + intensity * 12);
+        for (let i = 0; i < slices; i++) {
+          const sy = Math.random() * state.height;
+          const sh = 4 + Math.random() * 45 * intensity;
+          const dx = (Math.random() - 0.5) * 140 * intensity;
+          ctx.drawImage(
+            offCanvas, 
+            0, sy * state.dpr, offCanvas.width, sh * state.dpr,
+            dx, sy, state.width, sh
+          );
+        }
+        
+        if (isBurst) {
+          ctx.fillStyle = COLORS.ink;
+          const barY = Math.random() * state.height;
+          ctx.fillRect(0, barY, state.width, 2 + Math.random() * 8);
+          if (Math.random() < 0.5) {
+            ctx.fillStyle = COLORS.accent;
+            ctx.fillRect(0, Math.random() * state.height, state.width * Math.random(), 4);
+          }
+        }
+      }
+      
+      ctx.restore();
+    }
+
+    function drawParticle() {
+      const t = state.time;
+      const rawMorph = (Math.sin(t * 1.1 - Math.PI / 2) + 1) / 2;
+      const ease = rawMorph < 0.5 
+        ? 4 * rawMorph * rawMorph * rawMorph 
+        : 1 - Math.pow(-2 * rawMorph + 2, 3) / 2;
+        
+      const size = state.particleSize;
+      const particles = state.particles;
+      
+      const renderBatch = (isAccent) => {
+        ctx.fillStyle = isAccent ? COLORS.accent : COLORS.ink;
+        for (let i = 0; i < particles.length; i++) {
+          const p = particles[i];
+          if (p.isAccent !== isAccent) continue;
+          
+          let x = p.scatterX + (p.tx - p.scatterX) * ease;
+          let y = p.scatterY + (p.ty - p.scatterY) * ease;
+          
+          x += Math.sin(t * 2 + p.ty * 0.025 + p.seed) * 5 * ease;
+          y += Math.cos(t * 2 + p.tx * 0.025 + p.seed) * 5 * ease;
+          
+          if (mouse.active) {
+            const dx = x - mouse.x;
+            const dy = y - mouse.y;
+            const d = Math.sqrt(dx * dx + dy * dy);
+            if (d < 100 && d > 0) {
+              const force = (100 - d) / 100;
+              x += (dx / d) * force * 70;
+              y += (dy / d) * force * 70;
+            }
+          }
+          ctx.fillRect(x, y, size, size);
+        }
+      };
+      
+      renderBatch(false);
+      renderBatch(true);
+    }
+
+    let lastTime = performance.now();
+    function animate(now) {
+      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      lastTime = now;
+      
+      if (state.playing) {
+        state.time += dt * state.speed;
+      }
+      
+      drawGrid();
+      if (state.mode === 'bounce') drawBounce();
+      else if (state.mode === 'glitch') drawGlitch();
+      else if (state.mode === 'particle') drawParticle();
+      
+      requestAnimationFrame(animate);
+    }
+
+    function initEvents() {
+      const textInput = document.getElementById('textInput');
+      const modeBtns = document.querySelectorAll('.mode-btn');
+      const playPauseBtn = document.getElementById('playPauseBtn');
+      const speedSlider = document.getElementById('speedSlider');
+      const speedValue = document.getElementById('speedValue');
+      const modeIndicator = document.getElementById('modeIndicator');
+      
+      textInput.addEventListener('input', (e) => {
+        state.text = e.target.value;
+        rebuildLayout();
+      });
+      
+      modeBtns.forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          modeBtns.forEach(b => b.classList.remove('active'));
+          e.target.classList.add('active');
+          state.mode = e.target.dataset.mode;
+          modeIndicator.innerHTML = `<span class="dot"></span> ACTIVE // ${state.mode.toUpperCase()}`;
+        });
+      });
+      
+      playPauseBtn.addEventListener('click', (e) => {
+        state.playing = !state.playing;
+        e.target.textContent = state.playing ? 'PAUSE' : 'PLAY';
+        e.target.classList.toggle('active', !state.playing);
+      });
+      
+      speedSlider.addEventListener('input', (e) => {
+        state.speed = parseFloat(e.target.value);
+        speedValue.textContent = state.speed.toFixed(1) + 'x';
+      });
+      
+      const updateMouse = (x, y) => {
+        const rect = canvas.getBoundingClientRect();
+        mouse.x = x - rect.left;
+        mouse.y = y - rect.top;
+        mouse.active = true;
+      };
+      
+      canvas.addEventListener('mousemove', e => updateMouse(e.clientX, e.clientY));
+      canvas.addEventListener('mouseleave', () => mouse.active = false);
+      canvas.addEventListener('touchstart', e => updateMouse(e.touches[0].clientX, e.touches[0].clientY), { passive: true });
+      canvas.addEventListener('touchmove', e => updateMouse(e.touches[0].clientX, e.touches[0].clientY), { passive: true });
+      canvas.addEventListener('touchend', () => mouse.active = false);
+      
+      window.addEventListener('resize', () => {
+        clearTimeout(window.resizeTimer);
+        window.resizeTimer = setTimeout(resize, 150);
+      });
+    }
+
+    resize();
+    initEvents();
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>

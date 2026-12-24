@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>A* 寻路算法可视化游乐场</title>
+<style>
+  :root {
+    --bg: #0b1121;
+    --panel: #151f33;
+    --panel-border: #26334d;
+    --text: #f1f5f9;
+    --text-muted: #94a3b8;
+    
+    --cell-empty: #1e293b;
+    --cell-hover: #334155;
+    --cell-wall: #475569;
+    --cell-start: #10b981;
+    --cell-end: #f43f5e;
+    --cell-open: #0284c7;
+    --cell-closed: #4338ca;
+    --cell-path: #facc15;
+    
+    --accent: #3b82f6;
+    --accent-hover: #2563eb;
+    --success: #10b981;
+    --error: #f43f5e;
+    
+    --radius: 12px;
+    --shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.5);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    padding: 0;
+    background: radial-gradient(circle at top center, #162238 0%, var(--bg) 70%);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .app {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 24px 20px 40px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  /* Header */
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .title-group h1 {
+    margin: 0;
+    font-size: 1.6rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .title-group h1::before {
+    content: '';
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    background: var(--cell-path);
+    box-shadow: 0 0 12px var(--cell-path);
+  }
+  .title-group p {
+    margin: 6px 0 0;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+  }
+
+  /* Controls */
+  .controls {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: var(--radius);
+    padding: 14px 18px;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+    box-shadow: var(--shadow);
+  }
+
+  .control-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .control-label {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  .segmented {
+    display: inline-flex;
+    background: #0f172a;
+    border: 1px solid var(--panel-border);
+    border-radius: 8px;
+    padding: 3px;
+  }
+  .segmented button {
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    padding: 6px 12px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    touch-action: manipulation;
+  }
+  .segmented button.active {
+    background: var(--accent);
+    color: #fff;
+    box-shadow: 0 2px 8px rgba(59, 130, 246, 0.4);
+  }
+
+  .speed-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  input[type="range"] {
+    -webkit-appearance: none;
+    width: 110px;
+    height: 4px;
+    background: #334155;
+    border-radius: 2px;
+    outline: none;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--accent);
+    cursor: pointer;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+  }
+  .speed-val {
+    font-variant-numeric: tabular-nums;
+    font-size: 0.8rem;
+    color: var(--text);
+    min-width: 56px;
+  }
+
+  .divider {
+    width: 1px;
+    height: 24px;
+    background: var(--panel-border);
+    margin: 0 2px;
+  }
+
+  .btn-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-left: auto;
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border: 1px solid var(--panel-border);
+    background: #1e293b;
+    color: var(--text);
+    padding: 8px 13px;
+    border-radius: 8px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    touch-action: manipulation;
+    user-select: none;
+  }
+  .btn:hover:not(:disabled) {
+    background: #334155;
+    border-color: #475569;
+    transform: translateY(-1px);
+  }
+  .btn:active:not(:disabled) { transform: translateY(0); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn svg { width: 15px; height: 15px; fill: currentColor; }
+  .btn.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+    box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+  }
+  .btn.primary:hover:not(:disabled) {
+    background: var(--accent-hover);
+    border-color: var(--accent-hover);
+  }
+
+  /* Main Layout */
+  .main {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 280px;
+    gap: 20px;
+    align-items: start;
+  }
+
+  /* Grid Canvas */
+  .canvas-card {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: var(--radius);
+    padding: 14px;
+    box-shadow: var(--shadow);
+    min-width: 0;
+  }
+  .grid {
+    width: 100%;
+    aspect-ratio: 28 / 18;
+    display: grid;
+    grid-template-columns: repeat(28, 1fr);
+    grid-template-rows: repeat(18, 1fr);
+    gap: 2px;
+    background: #0f172a;
+    border-radius: 8px;
+    padding: 2px;
+    touch-action: none; /* 防止触摸拖拽时页面滚动 */
+  }
+  .cell {
+    background: var(--cell-empty);
+    border-radius: 3px;
+    transition: background-color 0.12s ease, transform 0.12s ease, box-shadow 0.12s ease;
+    position: relative;
+  }
+  .cell:hover:not(.wall):not(.start):not(.end) {
+    background: var(--cell-hover);
+  }
+  .cell.wall {
+    background: var(--cell-wall);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 0 1px 3px rgba(0,0,0,0.3);
+  }
+  .cell.start, .cell.end {
+    z-index: 3;
+  }
+  .cell.start {
+    background: var(--cell-start);
+    box-shadow: 0 0 12px rgba(16, 185, 129, 0.5), inset 0 1px 0 rgba(255,255,255,0.3);
+  }
+  .cell.start::after, .cell.end::after {
+    content: '';
+    position: absolute;
+    inset: 30%;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.85);
+  }
+  .cell.end {
+    background: var(--cell-end);
+    box-shadow: 0 0 12px rgba(244, 63, 94, 0.5), inset 0 1px 0 rgba(255,255,255,0.3);
+  }
+  .cell.open {
+    background: var(--cell-open);
+  }
+  .cell.closed {
+    background: var(--cell-closed);
+  }
+  .cell.path {
+    background: var(--cell-path);
+    box-shadow: 0 0 10px rgba(250, 204, 21, 0.55);
+    z-index: 2;
+    animation: pop 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  @keyframes pop {
+    0% { transform: scale(0.4); }
+    100% { transform: scale(1); }
+  }
+
+  /* Sidebar */
+  .sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: var(--radius);
+    padding: 16px;
+    box-shadow: var(--shadow);
+  }
+  .card-title {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+    font-weight: 700;
+    margin: 0 0 12px;
+  }
+
+  .status-badge {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: #0f172a;
+    border: 1px solid var(--panel-border);
+    transition: all 0.2s;
+  }
+  .status-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--text-muted);
+    flex-shrink: 0;
+  }
+  .status-badge.running { color: #38bdf8; border-color: rgba(56,189,248,0.3); }
+  .status-badge.running .status-dot { background: #38bdf8; box-shadow: 0 0 8px #38bdf8; animation: pulse 1.2s infinite; }
+  .status-badge.paused { color: #fbbf24; border-color: rgba(251,191,36,0.3); }
+  .status-badge.paused .status-dot { background: #fbbf24; }
+  .status-badge.success { color: var(--success); border-color: rgba(16,185,129,0.3); }
+  .status-badge.success .status-dot { background: var(--success); box-shadow: 0 0 8px var(--success); }
+  .status-badge.error { color: var(--error); border-color: rgba(244,63,94,0.3); }
+  .status-badge.error .status-dot { background: var(--error); box-shadow: 0 0 8px var(--error); }
+  @keyframes pulse { 50% { opacity: 0.4; transform: scale(0.8); } }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .stat-box {
+    background: #0f172a;
+    border: 1px solid var(--panel-border);
+    border-radius: 8px;
+    padding: 10px;
+  }
+  .stat-box.full { grid-column: 1 / -1; }
+  .stat-label { font-size: 0.72rem; color: var(--text-muted); margin-bottom: 4px; }
+  .stat-value { font-size: 1.25rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+  .legend {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 12px;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+  }
+  .legend-color {
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+    flex-shrink: 0;
+  }
+
+  .tips {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    line-height: 1.6;
+    margin: 0;
+  }
+  .tips strong { color: var(--text); font-weight: 600; }
+
+  /* Responsive */
+  @media (max-width: 860px) {
+    .main { grid-template-columns: 1fr; }
+    .sidebar { display: grid; grid-template-columns: 1fr 1fr; }
+    .sidebar .card:first-child { grid-column: 1 / -1; }
+    .btn-row { margin-left: 0; width: 100%; }
+    .btn { flex: 1; }
+    .btn.primary { flex: 1.5; }
+  }
+  @media (max-width: 560px) {
+    .app { padding: 16px 12px 30px; gap: 14px; }
+    .title-group h1 { font-size: 1.3rem; }
+    .controls { padding: 12px; gap: 12px; }
+    .divider { display: none; }
+    .control-group { width: 100%; justify-content: space-between; }
+    .speed-wrap { flex: 1; justify-content: flex-end; }
+    input[type="range"] { width: 100%; max-width: 130px; }
+    .grid { gap: 1px; padding: 1px; }
+    .sidebar { grid-template-columns: 1fr; }
+    .btn { padding: 9px 8px; font-size: 0.78rem; gap: 4px; }
+    .btn svg { width: 14px; height: 14px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <header>
+    <div class="title-group">
+      <h1>A* 寻路算法可视化</h1>
+      <p>交互式探索启发式搜索 · 实时观察节点评估与最短路径生成</p>
+    </div>
+  </header>
+
+  <div class="controls">
+    <div class="control-group">
+      <span class="control-label">移动方向</span>
+      <div class="segmented" id="modeSwitch">
+        <button data-diag="false" class="active">4 向</button>
+        <button data-diag="true">8 向</button>
+      </div>
+    </div>
+    <div class="divider"></div>
+    <div class="control-group speed-wrap">
+      <span class="control-label">速度</span>
+      <input type="range" id="speedSlider" min="5" max="300" value="60">
+      <span class="speed-val" id="speedVal">60 步/秒</span>
+    </div>
+    <div class="divider"></div>
+    <div class="btn-row">
+      <button class="btn primary" id="btnRun" title="运行 / 暂停">
+        <svg id="iconRun" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+        <span id="txtRun">运行</span>
+      </button>
+      <button class="btn" id="btnStep" title="单步执行">
+        <svg viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+        <span>单步</span>
+      </button>
+      <button class="btn" id="btnReset" title="重置搜索状态" disabled>
+        <svg viewBox="0 0 24 24"><path d="M17.65 6.35A7.958 7.958 0 0012 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0112 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
+        <span>重置</span>
+      </button>
+      <button class="btn" id="btnClear" title="清空所有障碍">
+        <svg viewBox="0 0 24 24"><path d="M19 4H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm-8 13H9v-2h2v2zm0-4H9V9h2v4zm0-6H9V5h2v2zm4 10h-2v-2h2v2zm0-4h-2V9h2v4zm0-6h-2V5h2v2z"/></svg>
+        <span>清空</span>
+      </button>
+      <button class="btn" id="btnRandom" title="随机生成障碍">
+        <svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM9 17c-.83 0-1.5-.67-1.5-1.5S8.17 14 9 14s1.5.67 1.5 1.5S9.83 17 9 17zm5-7c-.83 0-1.5-.67-1.5-1.5S13.17 7 14 7s1.5.67 1.5 1.5S14.83 10 14 10zm-2 6c-.83 0-1.5-.67-1.5-1.5S11.17 13 12 13s1.5.67 1.5 1.5S12.83 16 12 16zM7 10c-.83 0-1.5-.67-1.5-1.5S6.17 7 7 7s1.5.67 1.5 1.5S7.83 10 7 10zm10 7c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/></svg>
+        <span>随机</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="canvas-card">
+      <div class="grid" id="grid"></div>
+    </div>
+
+    <aside class="sidebar">
+      <div class="card">
+        <h2 class="card-title">运行状态</h2>
+        <div class="status-badge" id="statusBadge">
+          <span class="status-dot"></span>
+          <span id="statusText">就绪 · 点击运行开始</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title">数据统计</h2>
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="stat-label">已访问节点</div>
+            <div class="stat-value" id="statVisited">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">待探索队列</div>
+            <div class="stat-value" id="statOpen">0</div>
+          </div>
+          <div class="stat-box full">
+            <div class="stat-label">最短路径代价</div>
+            <div class="stat-value" id="statCost">—</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title">图例与操作</h2>
+        <div class="legend">
+          <div class="legend-item"><span class="legend-color" style="background:var(--cell-start)"></span>起点</div>
+          <div class="legend-item"><span class="legend-color" style="background:var(--cell-end)"></span>终点</div>
+          <div class="legend-item"><span class="legend-color" style="background:var(--cell-wall)"></span>障碍物</div>
+          <div class="legend-item"><span class="legend-color" style="background:var(--cell-open)"></span>待探索</div>
+          <div class="legend-item"><span class="legend-color" style="background:var(--cell-closed)"></span>已探索</div>
+          <div class="legend-item"><span class="legend-color" style="background:var(--cell-path)"></span>最短路径</div>
+        </div>
+        <p class="tips" style="margin-top: 14px;">
+          <strong>绘制/擦除：</strong>点击或拖拽空白与墙体。<br>
+          <strong>移动起终点：</strong>直接拖拽绿点或红点。<br>
+          编辑网格会自动重置当前搜索。
+        </p>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+(() => {
+  const COLS = 28;
+  const ROWS = 18;
+  
+  // State
+  let grid = [];
+  let startPos = { r: 8, c: 3 };
+  let endPos = { r: 8, c: 24 };
+  let allowDiagonal = false;
+  let speed = 60; // steps per second
+  
+  let isRunning = false;
+  let isFinished = false;
+  let generator = null;
+  let acc = 0;
+  let lastTime = 0;
+  let dragAction = null; // 'draw' | 'erase' | 'move-start' | 'move-end'
+
+  // DOM
+  const gridEl = document.getElementById('grid');
+  const btnRun = document.getElementById('btnRun');
+  const btnStep = document.getElementById('btnStep');
+  const btnReset = document.getElementById('btnReset');
+  const btnClear = document.getElementById('btnClear');
+  const btnRandom = document.getElementById('btnRandom');
+  const iconRun = document.getElementById('iconRun');
+  const txtRun = document.getElementById('txtRun');
+  const speedSlider = document.getElementById('speedSlider');
+  const speedVal = document.getElementById('speedVal');
+  const modeSwitch = document.getElementById('modeSwitch');
+  const statusBadge = document.getElementById('statusBadge');
+  const statusText = document.getElementById('statusText');
+  const statVisited = document.getElementById('statVisited');
+  const statOpen = document.getElementById('statOpen');
+  const statCost = document.getElementById('statCost');
+
+  const ICON_PLAY = '<path d="M8 5v14l11-7z"/>';
+  const ICON_PAUSE = '<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>';
+
+  // MinHeap for A* Open Set
+  class MinHeap {
+    constructor(compare) {
+      this.data = [];
+      this.compare = compare;
+    }
+    size() { return this.data.length; }
+    push(item) {
+      this.data.push(item);
+      this._bubbleUp(this.data.length - 1);
+    }
+    pop() {
+      if (this.data.length === 0) return null;
+      const top = this.data[0];
+      const end = this.data.pop();
+      if (this.data.length > 0) {
+        this.data[0] = end;
+        this._sinkDown(0);
+      }
+      return top;
+    }
+    _bubbleUp(i) {
+      while (i > 0) {
+        const p = (i - 1) >> 1;
+        if (this.compare(this.data[i], this.data[p]) >= 0) break;
+        [this.data[i], this.data[p]] = [this.data[p], this.data[i]];
+        i = p;
+      }
+    }
+    _sinkDown(i) {
+      const n = this.data.length;
+      while (true) {
+        let smallest = i;
+        const l = 2 * i + 1, r = 2 * i + 2;
+        if (l < n && this.compare(this.data[l], this.data[smallest]) < 0) smallest = l;
+        if (r < n && this.compare(this.data[r], this.data[smallest]) < 0) smallest = r;
+        if (smallest === i) break;
+        [this.data[i], this.data[smallest]] = [this.data[smallest], this.data[i]];
+        i = smallest;
+      }
+    }
+  }
+
+  function initGrid() {
+    gridEl.innerHTML = '';
+    grid = [];
+    const frag = document.createDocumentFragment();
+    for (let r = 0; r < ROWS; r++) {
+      const row = [];
+      for (let c = 0; c < COLS; c++) {
+        const el = document.createElement('div');
+        el.className = 'cell';
+        el.dataset.r = r;
+        el.dataset.c = c;
+        frag.appendChild(el);
+        row.push({
+          r, c, el,
+          isWall: false,
+          isStart: false,
+          isEnd: false,
+          g: Infinity, h: 0, f: Infinity,
+          parent: null,
+          inOpen: false,
+          state: 'empty'
+        });
+      }
+      grid.push(row);
+    }
+    gridEl.appendChild(frag);
+    
+    grid[startPos.r][startPos.c].isStart = true;
+    grid[endPos.r][endPos.c].isEnd = true;
+    
+    // 预置演示障碍
+    for (let r = 2; r <= 13; r++) if (r !== 6) grid[r][9].isWall = true;
+    for (let r = 4; r <= 15; r++) if (r !== 11) grid[r][18].isWall = true;
+    
+    refreshAllClasses();
+  }
+
+  function updateNodeClass(node, isPath = false) {
+    let cls = 'cell';
+    if (node.isStart) cls += ' start';
+    else if (node.isEnd) cls += ' end';
+    else if (node.isWall) cls += ' wall';
+    else if (isPath) cls += ' path';
+    else if (node.state === 'open') cls += ' open';
+    else if (node.state === 'closed') cls += ' closed';
+    node.el.className = cls;
+  }
+
+  function refreshAllClasses() {
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) updateNodeClass(grid[r][c]);
+    }
+  }
+
+  function setStatus(msg, type = '') {
+    statusText.textContent = msg;
+    statusBadge.className = 'status-badge' + (type ? ' ' + type : '');
+  }
+
+  function updateButtons() {
+    btnReset.disabled = !(isRunning || isFinished || generator);
+    if (isRunning) {
+      iconRun.innerHTML = ICON_PAUSE;
+      txtRun.textContent = '暂停';
+      btnStep.disabled = true;
+    } else {
+      iconRun.innerHTML = ICON_PLAY;
+      txtRun.textContent = isFinished ? '重跑' : (generator ? '继续' : '运行');
+      btnStep.disabled = isFinished;
+    }
+  }
+
+  function resetSearch() {
+    isRunning = false;
+    isFinished = false;
+    generator = null;
+    acc = 0;
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const n = grid[r][c];
+        n.g = Infinity; n.h = 0; n.f = Infinity;
+        n.parent = null; n.inOpen = false; n.state = 'empty';
+      }
+    }
+    refreshAllClasses();
+    statVisited.textContent = '0';
+    statOpen.textContent = '0';
+    statCost.textContent = '—';
+    setStatus('就绪 · 点击运行开始');
+    updateButtons();
+  }
+
+  function heuristic(a, b) {
+    const dx = Math.abs(a.c - b.c);
+    const dy = Math.abs(a.r - b.r);
+    if (allowDiagonal) {
+      return dx + dy + (Math.SQRT2 - 2) * Math.min(dx, dy); // Octile distance
+    }
+    return dx + dy; // Manhattan
+  }
+
+  function getNeighbors(node) {
+    const dirs = allowDiagonal
+      ? [[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[-1,1],[1,-1],[1,1]]
+      : [[-1,0],[1,0],[0,-1],[0,1]];
+    const res = [];
+    for (const [dr, dc] of dirs) {
+      const nr = node.r + dr, nc = node.c + dc;
+      if (nr < 0 || nr >= ROWS || nc < 0 || nc >= COLS) continue;
+      const n = grid[nr][nc];
+      if (n.isWall) continue;
+      const isDiagonal = dr !== 0 && dc !== 0;
+      // 防止对角线穿墙角
+      if (isDiagonal && grid[node.r][nc].isWall && grid[nr][node.c].isWall) continue;
+      res.push({ node: n, isDiagonal });
+    }
+    return res;
+  }
+
+  function* astarGenerator() {
+    const startNode = grid[startPos.r][startPos.c];
+    const endNode = grid[endPos.r][endPos.c];
+    
+    startNode.g = 0;
+    startNode.h = heuristic(startNode, endNode);
+    startNode.f = startNode.h;
+    
+    const openHeap = new MinHeap((a, b) => (a.f - b.f) || (a.h - b.h));
+    openHeap.push(startNode);
+    startNode.inOpen = true;
+    startNode.state = 'open';
+    yield { type: 'open', node: startNode, openCount: 1 };
+    
+    let visitedCount = 0;
+    
+    while (openHeap.size() > 0) {
+      const current = openHeap.pop();
+      current.inOpen = false;
+      if (current.state === 'closed') continue; // lazy deletion
+      
+      if (current === endNode) {
+        let path = [];
+        let curr = current;
+        while (curr) { path.push(curr); curr = curr.parent; }
+        path.reverse();
+        for (const p of path) {
+          yield { type: 'path', node: p, visitedCount, openCount: openHeap.size(), cost: current.g };
+        }
+        yield { type: 'found', visitedCount, cost: current.g };
+        return;
+      }
+      
+      current.state = 'closed';
+      visitedCount++;
+      yield { type: 'close', node: current, visitedCount, openCount: openHeap.size() };
+      
+      for (const { node: nb, isDiagonal } of getNeighbors(current)) {
+        if (nb.state === 'closed') continue;
+        const tentativeG = current.g + (isDiagonal ? Math.SQRT2 : 1);
+        if (tentativeG < nb.g) {
+          nb.parent = current;
+          nb.g = tentativeG;
+          nb.h = heuristic(nb, endNode);
+          nb.f = nb.g + nb.h;
+          if (!nb.inOpen) {
+            openHeap.push(nb);
+            nb.inOpen = true;
+            nb.state = 'open';
+            yield { type: 'open', node: nb, visitedCount, openCount: openHeap.size() };
+          } else {
+            openHeap.push(nb); // 允许重复入堆以更新优先级
+            yield { type: 'update', node: nb, visitedCount, openCount: openHeap.size() };
+          }
+        }
+      }
+    }
+    yield { type: 'not_found', visitedCount, openCount: 0 };
+  }
+
+  function applyStep(step) {
+    const { type, node, visitedCount, openCount, cost } = step;
+    if (node) updateNodeClass(node, type === 'path');
+    if (visitedCount !== undefined) statVisited.textContent = visitedCount;
+    if (openCount !== undefined) statOpen.textContent = openCount;
+    if (type === 'found') {
+      statCost.textContent = cost.toFixed(1);
+      isRunning = false;
+      isFinished = true;
+      setStatus(`已找到最短路径！代价 ${cost.toFixed(1)}`, 'success');
+      updateButtons();
+    } else if (type === 'not_found') {
+      statCost.textContent = '无解';
+      isRunning = false;
+      isFinished = true;
+      setStatus('无可行路径，目标被完全阻隔', 'error');
+      updateButtons();
+    }
+  }
+
+  function loop(time) {
+    if (!isRunning) return;
+    const dt = Math.min(time - lastTime, 100);
+    lastTime = time;
+    acc += (dt / 1000) * speed;
+    
+    let steps = Math.floor(acc);
+    if (steps > 40) steps = 40;
+    acc -= steps;
+    
+    for (let i = 0; i < steps; i++) {
+      const res = generator.next();
+      if (res.done) break;
+      applyStep(res.value);
+      if (isFinished) break;
+    }
+    if (isRunning) requestAnimationFrame(loop);
+  }
+
+  function toggleRun() {
+    if (isFinished) resetSearch();
+    isRunning = !isRunning;
+    if (isRunning) {
+      if (!generator) generator = astarGenerator();
+      lastTime = performance.now();
+      setStatus('正在探索节点…', 'running');
+      requestAnimationFrame(loop);
+    } else {
+      setStatus('已暂停 · 可继续或单步', 'paused');
+    }
+    updateButtons();
+  }
+
+  function stepOnce() {
+    if (isFinished) resetSearch();
+    isRunning = false;
+    if (!generator) generator = astarGenerator();
+    const res = generator.next();
+    if (!res.done) {
+      if (!isFinished) setStatus('单步执行中…', 'paused');
+      applyStep(res.value);
+    }
+    updateButtons();
+  }
+
+  // ---------- Interaction ----------
+  function getCellFromPoint(x, y) {
+    const el = document.elementFromPoint(x, y);
+    return el && el.classList.contains('cell') ? el : null;
+  }
+
+  function applyDrag(cellEl) {
+    if (!cellEl) return;
+    const r = +cellEl.dataset.r;
+    const c = +cellEl.dataset.c;
+    const target = grid[r][c];
+    
+    if (dragAction === 'draw') {
+      if (!target.isStart && !target.isEnd && !target.isWall) {
+        target.isWall = true;
+        updateNodeClass(target);
+      }
+    } else if (dragAction === 'erase') {
+      if (target.isWall) {
+        target.isWall = false;
+        updateNodeClass(target);
+      }
+    } else if (dragAction === 'move-start') {
+      if (!target.isWall && !target.isEnd && !target.isStart) {
+        grid[startPos.r][startPos.c].isStart = false;
+        target.isStart = true;
+        startPos = { r, c };
+        refreshAllClasses();
+        resetSearch();
+      }
+    } else if (dragAction === 'move-end') {
+      if (!target.isWall && !target.isStart && !target.isEnd) {
+        grid[endPos.r][endPos.c].isEnd = false;
+        target.isEnd = true;
+        endPos = { r, c };
+        refreshAllClasses();
+        resetSearch();
+      }
+    }
+  }
+
+  gridEl.addEventListener('pointerdown', e => {
+    const cellEl = e.target.closest('.cell');
+    if (!cellEl) return;
+    e.preventDefault();
+    gridEl.setPointerCapture(e.pointerId);
+    
+    const r = +cellEl.dataset.r, c = +cellEl.dataset.c;
+    const n = grid[r][c];
+    if (n.isStart) dragAction = 'move-start';
+    else if (n.isEnd) dragAction = 'move-end';
+    else if (n.isWall) dragAction = 'erase';
+    else dragAction = 'draw';
+    
+    applyDrag(cellEl);
+  });
+
+  gridEl.addEventListener('pointermove', e => {
+    if (!dragAction) return;
+    applyDrag(getCellFromPoint(e.clientX, e.clientY));
+  });
+
+  const endDrag = () => {
+    if (dragAction && dragAction !== 'move-start' && dragAction !== 'move-end') {
+      resetSearch(); // 每次完成绘制/擦除统一重置搜索状态
+    }
+    dragAction = null;
+  };
+  gridEl.addEventListener('pointerup', endDrag);
+  gridEl.addEventListener('pointercancel', endDrag);
+
+  // ---------- Controls ----------
+  btnRun.addEventListener('click', toggleRun);
+  btnStep.addEventListener('click', stepOnce);
+  btnReset.addEventListener('click', resetSearch);
+
+  btnClear.addEventListener('click', () => {
+    for (let r = 0; r < ROWS; r++)
+      for (let c = 0; c < COLS; c++)
+        grid[r][c].isWall = false;
+    resetSearch();
+  });
+
+  btnRandom.addEventListener('click', () => {
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const n = grid[r][c];
+        if (!n.isStart && !n.isEnd) n.isWall = Math.random() < 0.28;
+      }
+    }
+    resetSearch();
+  });
+
+  speedSlider.addEventListener('input', e => {
+    speed = +e.target.value;
+    speedVal.textContent = `${speed} 步/秒`;
+  });
+
+  modeSwitch.addEventListener('click', e => {
+    const btn = e.target.closest('button');
+    if (!btn || btn.classList.contains('active')) return;
+    modeSwitch.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    allowDiagonal = btn.dataset.diag === 'true';
+    resetSearch();
+  });
+
+  // Init
+  initGrid();
+  updateButtons();
+})();
+</script>
+</body>
+</html>

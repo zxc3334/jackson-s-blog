@@ -2,22 +2,32 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import CodeCaseHeader from '../../components/CodeCaseHeader.astro';
 import '../../styles/image-bench.css';
 import '../../styles/code-bench.css';
+import '../../styles/3d-bench.css';
 import { CODE_CASES, type CodeCase } from '../../data/codeEvals';
+import {
+	CODE_BENCH_MODELS,
+	CODE_BENCH_RESULTS,
+	CODE_BENCH_NOTES,
+	type CodeBenchResult,
+} from '../../data/codeBenchModels';
 import { formatBytes } from '../../lib/format';
 import { absoluteUrl, url } from '../../lib/site';
 
-const REF_DIR = path.resolve(process.cwd(), 'src/data/code-evals/ref');
+const MODEL_CODE_DIR = path.resolve(process.cwd(), 'src/data/code-evals/models');
 
+const models = CODE_BENCH_MODELS;
 const frontendCases = CODE_CASES.filter((c) => c.type === 'frontend');
 const backendCases = CODE_CASES.filter((c) => c.type === 'backend');
 
 const backendCode: Record<string, string> = {};
 for (const c of backendCases) {
-	if (c.referenceFile) {
-		backendCode[c.id] = fs.readFileSync(path.join(REF_DIR, c.referenceFile), 'utf8');
+	for (const m of models) {
+		const file = path.join(MODEL_CODE_DIR, m.id, `${c.id}.py`);
+		if (fs.existsSync(file)) {
+			backendCode[`${c.id}-${m.id}`] = fs.readFileSync(file, 'utf8');
+		}
 	}
 }
 
@@ -47,55 +57,134 @@ const FRONTEND_CHECK_LABELS: Record<string, string> = {
 	'mobile.noHorizontalOverflow': '移动端无横向溢出',
 };
 
-function passedCount(c: CodeCase) {
-	return c.checks.filter((ck) => ck.passed).length;
+function fmtDuration(ms: number | null) {
+	if (typeof ms !== 'number' || !Number.isFinite(ms)) return '—';
+	if (ms < 1000) return `${Math.round(ms)}ms`;
+	if (ms < 60000) return `${(ms / 1000).toFixed(1)}s`;
+	return `${Math.floor(ms / 60000)}m ${Math.round((ms % 60000) / 1000)}s`;
 }
+
+function fmtTokens(n: number | null) {
+	if (typeof n !== 'number' || !Number.isFinite(n)) return '—';
+	if (n >= 1000000) return `${(n / 1000000).toFixed(2)}M`;
+	if (n >= 1000) return `${(n / 1000).toFixed(1)}k`;
+	return String(Math.round(n));
+}
+
+function fmtCost(amount: number) {
+	return amount > 0 ? `$${amount.toFixed(3)}` : '免费';
+}
+
+function passedCount(r: CodeBenchResult) {
+	return r.checks.filter((ck) => ck.passed).length;
+}
+
+function median(values: number[]) {
+	const arr = values.filter((v) => Number.isFinite(v)).sort((a, b) => a - b);
+	if (!arr.length) return null;
+	const mid = Math.floor(arr.length / 2);
+	return arr.length % 2 ? arr[mid] : (arr[mid - 1] + arr[mid]) / 2;
+}
+
+function mean(values: number[]) {
+	const arr = values.filter((v) => Number.isFinite(v));
+	if (!arr.length) return 0;
+	return arr.reduce((sum, v) => sum + v, 0) / arr.length;
+}
+
+function resultFor(c: CodeCase, modelId: string) {
+	return CODE_BENCH_RESULTS[c.id][modelId];
+}
+
+function aggregate(modelId: string) {
+	const results = CODE_CASES.map((c) => resultFor(c, modelId));
+	const frontend = frontendCases.map((c) => resultFor(c, modelId));
+	const backend = backendCases.map((c) => resultFor(c, modelId));
+	const checksPassed = results.reduce((sum, r) => sum + passedCount(r), 0);
+	const checksTotal = results.reduce((sum, r) => sum + r.checks.length, 0);
+	const feChecksPassed = frontend.reduce((sum, r) => sum + passedCount(r), 0);
+	const feChecksTotal = frontend.reduce((sum, r) => sum + r.checks.length, 0);
+	const beChecksPassed = backend.reduce((sum, r) => sum + passedCount(r), 0);
+	const beChecksTotal = backend.reduce((sum, r) => sum + r.checks.length, 0);
+	return {
+		passed: results.filter((r) => r.passed).length,
+		checksPassed,
+		checksTotal,
+		frontendPassed: frontend.filter((r) => r.passed).length,
+		backendPassed: backend.filter((r) => r.passed).length,
+		feChecksPassed,
+		feChecksTotal,
+		beChecksPassed,
+		beChecksTotal,
+		medianWall: median(results.map((r) => r.timing.wallMs ?? NaN)),
+		avgOut: Math.round(mean(results.map((r) => r.usage.outputTokens ?? NaN))),
+		avgLines: Math.round(mean(results.map((r) => r.artifact.lines ?? NaN))),
+		avgBytes: Math.round(mean(results.map((r) => r.artifact.bytes ?? NaN))),
+		cost: results.reduce((sum, r) => sum + (r.cost.priced ? r.cost.amount : 0), 0),
+	};
+}
+
+const modelStats = models.map((m) => ({ ...m, ...aggregate(m.id) }));
+const totalTasks = CODE_CASES.length * models.length;
+const totalPassed = modelStats.reduce((sum, s) => sum + s.passed, 0);
+const totalChecksPassed = modelStats.reduce((sum, s) => sum + s.checksPassed, 0);
+const totalChecksTotal = modelStats.reduce((sum, s) => sum + s.checksTotal, 0);
+const totalCost = modelStats.reduce((sum, s) => sum + s.cost, 0);
+const totalFrontendPassed = modelStats.reduce((sum, s) => sum + s.frontendPassed, 0);
+const totalBackendPassed = modelStats.reduce((sum, s) => sum + s.backendPassed, 0);
+const totalFeChecksPassed = modelStats.reduce((sum, s) => sum + s.feChecksPassed, 0);
+const totalBeChecksPassed = modelStats.reduce((sum, s) => sum + s.beChecksPassed, 0);
+const totalBeChecksTotal = modelStats.reduce((sum, s) => sum + s.beChecksTotal, 0);
+const passPct = Math.round((totalPassed / totalTasks) * 100);
 ---
 
 <BaseLayout
-	title="前端 × 后端编程任务评测"
-	description="16 道单文件编程任务（8 前端 HTML + 8 后端 Python）的题库、原始 Prompt、自动校验口径、参考实现 Demo 与实拍截图。"
+	title="Hy4.1 Flash vs DeepSeek V4.1 Flash · 前端 × 后端编程对照"
+	description="Hy4.1 Flash 与 DeepSeek V4.1 Flash 在 16 道单文件编程任务（8 前端 HTML + 8 后端 Python）上的真实对照：统一 Prompt、自动校验、三帧截图、隐藏测试明细与模型代码。"
 	canonical={absoluteUrl('code-bench/', Astro.site)}
 	wide
 >
 	<header class="bench-hero">
 		<div class="bench-hero__eyebrow">
-			<span>Code Benchmark · F01–F08 / B01–B08</span>
+			<span>Code Benchmark · F01–F08 / B01–B08 · 2 Models</span>
 			<a href={url('posts/frontend-backend-coding-benchmark/')}>查看评测说明文章 →</a>
 		</div>
-		<h1>前端 × 后端编程任务基准</h1>
+		<h1>Hy4.1 Flash vs DeepSeek V4.1 Flash · 编程对照</h1>
 		<p class="bench-hero__desc">
-			16 道单文件编程任务：8 道前端（单文件 HTML）与 8 道后端（单文件 Python 3 标准库模块）。
-			每题保留原始 Prompt、验收检查点、自动校验结果与参考实现；前端提供三帧实拍截图与可交互 Demo，后端提供 62 组隐藏测试明细与完整参考代码。
+			两个模型在完全相同的 <strong>8 道前端（单文件 HTML）+ 8 道后端（单文件 Python 3 标准库模块）</strong>任务上各生成一次：
+			前端由 ego lite（Chromium）以 <code>file://</code> 打开，在桌面 1280×800 与手机 375×812 下检查渲染、报错与横向溢出并截取三帧实拍；
+			后端在独立子进程中运行 62 组隐藏测试。本页并排展示两模型的三帧截图 / Demo、隐藏测试明细、模型代码、耗时与 tokens。
 		</p>
 
 		<div class="bench-stats">
 			<div class="bench-stat">
-				<span class="bench-stat__label">题库规模</span>
-				<strong class="bench-stat__value">8 前端 + 8 后端</strong>
-				<span class="bench-stat__sub">16 道单文件任务 · 统一 System Prompt</span>
+				<span class="bench-stat__label">模型 × 题目</span>
+				<strong class="bench-stat__value">2 模型 · 16 题</strong>
+				<span class="bench-stat__sub">{totalTasks} 份真实产物 · 每题一次生成</span>
 			</div>
 			<div class="bench-stat">
-				<span class="bench-stat__label">前端自动校验</span>
-				<strong class="bench-stat__value">{frontendCases.length} 题 · {totalFrontendChecks} 项</strong>
-				<span class="bench-stat__sub">双端截图 · 0 报错 · 0 横向溢出</span>
+				<span class="bench-stat__label">自动校验通过</span>
+				<strong class="bench-stat__value">{totalPassed} / {totalTasks} 题</strong>
+				<span class="bench-stat__sub">{passPct}% · 前端 {totalFrontendPassed}/16 题 · 后端 {totalBackendPassed}/16 题</span>
 			</div>
 			<div class="bench-stat">
-				<span class="bench-stat__label">后端隐藏测试</span>
-				<strong class="bench-stat__value">{backendCases.length} 题 · {totalHiddenTests} 组</strong>
-				<span class="bench-stat__sub">纯标准库 · 含协议 / 并发 / 随机性质测试</span>
+				<span class="bench-stat__label">检查项通过</span>
+				<strong class="bench-stat__value">{totalChecksPassed} / {totalChecksTotal} 项</strong>
+				<span class="bench-stat__sub">前端 {totalFeChecksPassed}/80 · 后端 {totalBeChecksPassed}/{totalBeChecksTotal} 组</span>
 			</div>
 			<div class="bench-stat">
-				<span class="bench-stat__label">参考实现自检</span>
-				<strong class="bench-stat__value">16 / 16 通过</strong>
-				<span class="bench-stat__sub">npm test · 不调用任何模型 API</span>
+				<span class="bench-stat__label">总费用</span>
+				<strong class="bench-stat__value">{fmtCost(totalCost)}</strong>
+				<span class="bench-stat__sub">Hy4.1 Flash 免费 · DeepSeek V4.1 Flash {fmtCost(modelStats[1]?.cost ?? 0)}</span>
 			</div>
 		</div>
 	</header>
 
 	<div class="code-notice">
 		<strong>数据说明：</strong>
-		本页当前展示的是<strong>参考实现（reference）</strong>的 Prompt、自动校验结果、截图与 Demo（来自离线自检 / mock 演示运行），用于展示题库与验收口径，不代表真实模型的横向成绩。真实模型对照数据将在 <code>model-evals</code> 管线运行后补充。
+		本页为 <strong>Hy4.1 Flash</strong> 与 <strong>DeepSeek V4.1 Flash</strong> 的真实运行结果（<code>model-evals</code> 合并运行 2026-12-24）：
+		两模型均使用 <code>reasoning_effort=high</code>、相同的 System Prompt 与题目 Prompt，每题一次生成，不做手工修改。
+		DeepSeek 的 F05–F07 首次运行在 64000 <code>max_tokens</code> 处截断或超时，已用 160000 重跑并替换，页面上以「160k max_tokens 重跑」标出。
 	</div>
 
 	<section class="bench-toolbar" aria-label="案例筛选与快速跳转">
@@ -136,6 +225,56 @@ function passedCount(c: CodeCase) {
 	<section class="code-index" id="overview">
 		<div class="code-section-head">
 			<div>
+				<div class="code-kicker">00 / Model Overview</div>
+				<h2>模型总览</h2>
+			</div>
+			<p>
+				自动指标与人工观感分开看：先看通过率、检查项、耗时与 tokens，再结合每道题下方的三帧截图、Demo 与隐藏测试明细。
+			</p>
+		</div>
+		<div class="threed-compare">
+			{
+				modelStats.map((s) => (
+					<div class={`bench-card threed-build threed-build--${s.tone} code-model-card`}>
+						<header class="threed-build__head">
+							<div>
+								<div class="threed-build__model">
+									<i class="threed-dot" />
+									<strong>{s.label}</strong>
+								</div>
+								<div class="threed-build__sub">{s.sub}</div>
+							</div>
+							<span class:list={['bench-badge', s.passed === CODE_CASES.length ? 'badge--pass' : 'badge--partial']}>
+								{s.passed}/{CODE_CASES.length} 通过
+							</span>
+						</header>
+						<div class="threed-metrics">
+							<span class="threed-chip">
+								自动校验 {s.passed}/{CODE_CASES.length} · {Math.round((s.passed / CODE_CASES.length) * 100)}%
+							</span>
+							<span class="threed-chip">
+								检查项 {s.checksPassed}/{s.checksTotal}
+							</span>
+							<span class="threed-chip">中位耗时 {fmtDuration(s.medianWall)}</span>
+							<span class="threed-chip">平均输出 {fmtTokens(s.avgOut)} tok</span>
+							<span class="threed-chip">
+								平均产物 {s.avgLines} 行 · {formatBytes(s.avgBytes)}
+							</span>
+							<span class="threed-chip">费用 {fmtCost(s.cost)}</span>
+						</div>
+						<p class="code-action-note">
+							前端 {s.frontendPassed}/8 题（{s.feChecksPassed}/{s.feChecksTotal} 项） · 后端 {s.backendPassed}/8 题（
+							{s.beChecksPassed}/{s.beChecksTotal} 组）
+						</p>
+					</div>
+				))
+			}
+		</div>
+	</section>
+
+	<section class="code-index" id="case-index">
+		<div class="code-section-head">
+			<div>
 				<div class="code-kicker">01 / Case Index</div>
 				<h2>题库总览</h2>
 			</div>
@@ -152,8 +291,8 @@ function passedCount(c: CodeCase) {
 							<th>类型</th>
 							<th>案例</th>
 							<th>能力标签</th>
-							<th>自动校验</th>
-							<th>参考实现</th>
+							<th>{models[0].label}</th>
+							<th>{models[1].label}</th>
 						</tr>
 					</thead>
 					<tbody>
@@ -180,14 +319,22 @@ function passedCount(c: CodeCase) {
 											))}
 										</div>
 									</td>
-									<td>
-										{c.type === 'frontend'
-											? `${c.checks.length} 项检查`
-											: `${c.tests?.total ?? 0} 组隐藏测试`}
-									</td>
-									<td class="code-table-nowrap">
-										{c.artifact.lines ?? '—'} 行 · {formatBytes(c.artifact.bytes)}
-									</td>
+									{models.map((m) => {
+										const r = resultFor(c, m.id);
+										const passed = passedCount(r);
+										return (
+											<td class="code-table-nowrap">
+												<span
+													class:list={[
+														'bench-badge',
+														r.passed ? 'badge--pass' : 'badge--fail',
+													]}
+												>
+													{passed}/{r.checks.length}
+												</span>
+											</td>
+										);
+									})}
 								</tr>
 							))
 						}
@@ -201,94 +348,155 @@ function passedCount(c: CodeCase) {
 		<div class="bench-dimension__head">
 			<h2>02 · 前端案例（F01–F08）</h2>
 			<p>
-				每题要求输出单个自包含 HTML 文件；使用 ego lite（Chromium）以 <code>file://</code> 打开，分别在桌面 1280×800 与手机 375×812 校验渲染、控制台报错与横向溢出，并截取首屏、交互帧与移动端三张实拍图。
+				每题要求输出单个自包含 HTML 文件；使用 ego lite（Chromium）以 <code>file://</code> 打开，分别在桌面 1280×800 与手机 375×812 校验渲染、控制台报错与横向溢出，并截取首屏、交互帧与移动端三张实拍图。左列为 {models[0].label}，右列为 {models[1].label}。
 			</p>
 		</div>
 
 		{
-			frontendCases.map((c) => {
-				const shots = c.screenshots!;
-				const passed = passedCount(c);
-				const captionBase = `${c.id} ${c.title} · 参考实现`;
-				return (
-					<article class="bench-card code-card" id={`case-${c.id.toLowerCase()}`} data-case-type="frontend">
-						<CodeCaseHeader item={c} badge={`自动校验 ${passed}/${c.checks.length}`} />
-
-						<div
-							class="frame-viewer"
-							data-viewer
-							data-frame="initial"
-							data-caption-base={captionBase}
-						>
-							<div class="viewer-bar">
-								<div class="frame-btns" role="tablist" aria-label={`${c.id} 截图帧切换`}>
-									<button type="button" class="frame-btn is-on" data-frame-btn="initial">
-										首屏
-									</button>
-									<button type="button" class="frame-btn" data-frame-btn="active">
-										交互帧
-									</button>
-									<button type="button" class="frame-btn" data-frame-btn="mobile">
-										移动端
-									</button>
-								</div>
-								<span class="frame-chip">首屏 · 1280×800</span>
+			frontendCases.map((c) => (
+				<article class="bench-card code-card threed-card" id={`case-${c.id.toLowerCase()}`} data-case-type="frontend">
+					<header class="bench-card__head">
+						<div class="bench-card__title-row">
+							<span class="bench-id">{c.id}</span>
+							<span class="code-type-badge code-type-badge--frontend">前端 · HTML</span>
+							<h3>{c.title}</h3>
+						</div>
+						<div class="bench-card__meta">
+							<div class="code-tags">
+								{c.tags.map((tag) => (
+									<span class="code-tag">{tag}</span>
+								))}
 							</div>
-							<button
-								type="button"
-								class="shot-wrap"
-								data-zoom-src={url(shots.initial)}
-								data-zoom-caption={`${captionBase} · 首屏 · 1280×800`}
-								aria-label={`放大查看 ${c.id} 首屏截图`}
-							>
-								<img
-									class="shot-img"
-									src={url(shots.initial)}
-									data-initial={url(shots.initial)}
-									data-active={url(shots.active)}
-									data-mobile={url(shots.mobile)}
-									alt={`${c.id} ${c.title} 参考实现首屏截图`}
-									loading="lazy"
-									decoding="async"
-								/>
+						</div>
+					</header>
+
+					<div class="bench-prompt">
+						<div class="bench-prompt__bar">
+							<span>题目 Prompt · {c.id}</span>
+							<button type="button" class="bench-copy-btn" data-copy-text={c.prompt}>
+								复制 Prompt
 							</button>
 						</div>
+						<details class="code-prompt-details">
+							<summary>展开 / 收起题目与验收要求</summary>
+							<pre><code>{c.prompt}</code></pre>
+						</details>
+					</div>
 
-						<div class="code-actions">
-							<a class="code-demo-link" href={url(c.demo!)} target="_blank" rel="noopener">
-								打开参考 Demo ↗
-							</a>
-							<span class="code-action-note">
-								单文件 HTML · 内联 CSS / JS · 可直接以 file:// 打开
-							</span>
-						</div>
-
-						<div class="code-checks">
-							<h4>
-								自动校验
-								<span class="code-checks__summary">
-									{passed}/{c.checks.length} 通过
-								</span>
-							</h4>
-							<ul class="check-list">
-								{c.checks.map((ck) => (
-									<li class:list={['check-item', ck.passed ? 'is-pass' : 'is-fail']}>
-										<span class="check-icon" aria-hidden="true">
-											{ck.passed ? '✓' : '✗'}
-										</span>
-										<div class="check-body">
-											<span class="check-name">
-												{FRONTEND_CHECK_LABELS[ck.name] ?? ck.name}
-											</span>
-											{ck.detail && <span class="check-detail">{ck.detail}</span>}
+					<div class="threed-compare">
+						{models.map((m) => {
+							const r = resultFor(c, m.id);
+							const passed = passedCount(r);
+							const shots = r.screenshots!;
+							const captionBase = `${c.id} ${c.title} · ${m.label}`;
+							return (
+								<section class={`threed-build threed-build--${m.tone}`}>
+									<header class="threed-build__head">
+										<div>
+											<div class="threed-build__model">
+												<i class="threed-dot" />
+												<strong>{m.label}</strong>
+											</div>
+											<div class="threed-build__sub">{m.sub}</div>
 										</div>
-									</li>
-								))}
-							</ul>
+										<span
+											class:list={[
+												'bench-badge',
+												passed === r.checks.length ? 'badge--pass' : 'badge--fail',
+											]}
+										>
+											自动校验 {passed}/{r.checks.length}
+										</span>
+									</header>
+
+									<div class="frame-viewer" data-viewer data-frame="initial" data-caption-base={captionBase}>
+										<div class="viewer-bar">
+											<div class="frame-btns" role="tablist" aria-label={`${c.id} ${m.label} 截图帧切换`}>
+												<button type="button" class="frame-btn is-on" data-frame-btn="initial">
+													首屏
+												</button>
+												<button type="button" class="frame-btn" data-frame-btn="active">
+													交互帧
+												</button>
+												<button type="button" class="frame-btn" data-frame-btn="mobile">
+													移动端
+												</button>
+											</div>
+											<span class="frame-chip">首屏 · 1280×800</span>
+										</div>
+										<button
+											type="button"
+											class="shot-wrap"
+											data-zoom-src={url(shots.initial)}
+											data-zoom-caption={`${captionBase} · 首屏 · 1280×800`}
+											aria-label={`放大查看 ${c.id} ${m.label} 首屏截图`}
+										>
+											<img
+												class="shot-img"
+												src={url(shots.initial)}
+												data-initial={url(shots.initial)}
+												data-active={url(shots.active)}
+												data-mobile={url(shots.mobile)}
+												alt={`${c.id} ${c.title} ${m.label} 首屏截图`}
+												loading="lazy"
+												decoding="async"
+											/>
+										</button>
+									</div>
+
+									<div class="code-actions">
+										<a class="code-demo-link" href={url(r.demo!)} target="_blank" rel="noopener">
+											打开 Demo ↗
+										</a>
+										<span class="code-action-note">单文件 HTML · 内联 CSS / JS</span>
+									</div>
+
+									<div class="threed-metrics">
+										<span class="threed-chip">耗时 {fmtDuration(r.timing.wallMs)}</span>
+										<span class="threed-chip">输出 {fmtTokens(r.usage.outputTokens)} tok</span>
+										<span class="threed-chip">
+											产物 {r.artifact.lines ?? '—'} 行 · {formatBytes(r.artifact.bytes)}
+										</span>
+										{r.retried && <span class="threed-chip threed-chip--warn">160k max_tokens 重跑</span>}
+									</div>
+
+									<div class="code-checks">
+										<h4>
+											自动校验
+											<span class="code-checks__summary">
+												{passed}/{r.checks.length} 通过
+											</span>
+										</h4>
+										<ul class="check-list">
+											{r.checks.map((ck) => (
+												<li class:list={['check-item', ck.passed ? 'is-pass' : 'is-fail']}>
+													<span class="check-icon" aria-hidden="true">
+														{ck.passed ? '✓' : '✗'}
+													</span>
+													<div class="check-body">
+														<span class="check-name">{FRONTEND_CHECK_LABELS[ck.name] ?? ck.name}</span>
+														{ck.detail && <span class="check-detail">{ck.detail}</span>}
+													</div>
+												</li>
+											))}
+										</ul>
+									</div>
+								</section>
+							);
+						})}
+					</div>
+
+					<div class="threed-observation">
+						<div class="threed-observation__head">
+							<h4>对比观察</h4>
+							{CODE_BENCH_NOTES[c.id]?.verdict && (
+								<span class="threed-verdict">{CODE_BENCH_NOTES[c.id].verdict}</span>
+							)}
 						</div>
-					</article>
-				);
-			})
+						<p>{CODE_BENCH_NOTES[c.id]?.observation}</p>
+					</div>
+				</article>
+			))
 		}
 	</section>
 
@@ -296,56 +504,124 @@ function passedCount(c: CodeCase) {
 		<div class="bench-dimension__head">
 			<h2>03 · 后端案例（B01–B08）</h2>
 			<p>
-				每题要求输出单个 Python 3 标准库模块；隐藏测试脚本在独立子进程中运行，全部断言通过才算通过。测试覆盖接口契约、边界条件、协议解析、并发安全与随机性质测试，共 {totalHiddenTests} 组。
+				每题要求输出单个 Python 3 标准库模块；隐藏测试脚本在独立子进程中运行，全部断言通过才算通过。测试覆盖接口契约、边界条件、协议解析、并发安全与随机性质测试，共 {totalHiddenTests} 组。左列为 {models[0].label}，右列为 {models[1].label}。
 			</p>
 		</div>
 
 		{
-			backendCases.map((c) => {
-				const passed = passedCount(c);
-				const tests = c.tests ?? { passed, total: c.checks.length };
-				return (
-					<article class="bench-card code-card" id={`case-${c.id.toLowerCase()}`} data-case-type="backend">
-						<CodeCaseHeader item={c} badge={`隐藏测试 ${tests.passed}/${tests.total} 通过`} />
-
-						<div class="code-test-summary">
-							<strong>隐藏测试 {tests.passed}/{tests.total} 全部通过</strong>
-							<span>独立子进程运行 · Python 3 标准库 · 无外部依赖</span>
+			backendCases.map((c) => (
+				<article class="bench-card code-card threed-card" id={`case-${c.id.toLowerCase()}`} data-case-type="backend">
+					<header class="bench-card__head">
+						<div class="bench-card__title-row">
+							<span class="bench-id">{c.id}</span>
+							<span class="code-type-badge code-type-badge--backend">后端 · Python</span>
+							<h3>{c.title}</h3>
 						</div>
-
-						<ul class="check-list check-list--tests">
-							{c.checks.map((ck) => (
-								<li class:list={['check-item', ck.passed ? 'is-pass' : 'is-fail']}>
-									<span class="check-icon" aria-hidden="true">
-										{ck.passed ? '✓' : '✗'}
-									</span>
-									<div class="check-body">
-										<span class="check-name">{ck.name}</span>
-										{ck.detail && <span class="check-detail">{ck.detail}</span>}
-									</div>
-								</li>
-							))}
-						</ul>
-
-						<details class="code-details">
-							<summary>
-								查看参考实现 · {c.referenceFile} · {c.artifact.lines ?? '—'} 行 · {formatBytes(c.artifact.bytes)}
-							</summary>
-							<div class="code-block-bar">
-								<span>Python 3 · 仅标准库</span>
-								<button
-									type="button"
-									class="bench-copy-btn"
-									data-copy-target={`#code-${c.id}`}
-								>
-									复制代码
-								</button>
+						<div class="bench-card__meta">
+							<div class="code-tags">
+								{c.tags.map((tag) => (
+									<span class="code-tag">{tag}</span>
+								))}
 							</div>
-							<pre id={`code-${c.id}`} class="code-block"><code>{backendCode[c.id]}</code></pre>
+						</div>
+					</header>
+
+					<div class="bench-prompt">
+						<div class="bench-prompt__bar">
+							<span>题目 Prompt · {c.id}</span>
+							<button type="button" class="bench-copy-btn" data-copy-text={c.prompt}>
+								复制 Prompt
+							</button>
+						</div>
+						<details class="code-prompt-details">
+							<summary>展开 / 收起题目与验收要求</summary>
+							<pre><code>{c.prompt}</code></pre>
 						</details>
-					</article>
-				);
-			})
+					</div>
+
+					<div class="threed-compare">
+						{models.map((m) => {
+							const r = resultFor(c, m.id);
+							const tests = r.tests ?? { passed: passedCount(r), total: r.checks.length };
+							const allPass = tests.passed === tests.total;
+							return (
+								<section class={`threed-build threed-build--${m.tone}`}>
+									<header class="threed-build__head">
+										<div>
+											<div class="threed-build__model">
+												<i class="threed-dot" />
+												<strong>{m.label}</strong>
+											</div>
+											<div class="threed-build__sub">{m.sub}</div>
+										</div>
+										<span class:list={['bench-badge', allPass ? 'badge--pass' : 'badge--fail']}>
+											隐藏测试 {tests.passed}/{tests.total}
+										</span>
+									</header>
+
+									<div class:list={['code-test-summary', !allPass && 'is-fail']}>
+										<strong>
+											隐藏测试 {tests.passed}/{tests.total} {allPass ? '全部通过' : '未通过'}
+										</strong>
+										<span>独立子进程运行 · Python 3 标准库 · 无外部依赖</span>
+									</div>
+
+									<ul class="check-list check-list--tests">
+										{r.checks.map((ck) => (
+											<li class:list={['check-item', ck.passed ? 'is-pass' : 'is-fail']}>
+												<span class="check-icon" aria-hidden="true">
+													{ck.passed ? '✓' : '✗'}
+												</span>
+												<div class="check-body">
+													<span class="check-name">{ck.name}</span>
+													{ck.detail && <span class="check-detail">{ck.detail}</span>}
+												</div>
+											</li>
+										))}
+									</ul>
+
+									<div class="threed-metrics">
+										<span class="threed-chip">耗时 {fmtDuration(r.timing.wallMs)}</span>
+										<span class="threed-chip">输出 {fmtTokens(r.usage.outputTokens)} tok</span>
+										<span class="threed-chip">
+											产物 {r.artifact.lines ?? '—'} 行 · {formatBytes(r.artifact.bytes)}
+										</span>
+										{r.retried && <span class="threed-chip threed-chip--warn">160k max_tokens 重跑</span>}
+									</div>
+
+									<details class="code-details">
+										<summary>
+											查看模型生成的代码 · {c.id}.py · {r.artifact.lines ?? '—'} 行 ·{' '}
+											{formatBytes(r.artifact.bytes)}
+										</summary>
+										<div class="code-block-bar">
+											<span>Python 3 · 仅标准库 · 模型原始输出</span>
+											<button
+												type="button"
+												class="bench-copy-btn"
+												data-copy-target={`#code-${c.id}-${m.tone}`}
+											>
+												复制代码
+											</button>
+										</div>
+										<pre id={`code-${c.id}-${m.tone}`} class="code-block"><code>{backendCode[`${c.id}-${m.id}`]}</code></pre>
+									</details>
+								</section>
+							);
+						})}
+					</div>
+
+					<div class="threed-observation">
+						<div class="threed-observation__head">
+							<h4>对比观察</h4>
+							{CODE_BENCH_NOTES[c.id]?.verdict && (
+								<span class="threed-verdict">{CODE_BENCH_NOTES[c.id].verdict}</span>
+							)}
+						</div>
+						<p>{CODE_BENCH_NOTES[c.id]?.observation}</p>
+					</div>
+				</article>
+			))
 		}
 	</section>
 
@@ -382,13 +658,13 @@ function passedCount(c: CodeCase) {
 			</div>
 
 			<div class="bench-card code-method-card">
-				<h3>参考实现与复现</h3>
+				<h3>模型与调用配置</h3>
 				<ul>
-					<li>以下命令在 <code>model-evals</code> 项目根目录执行（本页数据与截图来自该项目）。</li>
-					<li><code>npm test</code>：不调用任何 API，验证 16 个参考实现全部通过自动校验。</li>
-					<li><code>npm run demo</code>：用 mock 模型离线跑完整管线（生成截图、盲评页与报告站）。</li>
-					<li><code>npm run eval -- --models &lt;id&gt;</code>：接入真实模型 API 运行同一题库。</li>
-					<li>当前展示页使用参考实现自检数据；真实模型结果将以同一口径补充对照。</li>
+					<li>两模型均通过本机 <code>magpie</code> 网关的 OpenAI 兼容接口调用，<code>reasoning_effort=high</code>，每题一次生成。</li>
+					<li><strong>Hy4.1 Flash</strong>：<code>workbuddy-ai/hy4.1-flash</code>，<code>max_tokens=64000</code>（模型上限），免费。</li>
+					<li><strong>DeepSeek V4.1 Flash</strong>：<code>workbuddy-ai/deepseek-v4.1-flash</code>，<code>max_tokens=160000</code>（F05–F07 重跑；其余题 64000），约 $0.15 / $0.60 per M tokens。</li>
+					<li>运行记录：<code>2026-12-24-fb-hy41-vs-ds41-merged</code>（基础运行 + F05–F07 重跑合并）。</li>
+					<li>复现：<code>npm run eval -- --models hy4.1-flash,deepseek-v4.1-flash --cases B01,B02,B03,B04,B05,B06,B07,B08,F01,F02,F03,F04,F05,F06,F07,F08 --run-id &lt;run-id&gt;</code>。</li>
 				</ul>
 			</div>
 		</div>

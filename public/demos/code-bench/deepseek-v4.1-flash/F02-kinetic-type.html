@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KINETIC · TYPE — 动效排版实验</title>
+<style>
+  :root{
+    --bg:#0d0d0b;
+    --ink:#f2efe6;
+    --muted:#7a7870;
+    --line:rgba(242,239,230,0.13);
+    --accent:#ff4b2b;
+    --sans:"Helvetica Neue",Helvetica,Arial,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:var(--sans);
+    -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
+    overflow:hidden;
+    -webkit-tap-highlight-color:transparent;
+  }
+
+  .app{
+    position:relative;
+    height:100vh;
+    height:100dvh;
+    display:grid;
+    grid-template-rows:auto minmax(0,1fr) auto;
+    isolation:isolate;
+  }
+
+  /* ---------- grain ---------- */
+  .grain{
+    position:fixed;inset:0;z-index:60;pointer-events:none;
+    opacity:.038;mix-blend-mode:screen;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-size:180px 180px;
+  }
+
+  /* ---------- header ---------- */
+  .topbar{
+    display:flex;align-items:baseline;justify-content:space-between;
+    gap:14px;
+    padding:18px 26px 16px;
+    border-bottom:1px solid var(--line);
+  }
+  .brand{
+    display:flex;align-items:center;gap:9px;
+    font-weight:800;font-size:clamp(14px,1.6vw,18px);
+    letter-spacing:-0.015em;
+    white-space:nowrap;
+  }
+  .brand .dot{
+    width:7px;height:7px;border-radius:50%;
+    background:var(--accent);
+    box-shadow:0 0 0 0 rgba(255,75,43,.55);
+    animation:pulse 2.4s ease-out infinite;
+    flex:none;
+  }
+  @keyframes pulse{
+    0%{box-shadow:0 0 0 0 rgba(255,75,43,.55)}
+    70%{box-shadow:0 0 0 9px rgba(255,75,43,0)}
+    100%{box-shadow:0 0 0 0 rgba(255,75,43,0)}
+  }
+  .brand .slash{color:var(--accent);font-weight:400;margin:0 1px}
+  .meta{
+    font-family:var(--mono);font-size:10px;letter-spacing:.18em;
+    text-transform:uppercase;color:var(--muted);white-space:nowrap;
+  }
+  .meta b{color:var(--ink);font-weight:500}
+
+  /* ---------- stage ---------- */
+  .stage{
+    position:relative;min-height:0;overflow:hidden;
+  }
+  #stage-canvas{
+    position:absolute;inset:0;width:100%;height:100%;display:block;
+  }
+  .stage-overlay{
+    position:absolute;left:26px;bottom:18px;
+    display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;
+    pointer-events:none;
+    font-family:var(--mono);font-size:10px;
+    letter-spacing:.15em;text-transform:uppercase;
+    max-width:calc(100% - 52px);
+  }
+  .ov-name{color:var(--ink);opacity:.72;white-space:nowrap}
+  .ov-name b{color:var(--accent);font-weight:500;margin-right:7px}
+  .ov-name i{font-style:normal;font-weight:500}
+  .ov-desc{color:var(--muted);letter-spacing:.1em;font-size:10px}
+
+  /* ---------- dock ---------- */
+  .dock{
+    border-top:1px solid var(--line);
+    padding:15px 26px 18px;
+    display:flex;flex-direction:column;gap:13px;
+  }
+  .dock-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .modes{display:flex;gap:6px;flex-wrap:wrap;flex:1 1 auto;min-width:0}
+
+  .mode-btn{
+    appearance:none;background:transparent;
+    border:1px solid var(--line);color:var(--muted);
+    font-family:var(--mono);font-size:10px;letter-spacing:.14em;
+    text-transform:uppercase;
+    padding:9px 13px;border-radius:2px;cursor:pointer;
+    transition:background .18s ease,color .18s ease,border-color .18s ease;
+    white-space:nowrap;
+  }
+  .mode-btn:hover{color:var(--ink);border-color:rgba(242,239,230,.34)}
+  .mode-btn.active{
+    background:var(--accent);border-color:var(--accent);
+    color:#0d0d0b;font-weight:700;
+  }
+
+  .play-btn{
+    appearance:none;background:transparent;
+    display:inline-flex;align-items:center;gap:9px;
+    border:1px solid var(--ink);color:var(--ink);
+    font-family:var(--mono);font-size:10px;letter-spacing:.16em;
+    text-transform:uppercase;
+    padding:9px 15px;border-radius:2px;cursor:pointer;
+    margin-left:auto;
+    transition:background .18s ease,color .18s ease;
+    white-space:nowrap;
+  }
+  .play-btn:hover{background:var(--ink);color:var(--bg)}
+  .play-btn svg{display:block;flex:none}
+
+  .slider-group{
+    display:flex;align-items:center;gap:11px;
+    flex:1 1 230px;min-width:0;
+  }
+  .slider-label{
+    font-family:var(--mono);font-size:9px;letter-spacing:.18em;
+    text-transform:uppercase;color:var(--muted);white-space:nowrap;
+  }
+  .slider-val{
+    font-family:var(--mono);font-size:10px;color:var(--ink);
+    min-width:48px;text-align:right;letter-spacing:.04em;
+    font-variant-numeric:tabular-nums;
+  }
+  input[type=range]{
+    -webkit-appearance:none;appearance:none;
+    flex:1 1 auto;min-width:60px;height:16px;
+    background:transparent;cursor:pointer;outline:none;
+  }
+  input[type=range]::-webkit-slider-runnable-track{
+    height:1px;background:rgba(242,239,230,.24);
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;appearance:none;
+    width:11px;height:11px;border-radius:50%;
+    background:var(--accent);border:none;margin-top:-5px;
+    transition:transform .16s ease;
+  }
+  input[type=range]:hover::-webkit-slider-thumb{transform:scale(1.3)}
+  input[type=range]::-moz-range-track{
+    height:1px;background:rgba(242,239,230,.24);
+  }
+  input[type=range]::-moz-range-thumb{
+    width:11px;height:11px;border-radius:50%;
+    background:var(--accent);border:none;
+  }
+
+  .text-field{
+    flex:1 1 200px;min-width:0;
+    background:transparent;border:none;
+    border-bottom:1px solid var(--line);
+    color:var(--ink);
+    font-family:var(--sans);font-size:15px;font-weight:800;
+    letter-spacing:.02em;
+    padding:5px 0 7px;outline:none;
+    transition:border-color .2s ease;
+    border-radius:0;
+  }
+  .text-field::placeholder{color:var(--muted);font-weight:400}
+  .text-field:focus{border-bottom-color:var(--accent)}
+
+  /* ---------- responsive ---------- */
+  @media (max-width:760px){
+    .topbar{padding:14px 16px 12px;gap:10px}
+    .meta{font-size:9px;letter-spacing:.13em}
+    .dock{padding:13px 16px 16px;gap:11px}
+    .dock-row{gap:11px}
+    .stage-overlay{left:16px;bottom:14px;gap:9px;max-width:calc(100% - 32px)}
+    .ov-desc{font-size:9px}
+    .mode-btn{padding:8px 10px;font-size:9px;letter-spacing:.09em}
+    .play-btn{padding:8px 12px;font-size:9px}
+    .slider-group{flex:1 1 100%}
+    .text-field{font-size:14px}
+  }
+  @media (max-width:380px){
+    .mode-btn{padding:7px 8px;font-size:8.5px;letter-spacing:.06em}
+    .meta{font-size:8px}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="dot"></span>
+      <span>KINETIC<span class="slash">·</span>TYPE</span>
+    </div>
+    <div class="meta">EXPERIMENT <b>04</b> — INTERACTIVE STUDY</div>
+  </header>
+
+  <main class="stage" id="stage">
+    <canvas id="stage-canvas"></canvas>
+    <div class="stage-overlay">
+      <span class="ov-name"><b id="ovIndex">01</b><i id="ovName">MARQUEE</i></span>
+      <span class="ov-desc" id="ovDesc">多行反向滚动 · 分层速度</span>
+    </div>
+  </main>
+
+  <footer class="dock">
+    <div class="dock-row">
+      <div class="modes" id="modes"></div>
+      <button class="play-btn" id="playBtn" aria-pressed="true" title="空格键切换">
+        <svg id="icoPause" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
+          <rect x="1" y="1" width="3" height="8" fill="currentColor"/>
+          <rect x="6" y="1" width="3" height="8" fill="currentColor"/>
+        </svg>
+        <svg id="icoPlay" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" style="display:none">
+          <polygon points="2,0.8 9.2,5 2,9.2" fill="currentColor"/>
+        </svg>
+        <span id="playLabel">PAUSE</span>
+      </button>
+    </div>
+
+    <div class="dock-row">
+      <div class="slider-group">
+        <span class="slider-label">SPEED</span>
+        <input type="range" id="speedRange" min="0.25" max="3" step="0.05" value="1" aria-label="速度">
+        <span class="slider-val" id="speedVal">1.00×</span>
+      </div>
+      <div class="slider-group">
+        <span class="slider-label">INTENSITY</span>
+        <input type="range" id="intRange" min="0" max="1" step="0.01" value="0.6" aria-label="强度">
+        <span class="slider-val" id="intVal">60%</span>
+      </div>
+    </div>
+
+    <div class="dock-row">
+      <span class="slider-label">TEXT</span>
+      <input class="text-field" id="textInput" type="text" value="KINETIC"
+             maxlength="48" spellcheck="false" autocomplete="off"
+             placeholder="输入文字…" aria-label="自定义文本">
+    </div>
+  </footer>
+
+  <div class="grain"></div>
+</div>
+
+<script>
+(function(){
+  'use strict';
+
+  /* =========================================================
+     CONSTANTS
+     ========================================================= */
+  const SANS = '"Helvetica Neue", Helvetica, Arial, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif';
+
+  const INK       = '#f2efe6';
+  const ACCENT    = '#ff4b2b';
+  const INK_RGB   = [242,239,230];
+  const ACC_RGB   = [255,75,43];
+
+  const MODES = [
+    { id:'marquee',  name:'MARQUEE',  desc:'多行反向滚动 · 分层速度' },
+    { id:'bounce',   name:'BOUNCE',   desc:'逐字弹跳 · 重音扫描' },
+    { id:'converge', name:'CONVERGE', desc:'粒子采样 · 向字形汇聚' },
+    { id:'glitch',   name:'GLITCH',   desc:'RGB 分离 · 切片错位' }
+  ];
+
+  /* =========================================================
+     DOM
+     ========================================================= */
+  const stageEl   = document.getElementById('stage');
+  const canvas    = document.getElementById('stage-canvas');
+  const ctx       = canvas.getContext('2d');
+
+  const modesEl   = document.getElementById('modes');
+  const playBtn   = document.getElementById('playBtn');
+  const icoPause  = document.getElementById('icoPause');
+  const icoPlay   = document.getElementById('icoPlay');
+  const playLabel = document.getElementById('playLabel');
+
+  const speedRange= document.getElementById('speedRange');
+  const speedVal  = document.getElementById('speedVal');
+  const intRange  = document.getElementById('intRange');
+  const intVal    = document.getElementById('intVal');
+  const textInput = document.getElementById('textInput');
+
+  const ovIndex   = document.getElementById('ovIndex');
+  const ovName    = document.getElementById('ovName');
+  const ovDesc    = document.getElementById('ovDesc');
+
+  /* =========================================================
+     STATE
+     ========================================================= */
+  const state = {
+    text: 'KINETIC',
+    mode: 'marquee',
+    playing: true,
+    speed: 1,
+    intensity: 0.6
+  };
+
+  let W = 0, H = 0, DPR = 1;
+  let t = 0;
+  let lastNow = performance.now();
+  let dirty = true;
+
+  const cache = {
+    bounce: null,
+    glitchSize: 0,
+    particles: null,
+    scan: null
+  };
+
+  /* =========================================================
+     PALETTE (converge particles)
+     ========================================================= */
+  const PAL = [];
+  for (let i = 0; i < 16; i++) {
+    const g = i / 15;
+    const r = Math.round(INK_RGB[0] + (ACC_RGB[0] - INK_RGB[0]) * g);
+    const gr= Math.round(INK_RGB[1] + (ACC_RGB[1] - INK_RGB[1]) * g);
+    const b = Math.round(INK_RGB[2] + (ACC_RGB[2] - INK_RGB[2]) * g);
+    const a = 1 - 0.52 * g;
+    PAL.push('rgba(' + r + ',' + gr + ',' + b + ',' + a.toFixed(3) + ')');
+  }
+
+  /* =========================================================
+     HELPERS
+     ========================================================= */
+  function hash(n){
+    const x = Math.sin(n * 127.1) * 43758.5453123;
+    return x - Math.floor(x);
+  }
+
+  function measure(str, font){
+    ctx.save();
+    ctx.font = font;
+    const w = ctx.measureText(str).width;
+    ctx.restore();
+    return w;
+  }
+
+  function fitSingleLine(str, maxW, maxSize){
+    const per = measure(str, '900 100px ' + SANS) / 100;
+    if (per <= 0.0001) return maxSize;
+    return Math.max(6, Math.min(maxW / per, maxSize));
+  }
+
+  function clamp(v, a, b){ return v < a ? a : (v > b ? b : v); }
+
+  /* =========================================================
+     LAYOUT / RESIZE
+     ========================================================= */
+  function resize(){
+    const rect = stageEl.getBoundingClientRect();
+    W = Math.max(1, Math.round(rect.width));
+    H = Math.max(1, Math.round(rect.height));
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+
+    canvas.width  = Math.round(W * DPR);
+    canvas.height = Math.round(H * DPR);
+
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+
+    cache.bounce = null;
+    cache.glitchSize = 0;
+    cache.particles = null;
+    dirty = true;
+  }
+
+  /* =========================================================
+     MODE 01 — MARQUEE
+     ========================================================= */
+  function drawMarquee(){
+    const txt = state.text;
+    const k   = state.intensity;
+
+    const rowH = clamp(Math.min(H / 4.5, W / 5.5), 30, 128);
+    const rows = Math.ceil(H / rowH) + 1;
+    const startY = -rowH / 2;
+    const midRow = Math.floor(rows / 2);
+
+    const unit = txt + '  ·  ';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round';
+
+    for (let i = 0; i < rows; i++){
+      const fs = rowH * 0.74;
+      const isMid  = (i === midRow);
+      const hollow = (!isMid) && (i % 2 === 1);
+      const dir    = (i % 2 === 0) ? 1 : -1;
+
+      ctx.font = (hollow ? '400 ' : '800 ') + fs + 'px ' + SANS;
+      const uw = ctx.measureText(unit).width;
+      if (uw < 1) continue;
+
+      const speedMul = (0.5 + 0.5 * ((i % 3) / 2)) * (0.55 + k * 0.9);
+      const phase = ((t * speedMul * 118) % uw + uw) % uw;
+      const x = dir > 0 ? -phase : (phase - uw);
+      const y = startY + i * rowH + rowH / 2;
+
+      if (isMid){
+        ctx.fillStyle = ACCENT;
+        for (let px = x; px < W + uw; px += uw) ctx.fillText(unit, px, y);
+      } else if (hollow){
+        ctx.strokeStyle = 'rgba(242,239,230,' + (0.30 + 0.26 * k).toFixed(3) + ')';
+        ctx.lineWidth = Math.max(1, fs * 0.024);
+        for (let px = x; px < W + uw; px += uw) ctx.strokeText(unit, px, y);
+      } else {
+        ctx.fillStyle = 'rgba(242,239,230,' + (0.86 + 0.14 * k).toFixed(3) + ')';
+        for (let px = x; px < W + uw; px += uw) ctx.fillText(unit, px, y);
+      }
+    }
+  }
+
+  /* =========================================================
+     MODE 02 — BOUNCE
+     ========================================================= */
+  function getBounceLayout(){
+    if (cache.bounce) return cache.bounce;
+
+    const chars = Array.from(state.text);
+    ctx.save();
+    ctx.font = '900 100px ' + SANS;
+    const widths = chars.map(function(c){ return ctx.measureText(c).width; });
+    ctx.restore();
+
+    const tracking100 = 3;
+    let total100 = 0;
+    for (let i = 0; i < widths.length; i++) total100 += widths[i];
+    total100 += tracking100 * Math.max(0, chars.length - 1);
+
+    const maxW = W * 0.84;
+    const maxSize = Math.min(H * 0.36, 220);
+    const k = Math.min(maxW / Math.max(total100, 1), maxSize / 100);
+
+    cache.bounce = {
+      chars: chars,
+      widths: widths,
+      k: k,
+      tracking: tracking100 * k,
+      size: 100 * k,
+      totalW: total100 * k
+    };
+    return cache.bounce;
+  }
+
+  function drawBounce(){
+    const L = getBounceLayout();
+    const chars = L.chars, widths = L.widths, k = L.k, tracking = L.tracking, size = L.size;
+    const n = chars.length;
+    if (n === 0) return;
+
+    const k2   = state.intensity;
+    const freq = 2.0;
+    const amp  = size * 0.52 * (0.30 + k2 * 0.95);
+    const baseY = H / 2 + size * 0.34;
+    const startX = W / 2 - L.totalW / 2;
+    const hi = Math.floor((t * 2.4) % n);
+
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    ctx.font = '900 ' + size + 'px ' + SANS;
+
+    let x = startX;
+    for (let i = 0; i < n; i++){
+      const w = widths[i] * k;
+      const c = chars[i];
+
+      if (c !== ' ' && c !== '\u00A0'){
+        const ph = i * 0.55;
+        const s  = Math.sin(t * freq + ph);
+        const yOff = -Math.abs(s) * amp;
+        const rot  = s * 0.055 * k2;
+        const sq   = 1 + Math.cos(t * freq + ph) * 0.055 * k2;
+
+        const cxp = x + w / 2;
+        const cyp = baseY + yOff;
+
+        ctx.save();
+        ctx.translate(cxp, cyp - size * 0.34);
+        ctx.rotate(rot);
+        ctx.scale(1, sq);
+
+        // motion ghost
+        const s2 = Math.sin((t - 0.09) * freq + ph);
+        const yOff2 = -Math.abs(s2) * amp;
+        ctx.globalAlpha = 0.10;
+        ctx.fillStyle = INK;
+        ctx.fillText(c, -w / 2, size * 0.34 + (yOff2 - yOff) * 0.55);
+        ctx.globalAlpha = 1;
+
+        ctx.fillStyle = (i === hi) ? ACCENT : INK;
+        ctx.fillText(c, -w / 2, size * 0.34);
+        ctx.restore();
+      }
+      x += w + tracking;
+    }
+  }
+
+  /* =========================================================
+     MODE 03 — CONVERGE
+     ========================================================= */
+  function buildParticles(){
+    const txt = state.text;
+    const cw = Math.max(1, Math.floor(W));
+    const ch = Math.max(1, Math.floor(H));
+
+    const off = document.createElement('canvas');
+    off.width = cw;
+    off.height = ch;
+    const o = off.getContext('2d');
+
+    const size = fitSingleLine(txt, cw * 0.82, ch * 0.42);
+    o.font = '900 ' + size + 'px ' + SANS;
+    o.textAlign = 'center';
+    o.textBaseline = 'middle';
+    o.fillStyle = '#ffffff';
+    o.fillText(txt, cw / 2, ch / 2);
+
+    const data = o.getImageData(0, 0, cw, ch).data;
+    const step = 3;
+    const pts = [];
+    for (let y = 0; y < ch; y += step){
+      const rowOff = y * cw;
+      for (let x = 0; x < cw; x += step){
+        if (data[(rowOff + x) * 4 + 3] > 120){
+          pts.push(x, y);
+        }
+      }
+    }
+
+    const count = pts.length / 2;
+    if (count === 0){ cache.particles = []; return cache.particles; }
+
+    const maxN = Math.min(4000, Math.max(800, Math.round(W * H / 280)));
+    const take = Math.min(count, maxN);
+
+    // partial Fisher–Yates
+    const idx = new Int32Array(count);
+    for (let i = 0; i < count; i++) idx[i] = i;
+    for (let i = 0; i < take; i++){
+      const j = i + Math.floor(Math.random() * (count - i));
+      const tmp = idx[i]; idx[i] = idx[j]; idx[j] = tmp;
+    }
+
+    const parts = new Array(take);
+    const maxR = Math.max(W, H);
+    for (let i = 0; i < take; i++){
+      const p = idx[i];
+      const tx = pts[p * 2];
+      const ty = pts[p * 2 + 1];
+      const ang = Math.random() * Math.PI * 2;
+      const rad = maxR * (0.40 + Math.random() * 0.75);
+      parts[i] = {
+        tx: tx,
+        ty: ty,
+        sx: tx + Math.cos(ang) * rad,
+        sy: ty + Math.sin(ang) * rad,
+        delay: Math.random() * 0.12,
+        size: 2.0 + Math.random() * 2.0,
+        arc: (Math.random() - 0.5) * 110
+      };
+    }
+
+    cache.particles = parts;
+    return parts;
+  }
+
+  function drawConverge(){
+    const parts = cache.particles || buildParticles();
+    const n = parts.length;
+    if (n === 0) return;
+
+    const k2 = state.intensity;
+    const cycle = t * 0.30;
+    const spread = 0.14 + k2 * 1.02;
+
+    for (let i = 0; i < n; i++){
+      const p = parts[i];
+      let u = cycle + p.delay;
+      u = u - Math.floor(u);
+
+      let g;
+      if (u < 0.55) g = 0;
+      else if (u < 0.78) g = (u - 0.55) / 0.23;
+      else g = 1 - (u - 0.78) / 0.22;
+
+      g = g * g * (3 - 2 * g);
+      g *= spread;
+
+      const arc = Math.sin(g * Math.PI) * p.arc * 0.34;
+      const x = p.tx + (p.sx - p.tx) * g + arc;
+      const y = p.ty + (p.sy - p.ty) * g;
+
+      let b = (g * 15) | 0;
+      if (b > 15) b = 15;
+      ctx.fillStyle = PAL[b];
+
+      const s = p.size * (0.55 + g * 0.95);
+      ctx.fillRect(x - s * 0.5, y - s * 0.5, s, s);
+    }
+  }
+
+  /* =========================================================
+     MODE 04 — GLITCH
+     ========================================================= */
+  function getScanPattern(){
+    if (cache.scan) return cache.scan;
+    const c = document.createElement('canvas');
+    c.width = 4;
+    c.height = 4;
+    const o = c.getContext('2d');
+    o.fillStyle = 'rgba(0,0,0,0.55)';
+    o.fillRect(0, 0, 4, 1);
+    o.fillRect(0, 2, 4, 1);
+    cache.scan = ctx.createPattern(c, 'repeat');
+    return cache.scan;
+  }
+
+  function drawGlitch(){
+    const txt = state.text;
+    const k2  = state.intensity;
+
+    if (!cache.glitchSize){
+      cache.glitchSize = fitSingleLine(txt, W * 0.86, Math.min(H * 0.42, 300));
+    }
+    const size = cache.glitchSize;
+
+    ctx.font = '900 ' + size + 'px ' + SANS;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    const cx = W / 2;
+    const cy = H / 2;
+
+    const tick = Math.floor(t * 7);
+    const rnd = function(n){ return hash(tick * 7919 + n * 104729 + 13); };
+
+    const baseSplit = size * (0.007 + 0.040 * k2);
+    const split = baseSplit * (0.5 + 0.5 * Math.sin(t * 5.3));
+
+    const bands = clamp(Math.round(H / 40), 8, 20);
+    const bandH = H / bands;
+
+    const jitterY = rnd(4242) < (0.07 + 0.20 * k2)
+      ? (rnd(4243) - 0.5) * size * 0.09
+      : 0;
+
+    ctx.globalCompositeOperation = 'lighter';
+
+    for (let b = 0; b < bands; b++){
+      const y0 = Math.floor(b * bandH);
+      const y1 = Math.floor((b + 1) * bandH);
+      if (y1 <= y0) continue;
+
+      const r1 = rnd(b * 3 + 1);
+      const r2 = rnd(b * 3 + 2);
+      const active = r1 < (0.15 + 0.55 * k2);
+      const dx = active ? (r2 - 0.5) * W * 0.34 * (0.30 + k2) : 0;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, y0, Math.ceil(W), y1 - y0);
+      ctx.clip();
+      ctx.translate(dx, 0);
+
+      ctx.fillStyle = 'rgb(255,72,72)';
+      ctx.fillText(txt, cx - split, cy + jitterY);
+      ctx.fillStyle = 'rgb(72,255,124)';
+      ctx.fillText(txt, cx, cy + jitterY);
+      ctx.fillStyle = 'rgb(92,112,255)';
+      ctx.fillText(txt, cx + split, cy + jitterY);
+
+      ctx.restore();
+    }
+
+    ctx.globalCompositeOperation = 'source-over';
+
+    // tear line
+    if (rnd(900) < (0.12 + 0.34 * k2)){
+      const ty = rnd(901) * H;
+      const th = 1 + rnd(902) * 5;
+      ctx.fillStyle = 'rgba(255,75,43,0.55)';
+      ctx.fillRect(0, ty, W, th);
+    }
+
+    // scanlines
+    ctx.globalAlpha = 0.34;
+    ctx.fillStyle = getScanPattern();
+    ctx.fillRect(0, 0, W, H);
+    ctx.globalAlpha = 1;
+  }
+
+  /* =========================================================
+     RENDER
+     ========================================================= */
+  function render(){
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.clearRect(0, 0, W, H);
+
+    if (W < 4 || H < 4) return;
+    const txt = state.text;
+    if (!txt || !txt.trim()) return;
+
+    switch (state.mode){
+      case 'marquee':  drawMarquee();  break;
+      case 'bounce':   drawBounce();   break;
+      case 'converge': drawConverge(); break;
+      case 'glitch':   drawGlitch();   break;
+    }
+  }
+
+  /* =========================================================
+     LOOP
+     ========================================================= */
+  function frame(now){
+    let dt = (now - lastNow) / 1000;
+    if (!isFinite(dt) || dt < 0) dt = 0;
+    dt = Math.min(dt, 0.05);
+    lastNow = now;
+
+    if (state.playing){
+      t += dt * state.speed;
+      dirty = true;
+    }
+
+    if (dirty){
+      render();
+      dirty = false;
+    }
+
+    requestAnimationFrame(frame);
+  }
+
+  /* =========================================================
+     UI BUILD
+     ========================================================= */
+  function buildModes(){
+    modesEl.innerHTML = '';
+    MODES.forEach(function(m, i){
+      const b = document.createElement('button');
+      b.className = 'mode-btn' + (m.id === state.mode ? ' active' : '');
+      b.type = 'button';
+      b.dataset.mode = m.id;
+      b.textContent = m.name;
+      b.addEventListener('click', function(){ setMode(m.id); });
+      modesEl.appendChild(b);
+    });
+  }
+
+  function updateOverlay(){
+    const idx = MODES.findIndex(function(m){ return m.id === state.mode; });
+    const m = MODES[idx] || MODES[0];
+    ovIndex.textContent = String(idx + 1).padStart(2, '0');
+    ovName.textContent = m.name;
+    ovDesc.textContent = m.desc;
+  }
+
+  function setMode(id){
+    if (state.mode === id) return;
+    state.mode = id;
+    const btns = modesEl.querySelectorAll('.mode-btn');
+    for (let i = 0; i < btns.length; i++){
+      btns[i].classList.toggle('active', btns[i].dataset.mode === id);
+    }
+    updateOverlay();
+    dirty = true;
+  }
+
+  function setPlaying(p){
+    state.playing = p;
+    icoPause.style.display = p ? 'block' : 'none';
+    icoPlay.style.display  = p ? 'none' : 'block';
+    playLabel.textContent = p ? 'PAUSE' : 'PLAY';
+    playBtn.setAttribute('aria-pressed', p ? 'true' : 'false');
+    dirty = true;
+  }
+
+  /* =========================================================
+     TEXT INVALIDATION
+     ========================================================= */
+  let particleTimer = 0;
+  function invalidateForText(){
+    cache.bounce = null;
+    cache.glitchSize = 0;
+    dirty = true;
+    clearTimeout(particleTimer);
+    particleTimer = setTimeout(function(){
+      cache.particles = null;
+      dirty = true;
+    }, 130);
+  }
+
+  /* =========================================================
+     EVENTS
+     ========================================================= */
+  playBtn.addEventListener('click', function(){
+    setPlaying(!state.playing);
+  });
+
+  speedRange.addEventListener('input', function(){
+    state.speed = parseFloat(speedRange.value);
+    speedVal.textContent = state.speed.toFixed(2) + '×';
+    dirty = true;
+  });
+
+  intRange.addEventListener('input', function(){
+    state.intensity = parseFloat(intRange.value);
+    intVal.textContent = Math.round(state.intensity * 100) + '%';
+    dirty = true;
+  });
+
+  textInput.addEventListener('input', function(){
+    state.text = textInput.value;
+    invalidateForText();
+  });
+
+  window.addEventListener('keydown', function(e){
+    const tag = (e.target && e.target.tagName) || '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+
+    if (e.code === 'Space'){
+      e.preventDefault();
+      setPlaying(!state.playing);
+    } else if (e.key >= '1' && e.key <= '4'){
+      const i = parseInt(e.key, 10) - 1;
+      if (MODES[i]) setMode(MODES[i].id);
+    }
+  });
+
+  /* =========================================================
+     BOOT
+     ========================================================= */
+  buildModes();
+  updateOverlay();
+  setPlaying(true);
+
+  speedVal.textContent = state.speed.toFixed(2) + '×';
+  intVal.textContent = Math.round(state.intensity * 100) + '%';
+
+  resize();
+
+  if (window.ResizeObserver){
+    const ro = new ResizeObserver(function(){ resize(); });
+    ro.observe(stageEl);
+  }
+  window.addEventListener('resize', resize);
+  window.addEventListener('orientationchange', function(){
+    setTimeout(resize, 120);
+  });
+
+  lastNow = performance.now();
+  requestAnimationFrame(frame);
+
+})();
+</script>
+</body>
+</html>

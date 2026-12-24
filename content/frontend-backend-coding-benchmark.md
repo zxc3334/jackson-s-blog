@@ -3,14 +3,27 @@ title: 前端与后端编程任务评测案例库（F01–F08 / B01–B08）
 date: 2026-12-15
 tags: [AI, 编程评测, 前端, 后端]
 draft: false
-description: 16 道单文件编程任务（8 前端 + 8 后端）的题库、统一 Prompt、自动校验口径与展示页：前端用 ego lite 双端实拍校验，后端 62 组隐藏测试覆盖协议、并发、边界与随机性质。
+description: 16 道单文件编程任务（8 前端 + 8 后端）的题库、统一 Prompt、自动校验口径与展示页：前端用 ego lite 双端实拍校验，后端 62 组隐藏测试覆盖协议、并发、边界与随机性质；并附 Hy4.1 Flash vs DeepSeek V4.1 Flash 真实模型对照。
 ---
 
 为了系统评估模型在真实前端交互与后端工程任务上的能力，我整理了一套可重复运行的编程任务评测案例库：**8 道前端（单文件 HTML）+ 8 道后端（单文件 Python 3 标准库模块）**，并在博客上线了展示页：
 
-👉 **[进入前端 × 后端编程任务评测展示页](../../code-bench/)**（支持按类型筛选、三帧截图切换与灯箱放大、一键复制 Prompt、展开后端隐藏测试明细与参考实现代码）。
+👉 **[进入前端 × 后端编程任务评测展示页](../../code-bench/)**（支持按类型筛选、三帧截图切换与灯箱放大、一键复制 Prompt、双模型并排对照、展开后端隐藏测试明细与模型代码）。
 
-> 说明：展示页当前呈现的是**参考实现（reference）**的 Prompt、自动校验结果、截图与 Demo（来自离线自检 / mock 演示运行），用于展示题库与验收口径，不代表真实模型的横向成绩。真实模型结果会按同一口径在后续补充。
+> 说明：展示页现已更新为 **Hy4.1 Flash vs DeepSeek V4.1 Flash** 的真实运行对照（`model-evals` 合并运行 `2026-12-24-fb-hy41-vs-ds41-merged`），两模型使用相同 Prompt 与自动校验口径，每题一次生成、不做手工修改。
+
+## 真实模型对照（Hy4.1 Flash vs DeepSeek V4.1 Flash）
+
+2026-12-24 用同一套 Prompt 与自动校验跑了两个 WorkBuddy AI 模型（均 `reasoning_effort=high`，每题一次生成）：**Hy4.1 Flash** 与 **DeepSeek V4.1 Flash**。
+
+| 模型 | 案例通过 | 检查项 | 前端 | 后端 | 中位耗时 | 平均输出 | 费用 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Hy4.1 Flash | 15/16 | 99/102 | 8/8 · 40/40 | 7/8 · 59/62 | 94s | 21.7k tok | 免费 |
+| DeepSeek V4.1 Flash | 15/16 | 100/102 | 8/8 · 40/40 | 7/8 · 60/62 | 112s | 27.5k tok | $0.264 |
+
+- **各挂一题**：Hy4.1 在 B08（JSON Patch）5/8，JSON Pointer 边界处理有 bug；DeepSeek 在 B06（PBKDF2 / JWT）6/8，`hash_password` 返回的编码多了一个前导 `$`。
+- **速度画像相反**：后端 DeepSeek 明显更快更精炼（平均 45s vs 128s）；前端 Hy4.1 更快更省（平均 95s vs 159s）。
+- **DeepSeek 前端更吃输出预算**：F05–F07 首次运行在 64000 `max_tokens` 处截断或超时，放宽到 160000 重跑后全部 5/5 通过。
 
 ## 评测口径
 
@@ -57,6 +70,8 @@ npm test
 # 离线演示：用 mock 模型跑完整管线，生成截图、盲评页与报告站
 npm run demo
 
-# 接入真实模型 API 运行同一题库
-npm run eval -- --models <model-id> --run-id <run-id>
+# 接入真实模型 API 运行同一题库（本页数据来自 hy4.1-flash + deepseek-v4.1-flash）
+npm run eval -- --models hy4.1-flash,deepseek-v4.1-flash \
+  --cases B01,B02,B03,B04,B05,B06,B07,B08,F01,F02,F03,F04,F05,F06,F07,F08 \
+  --run-id 2026-12-24-fb-hy41-vs-ds41
 ```
