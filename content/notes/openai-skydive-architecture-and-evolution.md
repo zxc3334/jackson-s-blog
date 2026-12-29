@@ -7,7 +7,7 @@ interactive: notes/openai-skydive/
 description: 从“截屏回合制”到“全双工实时伺服”：拆解 OpenAI Skydive 的 26x 提速底层逻辑、macOS 基础设施与两级安全级联，对照开源平替 Freefall 源码，推演下一代桌面 Agent 的五条演进路径。
 ---
 
-👉 **[进入交互式精排版（含 4 个可互动架构图解、顶部阅读进度条、滑动目录与明暗切换）](/jackson-s-blog/notes/openai-skydive/)**
+👉 **[进入交互式精排版（含 4 个可互动架构图解、顶部阅读进度条、滑动目录与明暗切换）](/notes/openai-skydive/)**
 
 > **TL;DR**
 > - **先对齐命名**：Skydive 并不是 Codex 的子功能，而是集成在 **ChatGPT macOS 客户端（macOS 26+）** 中的实时桌面控制界面（底层模型 **GPT-6.1 Terra**），只是与 **Codex** 共享同一套订阅配额池。
@@ -79,7 +79,7 @@ Skydive 直接把传输协议换成了 **WebRTC**——也就是浏览器视频�
 
 > 图中左、中、右三块分别对应端侧系统设施、云端实时模型与安全机制——下文第二节到第三节会按这个顺序逐个拆开。
 
-![OpenAI Skydive 架构与范式对比图](/jackson-s-blog/notes/openai-skydive/skydive-excalidraw-diagram.jpg)
+![OpenAI Skydive 架构与范式对比图](/notes/openai-skydive/skydive-excalidraw-diagram.jpg)
 
 从上到下看，这个架构带来了三个在回合制里不可能实现的能力：
 * **看见动效与时间流逝**：模型接收的是连续画面流而不是孤立照片，能判断滚动条是不是还在滚、加载圈是不是还在转。

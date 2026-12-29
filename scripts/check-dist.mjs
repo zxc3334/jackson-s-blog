@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const DIST = 'dist';
-const BASE = '/jackson-s-blog/';
+const BASE = '/';
 const failures = [];
 const check = (ok, label, detail = '') => {
 	console.log(`${ok ? '✓' : '✗'} ${label}${detail ? ` — ${detail}` : ''}`);

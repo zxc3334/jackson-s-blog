@@ -18,16 +18,16 @@ export const NAV_LINKS = [
 	{ href: 'about/', label: '关于' },
 ] as const;
 
-// Astro 的 BASE_URL 不带尾斜杠（如 `/jackson-s-blog`），直接拼接会得到死链，
+// Astro 的 BASE_URL 不带尾斜杠（自定义域名部署时为 ''），直接拼接会得到死链，
 // 统一从这里生成站内路径。
 const BASE = import.meta.env.BASE_URL.replace(/\/+$/, '');
 
-/** 站内路径，如 url('tags/') → `/jackson-s-blog/tags/`；url() → `/jackson-s-blog/` */
+/** 站内路径，如 url('tags/') → `/tags/`；url() → `/` */
 export function url(path = '') {
 	return path ? `${BASE}/${path.replace(/^\/+/, '')}` : `${BASE}/`;
 }
 
 /** 绝对 URL，用于 canonical 与 RSS */
 export function absoluteUrl(path: string, site: URL | undefined) {
-	return new URL(url(path), site ?? 'https://zxc3334.github.io').href;
+	return new URL(url(path), site ?? 'https://evalmyvibe.cn').href;
 }

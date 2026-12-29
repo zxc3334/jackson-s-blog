@@ -3,12 +3,12 @@ import { url } from './site';
 
 export type Post = CollectionEntry<'posts'>;
 
-/** 文章在站点中的绝对路径，如 `/jackson-s-blog/posts/hello-world/` */
+/** 文章在站点中的绝对路径，如 `/posts/hello-world/` */
 export function postPath(post: Post) {
 	return url(`posts/${post.id}/`);
 }
 
-/** 标签归档页路径，如 `/jackson-s-blog/tags/随笔/` */
+/** 标签归档页路径，如 `/tags/随笔/` */
 export function tagPath(tag: string) {
 	return url(`tags/${encodeURIComponent(tag)}/`);
 }
