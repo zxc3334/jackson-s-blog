@@ -1,0 +1,20 @@
+---
+interface Props {
+	label: string;
+	cases: { id: string }[];
+	options: { key: string; text: string }[];
+}
+const { label, cases, options } = Astro.props;
+---
+<section class="bench-toolbar" aria-label="筛选与快速跳转">
+	<div class="bench-filters" role="group" aria-label={label}>
+		<button type="button" class="choice" data-filter="all" aria-pressed="true">全部（{cases.length}）</button>
+		{options.map(({ key, text }) => <button type="button" class="choice" data-filter={key} aria-pressed="false">{text}</button>)}
+	</div>
+	<div class="bench-toolbar-row">
+		<nav class="bench-quicknav" aria-label="用例快速跳转">
+			{cases.map((item) => <a href={`#case-${item.id.toLowerCase()}`} class="tag mono">{item.id}</a>)}
+		</nav>
+		<slot />
+	</div>
+</section>

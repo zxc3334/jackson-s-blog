@@ -1,5 +1,6 @@
 ---
-import BaseLayout from '../../layouts/BaseLayout.astro';
+import BenchLayout from '../../layouts/BenchLayout.astro';
+import BenchToolbar from '../../components/BenchToolbar.astro';
 import '../../styles/image-bench.css';
 import {
 	BENCH_CASES,
@@ -7,7 +8,7 @@ import {
 	resolveBenchImage,
 	type BenchStatus,
 } from '../../data/imageBench';
-import { absoluteUrl, url } from '../../lib/site';
+
 
 const resolvedCases = BENCH_CASES.map((item) => {
 	const geminiImg = resolveBenchImage('gemini', item.stem);
@@ -46,78 +47,48 @@ function statusClass(status: BenchStatus): string {
 }
 ---
 
-<BaseLayout
-	title="Gemini vs. ChatGPT 生图能力对照页"
+<BenchLayout
+	slug="image-bench"
+	title="Gemini vs. ChatGPT 生图能力基准对照"
 	description="覆盖反先验物理、密集文字、空间计数、世界知识、人像分镜与 6 步连续编辑的 12 题生图基准实测与双模型对照。"
-	canonical={absoluteUrl('image-bench/', Astro.site)}
-	wide
+	range="Image Generation Benchmark · I01–I12"
 >
-	<header class="bench-hero">
-		<div class="bench-hero__eyebrow">
-			<span>Image Generation Benchmark · I01–I12</span>
-			<a href={url('posts/gemini-vs-chatgpt-image-benchmark/')}>查看评测说明文章 →</a>
+	<Fragment slot="intro">
+		共 6 大维度、12 道高区分度考题（I01–I11 单轮直出不抽卡，I12 为连续 6 步图生图漂移压测）。点击任意图片可查看大图核对小字、笔画与手部细节。
+	</Fragment>
+	<Fragment slot="stats">
+		<div class="bench-stat">
+			<span class="bench-stat__label">测试覆盖</span>
+			<strong class="bench-stat__value">6 维度 · 12 题</strong>
+			<span class="bench-stat__sub">含 I12 连续 7 帧（共 18 图/模型）</span>
 		</div>
-		<h1>Gemini vs. ChatGPT 生图能力基准对照</h1>
-		<p class="bench-hero__desc">
-			共 6 大维度、12 道高区分度考题（I01–I11 单轮直出不抽卡，I12 为连续 6 步图生图漂移压测）。点击任意图片可查看大图核对小字、笔画与手部细节。
-		</p>
+		<div class="bench-stat">
+			<span class="bench-stat__label">Gemini 实测</span>
+			<strong class="bench-stat__value">{geminiPassCount} PASS · {geminiPartialCount} 部分通过</strong>
+			<span class="bench-stat__sub">12/12 首轮原图已入库</span>
+		</div>
+		<div class="bench-stat">
+			<span class="bench-stat__label">ChatGPT 对照</span>
+			<strong class="bench-stat__value">{chatgptReadyCount} / 12 已入库</strong>
+			<span class="bench-stat__sub">
+				{chatgptReadyCount === 12
+					? '双模型全量对照就绪'
+					: '放入 public/images/image-bench/chatgpt/ 自动识别'}
+			</span>
+		</div>
+	</Fragment>
 
-		<div class="bench-stats">
-			<div class="bench-stat">
-				<span class="bench-stat__label">测试覆盖</span>
-				<strong class="bench-stat__value">6 维度 · 12 题</strong>
-				<span class="bench-stat__sub">含 I12 连续 7 帧（共 18 图/模型）</span>
-			</div>
-			<div class="bench-stat">
-				<span class="bench-stat__label">Gemini 实测</span>
-				<strong class="bench-stat__value">{geminiPassCount} PASS · {geminiPartialCount} 部分通过</strong>
-				<span class="bench-stat__sub">12/12 首轮原图已入库</span>
-			</div>
-			<div class="bench-stat">
-				<span class="bench-stat__label">ChatGPT 对照</span>
-				<strong class="bench-stat__value">{chatgptReadyCount} / 12 已入库</strong>
-				<span class="bench-stat__sub">
-					{chatgptReadyCount === 12
-						? '双模型全量对照就绪'
-						: '放入 public/images/image-bench/chatgpt/ 自动识别'}
-				</span>
-			</div>
-		</div>
-	</header>
-
-	<section class="bench-toolbar" aria-label="维度筛选与快速跳转">
-		<div class="bench-filters" role="tablist" aria-label="按评测维度筛选">
-			<button type="button" class="bench-filter is-active" data-filter="all" aria-selected="true">
-				全部（12）
-			</button>
-			{
-				BENCH_DIMENSIONS.map((dim) => {
-					const count = resolvedCases.filter((c) => c.dimensionId === dim.id).length;
-					return (
-						<button type="button" class="bench-filter" data-filter={dim.id} aria-selected="false">
-							{dim.indexLabel} · {dim.title.split('（')[0]}（{count}）
-						</button>
-					);
-				})
-			}
-		</div>
-		<nav class="bench-quicknav" aria-label="用例快速跳转">
-			{
-				resolvedCases.map((c) => (
-					<a href={`#case-${c.id.toLowerCase()}`} class="bench-pill">
-						{c.id}
-					</a>
-				))
-			}
-		</nav>
-	</section>
+	<BenchToolbar label="按评测维度筛选" cases={resolvedCases} options={BENCH_DIMENSIONS.map((dim) => ({
+		key: dim.id,
+		text: `${dim.indexLabel} · ${dim.title.split('（')[0]}（${resolvedCases.filter((c) => c.dimensionId === dim.id).length}）`,
+	}))} />
 
 	<div class="bench-sections" id="bench-sections">
 		{
 			BENCH_DIMENSIONS.map((dim) => {
 				const dimCases = resolvedCases.filter((c) => c.dimensionId === dim.id);
 				return (
-					<section class="bench-dimension" data-dimension={dim.id}>
+					<section class="bench-dimension" data-section={dim.id}>
 						<div class="bench-dimension__head">
 							<h2>
 								{dim.indexLabel}、{dim.title}
@@ -126,7 +97,7 @@ function statusClass(status: BenchStatus): string {
 						</div>
 
 						{dimCases.map((item) => (
-							<article class="bench-card" id={`case-${item.id.toLowerCase()}`}>
+							<article class="panel bench-card" id={`case-${item.id.toLowerCase()}`}>
 								<header class="bench-card__head">
 									<div class="bench-card__title-row">
 										<span class="bench-id">{item.id}</span>
@@ -152,7 +123,7 @@ function statusClass(status: BenchStatus): string {
 												<span>原始 Prompt</span>
 												<button
 													type="button"
-													class="bench-copy-btn"
+													class="choice bench-copy-btn"
 													data-copy-text={item.prompt}
 												>
 													复制 Prompt
@@ -227,7 +198,7 @@ function statusClass(status: BenchStatus): string {
 															</p>
 															<button
 																type="button"
-																class="bench-copy-btn"
+																class="choice bench-copy-btn"
 																data-copy-text={item.prompt}
 															>
 																复制本条 Prompt
@@ -308,10 +279,10 @@ function statusClass(status: BenchStatus): string {
 										<div class="bench-drift__timeline">
 											<div class="bench-drift__timeline-head">
 												<h4>逐轮完整过程（Step 0 → Step 6）</h4>
-												<div class="bench-step-tabs" role="tablist" aria-label="选择 I12 编辑轮次">
+												<div class="bench-step-tabs" role="group" aria-label="选择 I12 编辑轮次">
 													<button
 														type="button"
-														class="bench-step-tab is-active"
+														class="choice bench-step-tab" aria-pressed="true"
 														data-step-filter="all"
 													>
 														全部 7 帧
@@ -319,7 +290,7 @@ function statusClass(status: BenchStatus): string {
 													{item.resolvedSteps.map((s) => (
 														<button
 															type="button"
-															class="bench-step-tab"
+															class="choice bench-step-tab" aria-pressed="false"
 															data-step-filter={String(s.step)}
 														>
 															Step {s.step}
@@ -336,7 +307,7 @@ function statusClass(status: BenchStatus): string {
 																<span>{s.label}</span>
 																<button
 																	type="button"
-																	class="bench-copy-btn"
+																	class="choice bench-copy-btn"
 																	data-copy-text={s.prompt}
 																>
 																	复制本步 Prompt
@@ -421,59 +392,18 @@ function statusClass(status: BenchStatus): string {
 		}
 	</div>
 
-	<div class="bench-lightbox" id="bench-lightbox" hidden aria-modal="true" role="dialog">
-		<div class="bench-lightbox__backdrop" data-lightbox-close></div>
-		<div class="bench-lightbox__dialog">
-			<div class="bench-lightbox__bar">
-				<span id="bench-lightbox-caption"></span>
-				<button type="button" class="bench-lightbox__close" data-lightbox-close aria-label="关闭大图">
-					✕ 关闭
-				</button>
-			</div>
-			<img id="bench-lightbox-img" src="" alt="" />
-		</div>
-	</div>
-
 	<script>
-		import { initCopyButtons, initLightbox } from '../../scripts/bench-ui';
-
-		// 1. 维度筛选
-		const filterBtns = document.querySelectorAll<HTMLButtonElement>('.bench-filter');
-		const dimSections = document.querySelectorAll<HTMLElement>('.bench-dimension');
-		filterBtns.forEach((btn) => {
-			btn.addEventListener('click', () => {
-				const target = btn.dataset.filter ?? 'all';
-				filterBtns.forEach((b) => {
-					const active = b === btn;
-					b.classList.toggle('is-active', active);
-					b.setAttribute('aria-selected', String(active));
-				});
-				dimSections.forEach((sec) => {
-					sec.hidden = target !== 'all' && sec.dataset.dimension !== target;
-				});
-			});
-		});
-
 		// 2. I12 步进筛选
 		const stepTabs = document.querySelectorAll<HTMLButtonElement>('.bench-step-tab');
 		const stepItems = document.querySelectorAll<HTMLElement>('.bench-step-item');
 		stepTabs.forEach((tab) => {
 			tab.addEventListener('click', () => {
 				const target = tab.dataset.stepFilter ?? 'all';
-				stepTabs.forEach((t) => t.classList.toggle('is-active', t === tab));
+				stepTabs.forEach((t) => t.setAttribute('aria-pressed', String(t === tab)));
 				stepItems.forEach((item) => {
 					item.hidden = target !== 'all' && item.dataset.step !== target;
 				});
 			});
 		});
-
-		// 3. 一键复制 Prompt 与原图灯箱放大（共用实现）
-		initCopyButtons();
-		initLightbox({
-			rootId: 'bench-lightbox',
-			imgId: 'bench-lightbox-img',
-			captionId: 'bench-lightbox-caption',
-			triggerSelector: '.bench-zoom-trigger',
-		});
 	</script>
-</BaseLayout>
+</BenchLayout>

@@ -1,0 +1,100 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Icon from '../../components/Icon.astro';
+import LabCard from '../../components/LabCard.astro';
+import GameSpotlight from '../../components/GameSpotlight.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import { kinds, labItems, pinned, playables } from '../../data/lab';
+import { absoluteUrl } from '../../lib/site';
+
+const archive = labItems.filter((item) => !item.pinned).sort((a, b) => b.date.localeCompare(a.date));
+const pinnedGames = playables.filter((item) => item.kind === 'game' && item.pinned);
+const pinnedOthers = pinned.filter((item) => item.kind !== 'game');
+const months = [...new Set(archive.map((entry) => entry.date.slice(0, 7)))];
+const filters = Object.entries({ all: '全部', ...kinds }).map(([key, label]) => ({
+	key, label, count: labItems.filter((item) => key === 'all' || item.kind === key).length,
+})).filter(({ count }) => count > 0);
+---
+<BaseLayout wide title="Vibe Lab" description="Jackson 的 AI 模型评测与 Vibe Coding 展示台。查看测试细节，运行不同模型交付的 HTML 作品。" canonical={absoluteUrl('lab/', Astro.site)}>
+	<PageHeader title="Vibe Lab">
+		<p class="page-intro">我的 AI 评测与 Vibe Coding 展示台。玩一局小游戏，试试交互 Demo，或对照不同模型交付的原始作品。</p>
+	</PageHeader>
+	<form id="lab-tools" role="search" aria-label="筛选 Lab" hidden>
+		<div class="lab-tools">
+			<div class="categories" role="group" aria-label="作品类型">
+				{filters.map(({ key, label, count }) => (
+					<button class="choice" type="button" data-type={key} data-label={label} aria-pressed={key === 'all'}>{label} <span>{count}</span></button>
+				))}
+			</div>
+			<div class="tag-picker">
+				<button type="button" class="tag-trigger field" aria-label="按标签筛选" aria-haspopup="dialog" aria-expanded="false">
+					<Icon name="tags" size={16} /><span>全部标签</span><Icon name="down" size={15} />
+				</button>
+			</div>
+			<label class="lab-search"><Icon name="search" />
+				<input type="search" class="field" name="q" placeholder="作品、题号或模型" aria-label="搜索作品、题号或模型" />
+			</label>
+		</div>
+		<div class="results" hidden>
+			<span role="status"></span>
+			<div class="filter-chips"></div>
+			<button class="text-link" type="reset">清除筛选</button>
+		</div>
+	</form>
+	{pinned.length > 0 && <section class="lab-group">
+		<div class="section-head"><h2><Icon name="pin" size={22} />置顶</h2></div>
+		{pinnedGames.slice(0, 1).map((item) => <GameSpotlight item={item} />)}
+		{pinnedGames.length > 1 && <div class="game-row">{pinnedGames.slice(1).map((item) => <LabCard item={item} />)}</div>}
+		<div class="lab-grid">{pinnedOthers.map((item) => <LabCard item={item} />)}</div>
+	</section>}
+	{months.map((month) => (
+		<section class="lab-group">
+			<div class="section-head"><h2>{month.slice(0,4)} 年 {Number(month.slice(5))} 月</h2></div>
+			<div class="lab-grid">{archive.filter((item) => item.date.startsWith(month)).map((item) => <LabCard item={item} />)}</div>
+		</section>
+	))}
+	<script>
+		import '../../scripts/lab-filters';
+	</script>
+</BaseLayout>
+<style>
+	.lab-tools, .categories, .results, .filter-chips { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem; }
+	.categories { margin-right: auto; background: var(--bg-subtle); border: 1px solid var(--border-color); border-radius: 12px; padding: 4px; gap: 3px; }
+	.choice { min-height: 2.2rem; border-radius: 8px; font-size: .88rem; padding: .45rem .85rem; border-color: transparent; background: none; }
+	.choice[aria-pressed='true'] { color: var(--accent-color); background: var(--bg-color); border-color: var(--border-color); box-shadow: 0 1px 3px #2a1b4414; }
+	.choice span { font: .78rem var(--mono); }
+	.tag-picker { flex: 0 0 10.6rem; min-width: 0; }
+	.tag-picker :global(.tag-trigger) { display: flex; align-items: center; gap: .55rem; width: 100%; height: 2.85rem; font-size: .9rem; padding: .55rem .85rem; box-shadow: var(--shadow); }
+	.tag-picker :global(.tag-trigger span) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.tag-picker :global(.tag-trigger svg) { flex: none; color: var(--text-muted); }
+	.tag-picker :global(.tag-trigger svg:last-child) { margin-left: auto; transition: rotate var(--speed); }
+	.tag-picker :global(.tag-trigger[data-state=open] svg:last-child) { rotate: 180deg; }
+	.tag-picker :global(.tag-trigger:is([data-state=open],[data-filtered=true])) { color: var(--accent-color); border-color: var(--accent-color); }
+	.lab-search { position: relative; display: flex; align-items: center; color: var(--text-muted); }
+	.lab-search :global(svg) { position: absolute; left: .8rem; pointer-events: none; }
+	.lab-search input { width: 15rem; height: 2.85rem; padding-left: 2.45rem; color: var(--text-color); font-size: .9rem; }
+	.results { margin-top: 1rem; color: var(--text-muted); font-size: .875rem; }
+	.results .text-link { color: var(--accent-color); }
+	.filter-chips { min-width: 0; gap: .35rem; }
+	.filter-chips :global(button) { color: var(--accent-color); background: var(--accent-soft); max-width: 100%; overflow-wrap: anywhere; border-color: transparent; }
+	.lab-group { margin-top: 2.35rem; }
+	.lab-group h2 { font-size: 1.32rem; }
+	.game-row { display: grid; gap: 1.35rem; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 1.35rem; }
+	.game-row:not(:has(.lab-card:not([hidden]))), .lab-grid:not(:has(.lab-card:not([hidden]))) { display: none; }
+	@media (max-width: 38rem) { .game-row { grid-template-columns: minmax(0, 1fr); } }
+	@media (max-width: 56rem) {
+		.categories { flex-basis: 100%; }
+		.choice { padding-inline: .45rem; flex: 1; }
+		.lab-search { flex: 2 1 10rem; min-width: 0; }
+		.lab-search input { width: 100%; font-size: 1rem; }
+		.tag-picker { flex: 1 1 8.5rem; }
+	}
+	@media (max-width: 26rem) {
+		.choice { padding-inline: .15rem; gap: .26rem; font-size: .81rem; }
+		.tag-picker { flex-basis: 7.8rem; }
+		.tag-picker :global(.tag-trigger) { padding-inline: .55rem; gap: .4rem; }
+		.lab-search input { padding-left: 2rem; padding-right: .4rem; }
+		.lab-search :global(svg) { left: .5rem; }
+	}
+	@media (max-width: 22rem) { .choice span { display: none; } .tag-picker, .lab-search { flex-basis: 100%; } }
+</style>

@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#201a36">
+  <title>摸鱼.exe · 落霞湖</title>
+  <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./game.css">
+  <!-- 普通脚本也能在不透明来源的沙箱和本地文件中运行。 -->
+  <script src="./lake.js" defer></script>
+  <script src="./game.js" defer></script>
+</head>
+<body>
+  <svg aria-hidden="true" width="0" height="0" style="position:absolute" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="book" viewBox="0 0 24 24"><path d="M12 6C9 4 6 4 2 5v14c4-1 7-1 10 1 3-2 6-2 10-1V5c-4-1-7-1-10 1Zm0 0v14"/></symbol>
+    <symbol id="mute" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 9l6 6m-6 0 6-6"/></symbol>
+    <symbol id="volume" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8m3-11q7 7 0 14"/></symbol>
+    <symbol id="case" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M2 12q10 4 20 0M12 13v3"/></symbol>
+    <symbol id="hook" viewBox="0 0 24 24"><path d="M16 7v8a6 6 0 0 1-12 0v-4l4 4M19 4a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/></symbol>
+    <symbol id="x" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></symbol>
+    <symbol id="question" viewBox="0 0 24 24"><path d="M8 8a4 4 0 1 1 6 3.5c-2 1-2 2-2 3.5M12 19v.2"/></symbol>
+  </svg>
+  <main id="game" aria-label="摸鱼.exe，像素钓鱼游戏">
+    <div id="world">
+      <canvas id="lake" aria-label="黄昏的落霞湖。小黑猫坐在木栈桥上钓鱼，按下方按钮操作。"></canvas>
+      <header>
+        <div class="hud scores"><span id="round">第 1/5 竿</span><i></i><span class="coin" aria-hidden="true"></span><strong id="score" aria-label="分数">0</strong></div>
+        <nav aria-label="游戏菜单">
+          <button id="collection" class="hud" title="渔获图鉴"><svg><use href="#book"/></svg>图鉴 <b id="found">0/16</b></button>
+          <button id="help" class="hud" title="怎么玩" aria-label="怎么玩"><svg><use href="#question"/></svg></button>
+          <button id="sound" class="hud" title="打开音效" aria-label="音效" aria-pressed="false"><svg><use href="#mute"/></svg></button>
+          <button id="boss" class="hud" title="老板键 · Esc" aria-label="老板键，切换到工作界面"><svg><use href="#case"/></svg><span>Esc</span></button>
+        </nav>
+      </header>
+      <div id="cue" hidden></div>
+      <div id="prize" hidden aria-hidden="true"><canvas id="reward" width="24" height="24"></canvas><span></span></div>
+      <div id="meter" hidden>
+        <div id="progressRow" hidden><span>进度</span><div class="rail"><i id="progress"></i></div></div>
+        <div><span id="measure">力道</span><div class="rail"><i id="fill"></i><b id="zone"></b></div></div>
+      </div>
+      <noscript>需要启用 JavaScript 才能钓鱼。</noscript>
+    </div>
+    <section id="controls">
+      <div class="prompt">
+        <canvas width="24" height="24" id="catchIcon" aria-hidden="true"></canvas>
+        <div aria-live="polite" aria-atomic="true"><h1 id="headline">在落霞湖摸会儿鱼</h1><p id="hint">按住蓄力，松开抛竿。瞄准金色区更容易钓到稀有渔获。</p></div>
+      </div>
+      <button class="primary" id="action" aria-describedby="hint"><svg><use href="#hook"/></svg><span id="actionText">按住抛竿</span><kbd>Space</kbd></button>
+    </section>
+  </main>
+  <dialog id="guide" aria-labelledby="guideTitle">
+    <button class="close" aria-label="关闭玩法"><svg><use href="#x"/></svg></button>
+    <small>G01 / FISHING GUIDE</small><h2 id="guideTitle">摸鱼指南</h2>
+    <ol>
+      <li><b>抛竿</b>　按住按钮或空格蓄力，松手抛出。在金色区松手，稀有渔获的机会更大。</li>
+      <li><b>咬钩</b>　等浮漂上方出现「!」再按住。按早了会吓跑鱼。</li>
+      <li><b>收线</b>　按住拉近鱼，张力变红就松开一会儿，再按住。满格会断线，拖太久鱼也会跑。</li>
+    </ol>
+    <p>每局 5 竿。连续钓起有额外加分，最后可以生成成绩卡。打开图鉴或切换到工作界面时会暂停。</p>
+    <button class="secondary" data-close>知道了，去钓鱼</button>
+  </dialog>
+  <dialog id="album" aria-labelledby="albumTitle">
+    <button class="close" aria-label="关闭图鉴"><svg><use href="#x"/></svg></button>
+    <small>FIELD NOTES / 落霞湖</small><h2 id="albumTitle">渔获图鉴 <span id="total"></span></h2>
+    <div id="slots"></div>
+    <div class="item-detail" aria-live="polite"><canvas width="24" height="24" id="specimen"></canvas><div><b id="itemTitle"></b><p id="itemStory"></p></div></div>
+    <p class="fine" id="saveState"></p>
+  </dialog>
+  <dialog id="report" aria-labelledby="reportTitle">
+    <small>SHIFT REPORT / 本局结算</small><h2 id="reportTitle"></h2>
+    <p id="summary"></p><div id="haul"></div>
+    <div class="pair"><button class="secondary" id="share">生成成绩卡</button><button class="primary" id="again">再钓一局</button></div>
+  </dialog>
+  <dialog id="card" aria-label="摸鱼成绩卡">
+    <button class="close" aria-label="关闭成绩卡"><svg><use href="#x"/></svg></button>
+    <img alt="本局成绩与渔获纪念卡" id="poster">
+    <p class="fine">长按图片或右键保存，分享给一起摸鱼的人。</p>
+  </dialog>
+  <section id="work" hidden aria-label="工作模式">
+    <div class="work-top"><strong>▦　Service Console</strong><button id="back">退出预览 <kbd>Esc</kbd></button></div>
+    <h2 tabindex="-1">服务健康检查</h2><p>overview / staging / local-cluster</p>
+    <table><thead><tr><th>服务名称</th><th>状态</th><th>副本数</th><th>P99</th></tr></thead>
+      <tbody><tr><td>gateway</td><td>● 正常</td><td>4 / 4</td><td>24 ms</td></tr><tr><td>worker</td><td>● 正常</td><td>8 / 8</td><td>12 ms</td></tr><tr><td>redis</td><td>● 正常</td><td>3 / 3</td><td>2 ms</td></tr><tr><td>postgres</td><td>● 正常</td><td>2 / 2</td><td>18 ms</td></tr></tbody>
+    </table><p>本地模拟数据 · 未连接生产环境</p>
+  </section>
+</body>
+</html>

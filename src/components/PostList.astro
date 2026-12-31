@@ -3,47 +3,24 @@ import type { Post } from '../lib/posts';
 import { formatDate, makeExcerpt, postPath, readingTime, tagPath } from '../lib/posts';
 import { url } from '../lib/site';
 
-interface Props {
-	posts: Post[];
-	showExcerpt?: boolean;
-}
-
-const { posts, showExcerpt = false } = Astro.props;
+interface Props { posts: Post[] }
+const { posts } = Astro.props;
 ---
-
 <ul class="post-list">
-	{
-		posts.map((post) => (
-			<li>
-				<a class="post-title" href={postPath(post)}>{post.data.title}</a>
-				<span class="post-date">
-					<time datetime={formatDate(post.data.date)}>{formatDate(post.data.date)}</time>
-					· {readingTime(post.body ?? '')}
-					{
-						post.data.interactive && (
-							<>
-								{' '}
-								· <a href={url(post.data.interactive)}>交互精排版 ↗</a>
-							</>
-						)
-					}
-				</span>
-				{showExcerpt && makeExcerpt(post) && <p class="post-excerpt">{makeExcerpt(post)}</p>}
-				<ul class="tag-list">
-					{post.data.tags.map((tag) => (
-						<li>
-							<a href={tagPath(tag)}>{tag}</a>
-						</li>
-					))}
-				</ul>
-			</li>
-		))
-	}
+	{posts.map((post) => (
+		<li>
+			<a class="post-title" href={postPath(post)}>{post.data.title}</a>
+			<div class="post-date">
+				<time datetime={formatDate(post.data.date)}>{formatDate(post.data.date)}</time>
+				<span>{readingTime(post.body ?? '')}</span>
+				{post.data.draft && <strong>草稿</strong>}
+				{post.data.interactive && <a href={url(post.data.interactive)}>打开交互版 →</a>}
+			</div>
+			{makeExcerpt(post) && <p class="post-excerpt">{makeExcerpt(post)}</p>}
+			<ul class="tag-list">
+				{post.data.tags.map((tag) => <li><a class="tag" href={tagPath(tag)}>{tag}</a></li>)}
+			</ul>
+		</li>
+	))}
 </ul>
-{
-	posts.length === 0 && (
-		<p class="post-excerpt">
-			暂无文章。在 <code>content/</code> 目录新增一篇 Markdown 即可开始写作。
-		</p>
-	)
-}
+{posts.length === 0 && <p class="post-excerpt">暂无内容。</p>}

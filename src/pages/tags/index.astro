@@ -1,4 +1,5 @@
 ---
+import PageHeader from '../../components/PageHeader.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { collectTags, getPublishedPosts, tagPath } from '../../lib/posts';
 
@@ -7,13 +8,14 @@ const tags = collectTags(posts);
 ---
 
 <BaseLayout title="标签" description="按标签浏览全部文章">
-	<h1>标签</h1>
-	<p class="page-intro">共 {tags.length} 个标签。</p>
+	<PageHeader title="标签" parent={{ label: '文章', href: 'posts/' }}>
+		<p class="page-intro">共 {tags.length} 个标签，按收录篇数排序。</p>
+	</PageHeader>
 	<ul class="tag-index">
 		{
 			tags.map((tag) => (
 				<li>
-					<a href={tagPath(tag.name)}>
+					<a class="button" href={tagPath(tag.name)}>
 						{tag.name}
 						<span class="tag-count">{tag.count}</span>
 					</a>

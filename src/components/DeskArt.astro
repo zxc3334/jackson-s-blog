@@ -1,0 +1,33 @@
+---
+import CatScene from './brand/CatScene.astro';
+import { DEFAULT_MASCOT, MASCOTS, type MascotId } from '../data/mascots';
+
+interface Props {
+	variant?: MascotId;
+}
+
+const { variant } = Astro.props;
+---
+{variant ? (
+	<CatScene variant={variant} uid={`desk-${variant}`} />
+) : (
+	<div class="cat-stage" data-default-cat={DEFAULT_MASCOT}>
+		{MASCOTS.map((m) => (
+			<div class="cat-slot" data-cat-slot={m.id}>
+				<CatScene variant={m.id} uid={`hero-${m.id}`} />
+			</div>
+		))}
+	</div>
+)}
+
+<style>
+	.cat-stage { width: 100%; display: grid; place-items: center; }
+	.cat-slot { width: 100%; display: none; }
+	:global(html[data-cat='midnight']) .cat-slot[data-cat-slot='midnight'],
+	:global(html[data-cat='v1']) .cat-slot[data-cat-slot='v1'],
+	:global(html[data-cat='v2']) .cat-slot[data-cat-slot='v2'],
+	:global(html[data-cat='v3']) .cat-slot[data-cat-slot='v3'],
+	:global(html[data-cat='v4']) .cat-slot[data-cat-slot='v4'] {
+		display: block;
+	}
+</style>

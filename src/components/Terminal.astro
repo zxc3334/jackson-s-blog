@@ -1,0 +1,229 @@
+---
+import DeskArt from './DeskArt.astro';
+import Icon from './Icon.astro';
+import { isNote, postPath, type Post } from '../lib/posts';
+import { labItems, labPath } from '../data/lab';
+import { url } from '../lib/site';
+interface Props { posts: Post[] }
+const { posts } = Astro.props;
+const entries = (notes: boolean) => posts.filter((post) => isNote(post) === notes).map((post) => ({
+	title: post.data.title, href: postPath(post),
+}));
+const directories = {
+	blog: entries(false), notes: entries(true),
+	lab: labItems.map((item) => ({ title: item.title, href: labPath(item) })),
+};
+const shortcuts = ['ls blog', 'ls notes', 'ls lab', 'cat', 'whoami', 'clear'];
+---
+<section class="terminal" aria-label="交互终端">
+	<div class="terminal-bar">
+		<span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
+		<span>jackson@vibe:~</span>
+		<div class="bar-tools">
+			<button type="button" class="icon-button" id="motion-toggle" aria-label="暂停插画动画" aria-pressed="false" title="暂停插画动画" hidden>
+				<Icon name="pause" size={16} /><Icon name="play" size={16} />
+			</button>
+			<button type="button" class="icon-button" id="clear-terminal" aria-label="重置终端" title="重置终端"><Icon name="reset" size={16} /></button>
+		</div>
+	</div>
+	<div class="display">
+		<div class="desk">
+			<button type="button" class="cat-portal" data-quick-search aria-haspopup="dialog" aria-label="点击紫色小猫打开快速搜索">
+				<DeskArt />
+				<span class="portal-hint" aria-hidden="true">快速搜索 ↗</span>
+			</button>
+		</div>
+		<div class="output" role="region" tabindex="0" aria-live="polite" aria-label="命令结果" hidden></div>
+	</div>
+	<form class="command" hidden>
+		<label for="command-input" aria-hidden="true">~ <b>❯</b></label>
+		<input id="command-input" type="text" placeholder="输入 help 探索本站" aria-label="站内命令，输入 help 获取帮助" autocomplete="off" spellcheck="false" autocapitalize="off" maxlength="100" />
+		<button type="submit" aria-label="运行命令，留空显示帮助" title="运行命令"><Icon name="enter" size={17} /></button>
+	</form>
+	<template id="help">
+		<p>点击命令或输入后回车，↑ ↓ 切换历史。</p>
+		<div class="shortcuts">{shortcuts.map((cmd) => <button type="button" data-cmd={cmd}>{cmd}</button>)}</div>
+	</template>
+	<template id="whoami">
+		<p>Jackson · 后端 / 基础设施 / AI 工程</p>
+		<a href={url('about/')}>关于我 →</a>
+	</template>
+	<template id="cat">
+		<p>深夜程序员猫在窗前值班。想看看它白天的样子吗？</p>
+		<a href={url('studio/cat/')}>对比小猫形象 →</a>
+	</template>
+	{Object.entries(directories).map(([name, links]) => (
+		<template id={`ls-${name}`}>
+			{links.map(({ title, href }) => <a href={href}>{title} ↗</a>)}
+		</template>
+	))}
+</section>
+
+<script>
+	const terminal = document.querySelector<HTMLElement>('.terminal')!;
+	const form = terminal.querySelector('form')!;
+	const input = form.querySelector('input')!;
+	const desk = terminal.querySelector<HTMLElement>('.desk')!;
+	const output = terminal.querySelector<HTMLElement>('.output')!;
+	const previous: string[] = [];
+	let position = 0;
+	form.hidden = false;
+	const motion = terminal.querySelector<HTMLButtonElement>('#motion-toggle')!;
+	motion.hidden = false;
+	motion.addEventListener('click', () => {
+		const paused = terminal.toggleAttribute('data-paused');
+		motion.setAttribute('aria-pressed', String(paused));
+		motion.title = paused ? '继续插画动画' : '暂停插画动画';
+	});
+
+	const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+	let stopTyping: number;
+	input.addEventListener('input', () => {
+		if (desk.hidden || terminal.hasAttribute('data-paused') || reduceMotion.matches) return;
+		// One six-pixel token per edit, four per line. Never inject user text into the SVG.
+		const column = input.value.length ? 1 + (input.value.length - 1) % 4 : 0;
+		terminal.style.setProperty('--advance', `${6 * column}px`);
+		terminal.toggleAttribute('data-typing', true);
+		window.clearTimeout(stopTyping);
+		stopTyping = window.setTimeout(() => terminal.removeAttribute('data-typing'), 600);
+	});
+
+	function run(value: string) {
+		const command = value.trim().toLowerCase().replace(/\s+/g, ' ') || 'help';
+		if (previous.at(-1) !== command) previous.push(command);
+		position = previous.length;
+		input.value = '';
+		terminal.removeAttribute('data-typing');
+		output.replaceChildren();
+		desk.hidden = command !== 'clear';
+		output.hidden = !desk.hidden;
+		if (desk.hidden) {
+			const line = document.createElement('strong');
+			line.textContent = `~ ❯ ${command}`;
+			output.append(line);
+			const dir = command.match(/^ls \/?(blog|lab|notes)\/?$/)?.[1];
+			const key = dir
+				? `ls-${dir}`
+				: ['help', 'ls', 'ls /'].includes(command)
+					? 'help'
+					: command === 'whoami'
+						? 'whoami'
+						: ['cat', 'mascot', 'cats'].includes(command)
+							? 'cat'
+							: null;
+			if (key) {
+				const template = document.getElementById(key) as HTMLTemplateElement;
+				output.append(template.content.cloneNode(true));
+			} else {
+				output.append('命令未收录，输入 help 查看可用命令。');
+			}
+			output.scrollTop = 0;
+		}
+		input.focus({ preventScroll: true });
+	}
+	form.addEventListener('submit', (event) => { event.preventDefault(); run(input.value); });
+	terminal.querySelector('#clear-terminal')!.addEventListener('click', () => run('clear'));
+	output.addEventListener('click', (event) => {
+		if (event.target instanceof HTMLButtonElement) run(event.target.dataset.cmd!);
+	});
+	input.addEventListener('keydown', (event) => {
+		if (event.isComposing) return;
+		if (event.key === 'Escape') run('clear');
+		if (!['ArrowUp', 'ArrowDown'].includes(event.key)) return;
+		event.preventDefault();
+		position = Math.max(0, Math.min(previous.length, position + (event.key === 'ArrowUp' ? -1 : 1)));
+		input.value = previous[position] ?? '';
+	});
+</script>
+<style>
+	.terminal {
+		--rim: #393450;
+		--screen: #f4f1ff;
+		--grid: #dcd5f6;
+		--edge: #d4caff;
+		font: .84rem/1.6 var(--mono);
+		min-width: 0;
+		border: 2px solid var(--rim);
+		background: var(--bg-color);
+		border-radius: 15px;
+		box-shadow: 5px 6px 0 var(--edge), 6px 7px 0 1px var(--rim);
+		margin: 0 8px 8px 0;
+	}
+	:global([data-theme='dark']) .terminal { --rim: #9f8cdc; --screen: #342f4d; --grid: #4b4669; --edge: #3c325f; }
+	.terminal-bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; height: 2.5rem; border-bottom: 1.5px solid var(--rim); color: var(--text-muted); font-weight: 550; }
+	.bar-tools { justify-self: end; display: flex; align-items: center; gap: .2rem; margin-right: .32rem; }
+	.bar-tools button { width: 2rem; height: 2rem; }
+	#motion-toggle :global(svg:last-child), .terminal[data-paused] #motion-toggle :global(svg:first-child) { display: none; }
+	.terminal[data-paused] #motion-toggle :global(svg:last-child) { display: block; }
+	.terminal[data-paused] .desk :global(*) { animation-play-state: paused !important; }
+	@media (prefers-reduced-motion: reduce) { #motion-toggle { display: none; } }
+	.lights { display: flex; gap: 5px; margin-left: 1rem; }
+	.lights i { border: 1px solid var(--rim); width: 10px; height: 10px; border-radius: 50%; background: #9980ff; }
+	.lights i:nth-child(2) { background: #cbbcfe; }
+	.lights i:last-child { background: #f5f1ff; }
+	.display { position: relative; width: 100%; aspect-ratio: 2.34; min-height: 10.25rem; background: radial-gradient(var(--grid) .85px, transparent 1px) center / 15px 15px, var(--screen); }
+	:global(html[data-cat='midnight']) .display { aspect-ratio: 240 / 124; min-height: 0; background: #191940; }
+	:global(html[data-cat='midnight']) .cat-portal { padding: 0; overflow: hidden; }
+	:global(html[data-cat='midnight']) .cat-portal :global(.cat-stage) { width: 100%; transform: none; }
+	:global(html[data-cat='midnight']) .portal-hint { background: #241c40ed; color: #fff5e7; border-color: #a998fb99; }
+	.cat-portal:focus-visible { outline: 3px solid #f8c77a; outline-offset: -3px; z-index: 1; }
+	.desk, .output { position: absolute; inset: 0; }
+	.desk { display: flex; justify-content: center; align-items: center; }
+	.cat-portal {
+		position: relative;
+		width: 100%;
+		height: 100%;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		padding: .35rem .6rem;
+		border-radius: 0;
+		transition: transform var(--speed);
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		:global(html:not([data-cat='midnight'])) .cat-portal:is(:hover,:focus-visible) :global(.cat-stage) { transform: translateY(-2px); }
+	}
+	.cat-portal :global(.cat-stage) {
+		width: 89%;
+		max-height: 100%;
+		transition: transform var(--speed);
+	}
+	.portal-hint {
+		position: absolute;
+		right: .65rem;
+		bottom: .5rem;
+		padding: .18rem .52rem;
+		border-radius: 999px;
+		font-size: .7rem;
+		font-weight: 600;
+		color: var(--accent-color);
+		background: color-mix(in srgb, var(--bg-color) 88%, transparent);
+		border: 1px solid color-mix(in srgb, var(--accent-color) 35%, var(--border-color));
+		opacity: 0;
+		transform: translateY(3px);
+		transition: opacity var(--speed), transform var(--speed);
+		pointer-events: none;
+	}
+	.cat-portal:hover .portal-hint,
+	.cat-portal:focus-visible .portal-hint {
+		opacity: 1;
+		transform: none;
+	}
+	:global([data-theme='dark']) .desk :global(.cat-v1) { filter: drop-shadow(0 1px 0 #a69bd0); }
+	.desk :global(svg) { width: 100%; max-height: 100%; min-width: 0; }
+	.output { background: var(--screen); overflow: auto; padding: 1rem 1.25rem; outline-offset: -4px; }
+	.output :global(strong), .output a { display: block; margin-bottom: .4rem; }
+	.output a { text-decoration: underline; }
+	.shortcuts { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .65rem; }
+	.shortcuts button, .command button { background: var(--bg-color); padding: .23rem .55rem; border-radius: 6px; border: 1px solid var(--line-strong); }
+	.shortcuts button:hover, .command button:hover { color: var(--accent-color); border-color: currentColor; }
+	.command { border-top: 1.5px solid var(--rim); display: flex; align-items: center; height: 3.35rem; padding-inline: 1rem; gap: .75rem; }
+	.command label { color: var(--accent-color); font-size: 1.15rem; font-weight: 700; }
+	.command input { flex: 1; font: .93rem var(--mono); background: transparent; border: 0; padding: .28rem; }
+	.command input::placeholder { color: var(--text-muted); }
+	.command button { color: var(--text-muted); background: var(--bg-subtle); }
+	@media (max-width: 48rem) {
+		.command input { font-size: 1rem; }
+		.cat-portal :global(.cat-stage) { width: 96%; }
+	}
+</style>

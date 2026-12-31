@@ -1,0 +1,161 @@
+---
+import NightWindow from './NightWindow.astro';
+interface Props { uid: string }
+const { uid } = Astro.props;
+---
+<svg class="midnight" viewBox="0 0 240 124" fill="none" shape-rendering="crispEdges" aria-hidden="true" focusable="false">
+	<defs>
+		<radialGradient id={`${uid}-light`}>
+			<stop stop-color="#ff9e55" stop-opacity=".64"/><stop offset="1" stop-color="#ff9146" stop-opacity="0"/>
+		</radialGradient>
+		<radialGradient id={`${uid}-phosphor`}>
+			<stop stop-color="#9e86ff" stop-opacity=".44"/><stop offset="1" stop-color="#967bff" stop-opacity="0"/>
+		</radialGradient>
+		<linearGradient id={`${uid}-wood`} x2="0" y2="1">
+			<stop stop-color="#574170"/><stop offset="1" stop-color="#9270ad"/>
+		</linearGradient>
+	</defs>
+	<NightWindow {uid} />
+	<!-- The desk and the long shadows cast by the monitor. -->
+	<path fill={`url(#${uid}-wood)`} d="M0 87h240v37H0z" />
+	<path fill="#2c224c" d="M0 87h240v3H0zm0 31h240v6H0z"/>
+	<path fill="#b994c5" d="M0 117h240v1H0zM1 108h34v1H1zm207 2h25v1h-25zm-145 3h11v1H62z"/>
+	<path fill="#684f84" d="M4 121h232v2H4zm12-6h23v1H16zm18-5h13v1H34zm129 4h27v1h-27zm36-20h21v2h-21z"/>
+	<path fill="#392951" d="M8 98h189v5h-12v3h-44v8H79v-4H51v-2H29v-4H8z"/>
+	<path fill="#211c3b" d="M60 92h66v10h44v2H60zM69 109h70v3H69zm123-8h33v3h-33z"/>
+	<!-- Books on the left. -->
+	<path fill="#1c1836" d="M0 86h39v4h-2v4h5v11H0z"/>
+	<path fill="#9362a7" d="M0 96h40v7H0z"/>
+	<path fill="#dbc1da" d="M7 97h32v4H7z"/>
+	<path fill="#9a80ab" d="M8 99h23v1H8z"/>
+	<path fill="#5774ad" d="M1 87h36v2H1zm0 2h6v5H1zm0 4h36v1H1z"/>
+	<path fill="#b0bbec" d="M8 89h27v4H8z"/>
+	<!-- A potted cutting with moonlit leaf edges. -->
+	<g transform="translate(8 49)">
+		<path fill="#151a36" d="M12 24V5h2V1h6v3h2v8h-2v5h2v-4h4v-3h7v6h-2v4h-4v3h-6v5H9v-3H5v-3H2v-5H0v-7h6v2h4v4h2z"/>
+		<path fill="#278489" d="M14 6h2V3h3v3h1v6h-2v9h-2v-8h-2zm-12 7h4v2h3v3h3v6H9v-2H6v-3H3zm21 3h4v-4h4v4h-2v3h-4v2h-5v-2h3z"/>
+		<path fill="#7ed6b5" d="M16 4h3v2h-2v6h-2V7h1zM3 13h3v2h3v2H6v-1H3zm24 0h3v2h-3v2h-3v-2h3z"/>
+		<path fill="#1e193a" d="M4 23h24v5h-2v8h-3v2H9v-2H6v-8H4z"/>
+		<path fill="#7257ae" d="M6 24h20v3H6zm2 5h16v6h-2v1H10v-1H8z"/>
+		<path fill="#c69ffd" d="M12 24h14v2H12zm7 5h5v5h-2v1h-3z"/>
+	</g>
+	<!-- The original pixel desk cat, seated, one ear bent towards the keys. -->
+	<g class="tail">
+		<path fill="#17152c" d="M70 101H53v-2h-5v-3h-4v-5h-2V80h2v-4h4v-2h6v2h3v4h1v5h-3v4h4v2h11z"/>
+		<path fill="#4d4077" d="M44 82h2v-5h4v-2h4v2h-3v2h-3v9h-2v-3h-2zm5 10h3v2h6v1h-8z"/>
+		<path fill="#9b83dd" d="M48 75h6v1h-6zm-4 3h2v3h-2z"/>
+	</g>
+	<path fill="#18152d" d="M59 101V86h3v-5h3v-6h7v-5h44v7h6v14h3v10z"/>
+	<path fill="#292443" d="M63 98V85h3v-6h11v4h10v14H73v2z"/>
+	<path fill="#655097" d="M61 94v-8h2v-5h3v-4h3v5h-3v5h-2v7z"/>
+	<path fill="#b9a1f6" d="M88 83h22v14H91v-3h-5v-5h2z"/>
+	<path fill="#f8eaff" d="M94 84h14v10H96v-3h-4v-4h2z"/>
+	<!-- Coral neckerchief shared with the little angler. -->
+	<path fill="#4a233e" d="M70 74h48v10h-9v6h-8v-5H79v-3h-8v3h-6v3H54v-5h4v-4h12z"/>
+	<path fill="#de5268" d="M71 76h45v5h-9v7h-5v-5H80v-3H70v3h-6v3h-8v-2h5v-4h7v-2h3z"/>
+	<path fill="#ff9572" d="M81 80h24v2H81zm24 2h3v5h-3zm2-5h9v3h-9zM59 83h5v1h-5z"/>
+	<g class="head">
+		<path fill="#141328" d="M60 46h2V28h3v-3h7v3h5v3h4v3h5v2h19v-3h5v-3h5v-4h5v-3h7v3h3v19h2v21h-3v6h-5v4h-8v3H77v-2h-8v-4h-6v-5h-3z"/>
+		<path fill="#28223f" d="M63 48h2V29h7v2h5v3h4v3h5v2h20v-3h5v-3h5v-4h5v-3h6v20h2v19h-3v5h-5v4h-7v2H78v-2h-7v-4h-5v-5h-3z"/>
+		<path fill="#201c35" d="M73 44h34v-2h9v4h7v20h-3v6h-9v3H77v-3h-5v-5h-5V52h3v-5h3z"/>
+		<path fill="#54477b" d="M62 46h2V29h2v-2h6v2h4v3h4v3h4v3h22v-3h5v-2h5v-3h3v3h-2v4h-4v2h-6v2H83v-2h-6v-3h-4v-3h-6v9h-2v9h-3zM63 62h2v5h3v3h-3v-2h-2z"/>
+		<path fill="#b194ef" d="M65 26h7v2h-7zm7 2h4v2h-4zm11 8h17v1H83zm33-9h5v1h-5zm4-4h7v2h-7z"/>
+		<!-- Crooked left ear, lavender inner ears. -->
+		<path fill="#8359ba" d="M68 33h4v3h4v2h3v3h-6v2h-4v3h-2V35h1zm47 5h4v-4h3v-3h3v15h-2v-3h-3v-3h-5z"/>
+		<path fill="#e5aff2" d="M68 34h3v2h3v3h-4v2h-2zm55-1h2v9h-2v-3h-4v-2h2v-2h2z"/>
+		<!-- Screen light along the right cheek and the tip of the ear. -->
+		<path fill="#6e55a9" d="M127 27h2v19h2v20h-3v5h-4v4h-7v2h-6v-3h5v-2h4v-4h4v-5h3V49h-2v-4h2z"/>
+		<path fill="#b495ff" d="M128 29h1v16h-1zm2 21h2v16h-2v5h-2v-7h2zm-6 21h4v2h-4zm-6 4h6v1h-6z"/>
+		<path fill="#ebdcff" d="M131 55h1v10h-1zm-4 15h2v2h-2z"/>
+		<g class="gaze">
+			<path fill="#fffceb" d="M80 51h8v2h2v11h-2v2h-8v-2h-2V53h2zm31 0h8v2h2v11h-2v2h-8v-2h-2V53h2z"/>
+			<path fill="#ffcc75" d="M80 64h8v2h-8zm31 0h8v2h-8z"/>
+			<g class="pupils">
+				<path fill="#211b35" d="M84 54h6v9h-6zm31 0h6v9h-6z"/>
+				<path fill="#9c89eb" d="M85 55h2v2h-2zm31 0h2v2h-2z"/>
+			</g>
+		</g>
+		<path fill="#ff94ac" d="M71 65h6v3h-6zm50 0h5v3h-5zm-24-1h6v2h-2v2h-2v-2h-2z"/>
+		<path fill="#fff3fe" d="M93 68h2v2h4v-2h2v2h4v-2h2v3h-2v1H95v-1h-2z"/>
+		<path fill="#e2d4ff" d="M55 60h7v1h7v2h-7v-1h-7zm2 7h11v1H57zm70-6h7v1h-7zm0 6h7v1h-7z"/>
+	</g>
+	<!-- Task lamp on its hinged arm, warm light on the other side of the desk. -->
+	<g>
+		<path fill="#211932" d="M218 49h7v4h4v9h-2v15h-2v11h7v3h-21v-3h9V74h2V61h2v-5h-7v-3h-8v-5h9z"/>
+		<path fill="#b47e95" d="M216 50h8v2h-8zm9 5h2v6h-2zm-2 7h2v12h-2zm-2 13h2v12h-2zm-7 13h14v1h-14z"/>
+		<path fill="#28203e" d="M196 58v-4h2v-5h4v-5h7v-4h4v4h4v4h2v8h-4v3h-19z"/>
+		<path fill="#a86582" d="M198 56v-3h2v-4h4v-3h8v2h3v6h-5v2z"/>
+		<path fill="#ff9d71" d="M199 54h3v-4h3v-3h4v3h-2v3h-3v2h-5z"/>
+		<path fill="#ffdb83" d="M198 56h18v2h-18zm4 2h10v2h-10z"/>
+		<path fill="#ffac5e" opacity=".15" d="M199 58h15l12 36-49 2z"/>
+		<ellipse fill={`url(#${uid}-light)`} cx="206" cy="59" rx="23" ry="21" />
+		<path fill="#fff1b0" d="M202 57h10v2h-10zm2 2h6v2h-6z"/>
+	</g>
+	<!-- Lavender terminal monitor, keyboard and cable. -->
+	<ellipse fill={`url(#${uid}-phosphor)`} cx="140" cy="77" rx="44" ry="40" />
+	<path fill="#211937" d="M145 96h9V85h15v11h10v5h-34z"/>
+	<path fill="#8777c6" d="M156 89h8v7h-8zm-9 8h28v2h-28z"/>
+	<path fill="#16132d" d="M135 46h51v2h4v3h2v36h-3v3h-56v-3h-2V49h4z"/>
+	<path fill="#625094" d="M182 49h5v3h3v33h-3v2h-5z"/>
+	<path fill="#9981df" d="M135 48h47v2h2v36h-2v2h-47v-2h-2V50h2z"/>
+	<path fill="#dfceff" d="M135 48h46v1h-46zm-2 2h2v35h-2z"/>
+	<path fill="#6558b2" d="M137 52h44v30h-44z"/>
+	<path fill="#2f285e" d="M138 53h42v28h-42z"/>
+	<path fill="#a590f4" d="M138 53h42v5h-42z"/>
+	<path fill="#ffd59c" d="M140 54h2v2h-2z"/><path fill="#83e5ce" d="M144 54h2v2h-2z"/>
+	<path fill="#cbbeff" d="M148 54h2v2h-2zm10 30h5v1h-5z"/>
+	<path fill="#ae98ff" d="M142 61h7v2h-7zm3 8h10v2h-10zm17-4h7v2h-7z"/>
+	<path fill="#ffb599" d="M151 61h5v2h-5zm-6 4h6v2h-6zm12 4h6v2h-6z"/>
+	<path fill="#73ebd5" d="M158 61h10v2h-10zm-5 4h7v2h-7zm12 4h10v2h-10zm-23 5h2v1h2v2h-2v1h-2v-1h1v-2h-1z"/>
+	<g class="typing-line">
+		<path fill="#cbbaff" d="M148 75h5v2h-5zm6 0h5v2h-5z"/>
+		<path fill="#ffda85" d="M160 75h5v2h-5z"/>
+		<path fill="#73ebd5" d="M166 75h5v2h-5z"/>
+	</g>
+	<path class="cursor" fill="#fff7d8" d="M148 74h3v4h-3z"/>
+	<path fill="#9bfacc" d="M179 84h2v1h-2z"/>
+	<path fill="#201831" d="M85 95h57v3h2v4h2v4h2v6H78v-6h2v-4h2v-4h3z"/>
+	<path fill="#7155ac" d="M86 96h54v2h2v5h2v3h2v4H80v-4h2v-3h2v-5h2z"/>
+	<path fill="#c3a8ff" d="M86 98h4v2h-4zm6 0h5v2h-5zm7 0h5v2h-5zm7 0h5v2h-5zm7 0h5v2h-5zm7 0h5v2h-5zm7 0h5v2h-5zm7 0h5v2h-5zM85 102h7v2h-7zm9 0h5v2h-5zm7 0h5v2h-5zm7 0h5v2h-5zm7 0h5v2h-5zm7 0h5v2h-5zm7 0h5v2h-5zM83 106h7v2h-7zm9 0h6v2h-6zm8 0h25v2h-25zm27 0h5v2h-5zm7 0h9v2h-9z"/>
+	<path fill="#ffa880" d="M136 102h5v2h-5z"/>
+	<g class="paws">
+		{[80,108].map(x => <g transform={`translate(${x} 89)`}>
+			<g class="paw">
+				<path fill="#1d1931" d="M0 0h12v2h3v3h2v7H0v-2h-2V4h2z" />
+				<path fill="#c8b9f6" d="M1 4h11v2h2v4H0V6h1z" />
+				<path fill="#fff2ff" d="M3 3h7v2h2v3h-2v1H2V5h1z" />
+				<path fill="#8376bd" d="M5 8h1v2H5zm4 0h1v2H9z" />
+			</g>
+		</g>)}
+	</g>
+	<!-- Glazed coffee mug, steam and tiny paw print. -->
+	<ellipse fill={`url(#${uid}-light)`} cx="206" cy="94" rx="33" ry="12" />
+	<path fill="#201833" d="M197 83h20v3h5v2h2v8h-2v2h-6v3h-2v2h-15v-2h-2zm20 7v4h3v-4z" fill-rule="evenodd"/>
+	<path fill="#e77d5d" d="M199 85h16v14h-2v2h-12v-2h-2zm18 3h4v2h1v4h-1v2h-4v-1h3v-6h-3z"/>
+	<path fill="#ffb867" d="M199 86h14v12h-14z"/><path fill="#fff1bf" d="M199 85h16v2h-16zm2 4h1v7h-1zm4 5h1v-1h3v1h1v2h-5zm-1-3h1v2h-1zm3-1h1v2h-1zm3 1h1v2h-1z"/>
+	<path class="steam" fill="#ffe3ce" d="M202 80v-4h2v-3h-2v-4h2v3h2v5h-2v3zm7 1v-3h2v-4h-1v-3h2v2h1v6h-2v2z"/>
+</svg>
+<style>
+	.midnight { display: block; width: 100%; height: auto; }
+	.gaze { transform-origin: 100px 59px; animation: blink 6s steps(1) infinite; }
+	.tail { transform-origin: 65px 97px; animation: wag 5.5s steps(5) infinite alternate; }
+	.steam { animation: steam 2.4s steps(4) infinite alternate; }
+	.cursor { animation: cursor 1.3s steps(1) infinite; }
+	.paw { animation: tap 8s steps(1) infinite; }
+	.paws > g + g .paw { animation-delay: .2s; }
+	.typing-line { opacity: 0; }
+	:global(.terminal[data-typing]) .typing-line { opacity: 1; clip-path: inset(0 calc(24px - var(--advance)) 0 0) fill-box; }
+	:global(.terminal[data-typing]) .cursor { animation: none; transform: translateX(var(--advance)); }
+	:global(.terminal[data-typing]) .paw { animation: typing .34s steps(1) infinite; }
+	:global(.terminal[data-typing]) .paws > g + g .paw { animation-delay: -.17s; }
+	@media (prefers-reduced-motion: no-preference) {
+		:global(.terminal:not([data-paused]) .cat-portal:is(:hover,:focus-visible)) .pupils { transform: translateX(-3px); }
+		:global(.terminal:not([data-paused]) .cat-portal:is(:hover,:focus-visible)) .head { transform: translateY(-2px); }
+	}
+	@keyframes blink { 0%, 47%, 92%, 100% { transform: none; } 45%, 90% { transform: scaleY(.13); } }
+	@keyframes tap { 0%, 72%, 78%, 84%, 100% { transform: none; } 70%, 76%, 82% { transform: translateY(2px); } }
+	@keyframes typing { 50% { transform: translateY(2px); } }
+	@keyframes wag { 60%, 100% { transform: rotate(9deg); } }
+	@keyframes cursor { 55% { opacity: .2; } }
+	@keyframes steam { to { transform: translateY(-4px); opacity: .42; } }
+</style>

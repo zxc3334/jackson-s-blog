@@ -1,0 +1,126 @@
+---
+import type { Playable } from '../data/lab';
+import { url } from '../lib/site';
+import Icon from './Icon.astro';
+interface Props { item: Playable }
+const { item } = Astro.props;
+const original = url(item.versions[0].file);
+---
+<section class="game-stage" data-game={item.slug}>
+	<div class="game-nav">
+		<div>
+			<a href={url('lab/')}><Icon name="back" size={16} /> Vibe Lab</a>
+			<span aria-hidden="true">/</span>
+			<h1>{item.code && <em class="game-code">{item.code}</em>}{item.title}</h1>
+		</div>
+		<a href={original} target="_blank" rel="noopener noreferrer">单独打开 <Icon name="external" size={15} /></a>
+	</div>
+	<iframe title={`${item.title} · ${item.source}`} sandbox="allow-scripts" referrerpolicy="no-referrer" src={original}></iframe>
+	<div class="game-info">
+		<div>
+			<h2>玩法与制作</h2>
+			<p>{item.method}</p>
+			{item.slug === 'moyu' && <p class="sub-note">按 Esc 或点击公文包切换工作界面，再按一次继续。图鉴与最高分保存在本机。</p>}
+			{item.slug === 'no-overtime' && <p class="sub-note">提示：按住 Space / W 俯冲加速，松开滑翔拉升；A / D 压坡转向；靠近自家阳台时按住 S / ↓ 开伞精准落进靶心。最快纪录自动保存在本机。</p>}
+			{item.slug === 'cat-keyboard' && <p class="sub-note">提示：移动鼠标/手指充当逗猫激光笔，点击画面释放「强光脉冲」拉回偷袭回车键的猫爪，按 Space 抛出「小鱼干」应急。历史最高分保存在本机。</p>}
+		</div>
+		<div class="meta-col">
+			<p>{item.source} · <time datetime={item.date}>{item.date}</time></p>
+			{(item.difficulty || item.viral) && (
+				<p class="ratings">
+					{item.difficulty && <span>开发难度 <b>{item.difficulty}</b></span>}
+					{item.viral && <span>传播潜力 <b>{item.viral}</b></span>}
+				</p>
+			)}
+			{item.inspiration && (
+				<p class="inspiration">灵感参考：<a href={item.inspiration.href} target="_blank" rel="noopener noreferrer">{item.inspiration.label} <Icon name="external" size={13} /></a></p>
+			)}
+			<div class="tag-list">{item.tags.map((tag) => <a class="tag" href={url(`lab/?type=game&tag=${encodeURIComponent(tag)}`)}>{tag}</a>)}</div>
+		</div>
+	</div>
+
+	{item.prompt && (
+		<section class="prompt-card panel" aria-labelledby="game-prompt-title">
+			<div class="prompt-head">
+				<div>
+					<span class="prompt-kicker">VIBE CODING PROMPT</span>
+					<h2 id="game-prompt-title">制作提示词</h2>
+				</div>
+				<button type="button" class="choice copy-prompt" data-copy-prompt>复制提示词</button>
+			</div>
+			<pre class="prompt-body" id="game-prompt-text">{item.prompt}</pre>
+		</section>
+	)}
+</section>
+<script>
+	import { connectMoyu } from '../scripts/moyu-bridge';
+	import { connectNoOvertime } from '../scripts/no-overtime-bridge';
+	import { connectCatKeyboard } from '../scripts/cat-keyboard-bridge';
+	const moyuFrame = document.querySelector<HTMLIFrameElement>('[data-game="moyu"] iframe');
+	if (moyuFrame) connectMoyu(moyuFrame);
+	const glideFrame = document.querySelector<HTMLIFrameElement>('[data-game="no-overtime"] iframe');
+	if (glideFrame) connectNoOvertime(glideFrame);
+	const catKbFrame = document.querySelector<HTMLIFrameElement>('[data-game="cat-keyboard"] iframe');
+	if (catKbFrame) connectCatKeyboard(catKbFrame);
+
+	const copyBtn = document.querySelector<HTMLButtonElement>('[data-copy-prompt]');
+	const promptEl = document.getElementById('game-prompt-text');
+	if (copyBtn && promptEl) {
+		copyBtn.addEventListener('click', async () => {
+			try {
+				await navigator.clipboard.writeText(promptEl.textContent ?? '');
+				copyBtn.textContent = '已复制 ✓';
+				setTimeout(() => { copyBtn.textContent = '复制提示词'; }, 1800);
+			} catch {
+				copyBtn.textContent = '请手动选中复制';
+			}
+		});
+	}
+</script>
+<style>
+	:global(main.shell:has(.game-stage)) { padding-block: 0 2.5rem; }
+	.game-nav, .game-nav > div, .game-nav a, .game-info { display: flex; align-items: center; gap: 1rem; }
+	.game-nav { min-height: 4.5rem; padding-block: .75rem; justify-content: space-between; }
+	.game-nav a { color: var(--text-muted); gap: .4rem; font-size: .9rem; white-space: nowrap; }
+	.game-nav a:hover { color: var(--accent-color); }
+	.game-nav span { color: var(--line-strong); }
+	h1 { display: inline-flex; align-items: center; gap: .5rem; font-size: 1.45rem; letter-spacing: -.04em; }
+	.game-code {
+		font: 700 .78rem/1 var(--mono); font-style: normal;
+		padding: .24rem .48rem; border-radius: 6px;
+		color: var(--accent-color); background: var(--accent-soft);
+	}
+	iframe { display: block; width: 100%; height: clamp(445px, 100svh - 11rem, 44rem); border: 0; border-radius: var(--card-radius); background: #191430; box-shadow: var(--raised); }
+	.game-info { margin-top: 2rem; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 1.25rem 2rem; }
+	.game-info > div:first-child { flex: 1 1 28rem; max-width: 42rem; }
+	.meta-col { display: flex; flex-direction: column; gap: .38rem; }
+	.ratings { display: flex; flex-wrap: wrap; gap: .85rem; font-size: .84rem; color: var(--text-muted); }
+	.ratings b { color: var(--accent-color); letter-spacing: .04em; }
+	.inspiration { font-size: .84rem; color: var(--text-muted); }
+	.sub-note { margin-top: .55rem; }
+	h2 { font-size: 1.1rem; margin-bottom: .5rem; }
+	p { color: var(--text-muted); font-size: .9rem; }
+
+	.prompt-card { margin-top: 1.85rem; padding: 1.25rem 1.35rem; }
+	.prompt-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: .85rem; }
+	.prompt-head h2 { margin: .15rem 0 0; font-size: 1.12rem; }
+	.prompt-kicker { font: 700 .72rem var(--mono); letter-spacing: .08em; color: var(--accent-color); }
+	.prompt-body {
+		margin: 0; padding: 1rem 1.1rem; border-radius: 12px;
+		background: var(--bg-subtle); border: 1px solid var(--border-color);
+		color: var(--text-color); font: .86rem/1.75 var(--mono);
+		white-space: pre-wrap; word-break: break-word; overflow-x: auto;
+	}
+	@media (max-width: 48rem) {
+		.game-nav { min-height: 3.55rem; gap: .45rem; }
+		.game-nav > div { gap: .6rem; }
+		.game-nav a { font-size: .8rem; }
+		h1 { font-size: 1.15rem; }
+		iframe { margin-inline: calc(-1 * var(--gutter)); width: calc(100% + 2 * var(--gutter)); border-radius: 0; height: clamp(445px, 100svh - 10.25rem, 45rem); }
+		.game-info { margin-top: 1.25rem; }
+		.prompt-card { padding: 1rem; }
+	}
+	@media (max-height: 480px) and (orientation: landscape) { iframe { height: 100svh; } }
+	:global(html[data-work]) { overflow: hidden; }
+	:global(html[data-work]) iframe { position: fixed; inset: 0; width: 100%; height: 100dvh; z-index: 10; border-radius: 0; margin: 0; }
+</style>

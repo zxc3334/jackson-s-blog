@@ -1,13 +1,12 @@
 ---
 import fs from 'node:fs';
 import path from 'node:path';
-import BaseLayout from '../../layouts/BaseLayout.astro';
-import '../../styles/image-bench.css';
-import '../../styles/code-bench.css';
+import BenchLayout from '../../layouts/BenchLayout.astro';
+import BenchToolbar from '../../components/BenchToolbar.astro';
 import '../../styles/3d-bench.css';
 import { THREE_D_CASES, THREE_D_MODELS, type ThreeDCase } from '../../data/3dEvals';
 import { formatBytes } from '../../lib/format';
-import { absoluteUrl, url } from '../../lib/site';
+import { url } from '../../lib/site';
 
 const REF_DIR = path.resolve(process.cwd(), 'src/data/3d-evals/ref');
 const referenceCode: Record<string, string> = {};
@@ -69,50 +68,42 @@ function fmtDims(dims: number[]) {
 }
 ---
 
-<BaseLayout
-	title="GPT-6.3 Astra vs Hy4 Flash · Blender 3D 建模对照"
+<BenchLayout
+	slug="3d-bench"
+	title="GPT-6.3 Astra vs Hy4 Flash · 3D 建模对照"
 	description="使用 Pi Agent + Blender 5.3.1，让 GPT-6.3 Astra 与 Hy4 Flash 分别完成 Blender AI Arena 标准 Prompt Set v1.0 的四道 3D 建模任务，展示真实产物、四视角渲染、GLB 与脚本。"
-	canonical={absoluteUrl('3d-bench/', Astro.site)}
-	wide
+	range="Blender AI Arena Prompt Set v1.0 · 4 Prompts × 2 Models"
 >
-	<header class="bench-hero">
-		<div class="bench-hero__eyebrow">
-			<span>Blender AI Arena Prompt Set v1.0 · 4 Prompts × 2 Models</span>
-			<a href={url('posts/blender-3d-astra-vs-hy4/')}>查看评测说明文章 →</a>
+	<Fragment slot="intro">
+		两个模型分别通过 <strong>Pi Agent + Blender 5.3.1 headless</strong> 实际调用 Blender 建模：模型自己写 bpy 脚本、运行 Blender、
+		渲染预览、查看图片并迭代修改。题目取自 <a href="https://blenderai.org/prompts" target="_blank" rel="noopener noreferrer">Blender AI Arena Prompt Set v1.0</a>
+		（CC BY 4.0）中的 4 个高区分度任务，覆盖角色、建筑、载具与抽象几何；每题一次生成、不手工清理，
+		最终由统一校验器重新执行脚本、导出 GLB 并用同一套 Cycles 灯光渲染四视角。
+	</Fragment>
+	<Fragment slot="stats">
+		<div class="bench-stat">
+			<span class="bench-stat__label">模型 × 题目</span>
+			<strong class="bench-stat__value">2 模型 · 4 题</strong>
+			<span class="bench-stat__sub">共 {totalBuilds} 份真实建模产物</span>
 		</div>
-		<h1>GPT-6.3 Astra vs Hy4 Flash · 3D 建模对照</h1>
-		<p class="bench-hero__desc">
-			两个模型分别通过 <strong>Pi Agent + Blender 5.3.1 headless</strong> 实际调用 Blender 建模：模型自己写 bpy 脚本、运行 Blender、
-			渲染预览、查看图片并迭代修改。题目取自 <a href="https://blenderai.org/prompts" target="_blank" rel="noopener">Blender AI Arena Prompt Set v1.0</a>
-			（CC BY 4.0）中的 4 个高区分度任务，覆盖角色、建筑、载具与抽象几何；每题一次生成、不手工清理，
-			最终由统一校验器重新执行脚本、导出 GLB 并用同一套 Cycles 灯光渲染四视角。
-		</p>
-
-		<div class="bench-stats">
-			<div class="bench-stat">
-				<span class="bench-stat__label">模型 × 题目</span>
-				<strong class="bench-stat__value">2 模型 · 4 题</strong>
-				<span class="bench-stat__sub">共 {totalBuilds} 份真实建模产物</span>
-			</div>
-			<div class="bench-stat">
-				<span class="bench-stat__label">题目来源</span>
-				<strong class="bench-stat__value">Blender AI Arena</strong>
-				<span class="bench-stat__sub">Prompt Set v1.0 · CC BY 4.0 · 选取 4 题</span>
-			</div>
-			<div class="bench-stat">
-				<span class="bench-stat__label">标准渲染</span>
-				<strong class="bench-stat__value">{totalRenders} 张 · 4 视角</strong>
-				<span class="bench-stat__sub">Cycles CPU · 640×640 · 24 samples</span>
-			</div>
-			<div class="bench-stat">
-				<span class="bench-stat__label">建模方式</span>
-				<strong class="bench-stat__value">Pi Agent 调用 Blender</strong>
-				<span class="bench-stat__sub">GPT-6.3 Astra / Hy4 Flash · high thinking</span>
-			</div>
+		<div class="bench-stat">
+			<span class="bench-stat__label">题目来源</span>
+			<strong class="bench-stat__value">Blender AI Arena</strong>
+			<span class="bench-stat__sub">Prompt Set v1.0 · CC BY 4.0 · 选取 4 题</span>
 		</div>
-	</header>
+		<div class="bench-stat">
+			<span class="bench-stat__label">标准渲染</span>
+			<strong class="bench-stat__value">{totalRenders} 张 · 4 视角</strong>
+			<span class="bench-stat__sub">Cycles CPU · 640×640 · 24 samples</span>
+		</div>
+		<div class="bench-stat">
+			<span class="bench-stat__label">建模方式</span>
+			<strong class="bench-stat__value">Pi Agent 调用 Blender</strong>
+			<span class="bench-stat__sub">GPT-6.3 Astra / Hy4 Flash · high thinking</span>
+		</div>
+	</Fragment>
 
-	<div class="code-notice">
+	<div class="bench-notice">
 		<strong>说明：</strong>
 		本页所有模型结果均为真实运行产物：模型在 <code>pi</code> agent 中通过 bash 调用 <code>blender --background</code>，
 		自行写脚本、渲染预览并迭代；随后由我们的校验器在干净空场景中重新执行模型交付的 <code>solution.py</code>，
@@ -120,29 +111,10 @@ function fmtDims(dims: number[]) {
 		本页仅选取其中 4 题做双模型对照，不代表官方榜单结果。
 	</div>
 
-	<section class="bench-toolbar" aria-label="领域筛选与快速跳转">
-		<div class="bench-filters" role="tablist" aria-label="按建模领域筛选">
-			<button type="button" class="bench-filter is-active" data-category-filter="all" aria-selected="true">
-				全部（{THREE_D_CASES.length}）
-			</button>
-			{
-				categories.map((category) => (
-					<button type="button" class="bench-filter" data-category-filter={category} aria-selected="false">
-						{category}（{THREE_D_CASES.filter((c) => c.category === category).length}）
-					</button>
-				))
-			}
-		</div>
-		<nav class="bench-quicknav" aria-label="用例快速跳转">
-			{
-				THREE_D_CASES.map((c) => (
-					<a href={`#case-${c.id.toLowerCase()}`} class="bench-pill">
-						{c.id}
-					</a>
-				))
-			}
-		</nav>
-	</section>
+	<BenchToolbar label="按建模领域筛选" cases={THREE_D_CASES} options={categories.map((category) => ({
+		key: category,
+		text: `${category}（${THREE_D_CASES.filter((c) => c.category === category).length}）`,
+	}))} />
 
 	<section class="bench-dimension" id="cases">
 		<div class="bench-dimension__head">
@@ -155,11 +127,11 @@ function fmtDims(dims: number[]) {
 
 		{
 			THREE_D_CASES.map((c) => (
-				<article class="bench-card code-card threed-card" id={`case-${c.id.toLowerCase()}`} data-category={c.category}>
+				<article class="panel bench-card code-card" id={`case-${c.id.toLowerCase()}`} data-section={c.category}>
 					<header class="bench-card__head">
 						<div class="bench-card__title-row">
 							<span class="bench-id">{c.id}</span>
-							<span class="code-type-badge code-type-badge--frontend">{c.category}</span>
+							<span class="tag">{c.category}</span>
 							<h3>
 								{c.title} <span class="threed-title-en">{c.titleEn}</span>
 							</h3>
@@ -167,7 +139,7 @@ function fmtDims(dims: number[]) {
 						<div class="bench-card__meta">
 							<div class="threed-source">
 								来源：
-								<a href="https://blenderai.org/prompts" target="_blank" rel="noopener">
+								<a href="https://blenderai.org/prompts" target="_blank" rel="noopener noreferrer">
 									Blender AI Arena Prompt Set v1.0
 								</a>
 								· 考察点：{c.focus}
@@ -178,27 +150,28 @@ function fmtDims(dims: number[]) {
 					<div class="bench-prompt">
 						<div class="bench-prompt__bar">
 							<span>原始 Prompt（逐字使用）· {c.id}</span>
-							<button type="button" class="bench-copy-btn" data-copy-text={c.prompt}>
+							<button type="button" class="choice bench-copy-btn" data-copy-text={c.prompt}>
 								复制 Prompt
 							</button>
 						</div>
 						<pre><code>{c.prompt}</code></pre>
 					</div>
 
-					<div class="threed-compare">
+					<div class="model-compare">
 						{c.builds.map((build) => {
 							const passed = passedCount(build);
 							const model = THREE_D_MODELS.find((m) => m.id === build.modelId)!;
 							const codeKey = `${c.id}-${build.modelId}`;
+							const manifold = build.metrics.total_non_manifold_edges === 0 && build.metrics.total_boundary_edges === 0;
 							return (
-								<section class={`threed-build threed-build--${build.modelId}`}>
-									<header class="threed-build__head">
+								<section class={`model-build model-build--${build.modelId}`}>
+									<header class="model-build__head">
 										<div>
-											<div class="threed-build__model">
-												<i class="threed-dot"></i>
+											<div class="model-build__model">
+												<i class="model-dot"></i>
 												<strong>{model.label}</strong>
 											</div>
-											<div class="threed-build__sub">{model.sub}</div>
+											<div class="model-build__sub">{model.sub}</div>
 										</div>
 										<span class="bench-badge badge--pass">
 											构建 {passed}/{build.checks.length}
@@ -224,40 +197,31 @@ function fmtDims(dims: number[]) {
 															loading="lazy"
 															decoding="async"
 														/>
-														<figcaption class="threed-view__label">
+														<span class="threed-view__label">
 															<span>{view.label}</span>
 															<code>{view.key}</code>
-														</figcaption>
+														</span>
 													</button>
 												</figure>
 											);
 										})}
 									</div>
 
-									<div class="threed-metrics">
-										<span class="threed-chip">网格 {build.metrics.mesh_count}</span>
-										<span class="threed-chip">顶点 {build.metrics.total_vertices.toLocaleString('en-US')}</span>
-										<span class="threed-chip">面 {build.metrics.total_faces.toLocaleString('en-US')}</span>
-										<span class="threed-chip">材质 {build.metrics.material_count}</span>
-										<span class="threed-chip">尺寸 {fmtDims(build.metrics.dimensions)}</span>
-										<span
-															class:list={[
-																'threed-chip',
-																build.metrics.total_non_manifold_edges === 0 && build.metrics.total_boundary_edges === 0
-																	? 'threed-chip--ok'
-																	: 'threed-chip--warn',
-															]}
-														>
-															{build.metrics.total_non_manifold_edges === 0 && build.metrics.total_boundary_edges === 0
-																? '流形 ✓'
-																: `非流形 ${build.metrics.total_non_manifold_edges} / 边界 ${build.metrics.total_boundary_edges}`}
-														</span>
-										<span class="threed-chip">脚本 {build.artifact.lines ?? '—'} 行</span>
-										<span class="threed-chip">GLB {formatBytes(build.glbBytes)}</span>
+									<div class="model-metrics">
+										<span class="model-chip">网格 {build.metrics.mesh_count}</span>
+										<span class="model-chip">顶点 {build.metrics.total_vertices.toLocaleString('en-US')}</span>
+										<span class="model-chip">面 {build.metrics.total_faces.toLocaleString('en-US')}</span>
+										<span class="model-chip">材质 {build.metrics.material_count}</span>
+										<span class="model-chip">尺寸 {fmtDims(build.metrics.dimensions)}</span>
+										<span class:list={['model-chip', manifold ? 'model-chip--ok' : 'model-chip--warn']}>
+											{manifold ? '流形 ✓' : `非流形 ${build.metrics.total_non_manifold_edges} / 边界 ${build.metrics.total_boundary_edges}`}
+										</span>
+										<span class="model-chip">脚本 {build.artifact.lines ?? '—'} 行</span>
+										<span class="model-chip">GLB {formatBytes(build.glbBytes)}</span>
 									</div>
 
 									<div class="code-actions">
-										<a class="code-demo-link" href={url(build.model)} download>
+										<a class="button primary code-demo-link" href={url(build.model)} download>
 											下载 GLB 模型 ↗
 										</a>
 										<span class="code-action-note">
@@ -274,7 +238,7 @@ function fmtDims(dims: number[]) {
 											<span>模型生成的 Blender Python 脚本（未手工修改）</span>
 											<button
 												type="button"
-												class="bench-copy-btn"
+												class="choice bench-copy-btn"
 												data-copy-target={`#code-${c.id}-${build.modelId}`}
 											>
 												复制代码
@@ -287,10 +251,10 @@ function fmtDims(dims: number[]) {
 						})}
 					</div>
 
-					<div class="threed-observation">
-						<div class="threed-observation__head">
+					<div class="model-observation">
+						<div class="model-observation__head">
 							<h4>对比观察</h4>
-							{c.verdict && <span class="threed-verdict">{c.verdict}</span>}
+							{c.verdict && <span class="model-verdict">{c.verdict}</span>}
 						</div>
 						<p>{c.observation}</p>
 					</div>
@@ -312,17 +276,17 @@ function fmtDims(dims: number[]) {
 		</div>
 
 		<div class="code-method-grid">
-			<div class="bench-card code-method-card">
+			<div class="panel bench-card code-method-card">
 				<h3>模型如何调用 Blender</h3>
 				<ul>
-					<li><strong>Blender MCP（社区热门）</strong>：通过 <a href="https://github.com/ahujasid/mcp-for-blender" target="_blank" rel="noopener">mcp-for-blender</a> 插件 + MCP server 把 Blender 暴露给 LLM，适合交互式会话与 GUI 操作。</li>
+					<li><strong>Blender MCP（社区热门）</strong>：通过 <a href="https://github.com/ahujasid/mcp-for-blender" target="_blank" rel="noopener noreferrer">mcp-for-blender</a> 插件 + MCP server 把 Blender 暴露给 LLM，适合交互式会话与 GUI 操作。</li>
 					<li><strong>Blender 官方 headless CLI（本项目采用）</strong>：<code>blender --background --factory-startup --python solution.py</code>，无 GUI、可复现、适合批量评测，也是 BlenderWorld / Design Arena 等基准的 agent 工作流。</li>
 					<li>每个模型在 <code>pi</code> agent 中拥有 <code>read / bash / edit / write</code> 工具：自己写 <code>solution.py</code>、运行 Blender、渲染 <code>preview.png</code>、读取图片并迭代修改。</li>
 					<li>两模型使用相同 Agent 指令与 <code>--thinking high</code>；每题一次生成，不手工清理几何或材质。</li>
 				</ul>
 			</div>
 
-			<div class="bench-card code-method-card">
+			<div class="panel bench-card code-method-card">
 				<h3>统一校验与渲染</h3>
 				<ul>
 					<li>校验器在空场景中重新执行模型交付的 <code>solution.py</code>，应用修改器，收集对象 / 网格 / 顶点 / 面 / 材质 / 包围盒 / 非流形边等指标。</li>
@@ -332,10 +296,10 @@ function fmtDims(dims: number[]) {
 				</ul>
 			</div>
 
-			<div class="bench-card code-method-card">
+			<div class="panel bench-card code-method-card">
 				<h3>Prompt 来源</h3>
 				<ul>
-					<li>题目来自 <a href="https://blenderai.org/prompts" target="_blank" rel="noopener">Blender AI Arena Benchmark Prompt Set v1.0</a>（CC BY 4.0）。</li>
+					<li>题目来自 <a href="https://blenderai.org/prompts" target="_blank" rel="noopener noreferrer">Blender AI Arena Benchmark Prompt Set v1.0</a>（CC BY 4.0）。</li>
 					<li>该 Prompt Set 共 12 题、6 个类别；本项目选取 4 题：P03 低多边形骑士（角色）、P05 石制瞭望塔（建筑）、P07 皮卡（载具）、P11 螺旋楼梯（抽象）。</li>
 					<li>规则：Prompt 原文逐字使用；同一模型每题一次生成；保留原始几何与材质；导出 GLB；统一灯光渲染。</li>
 					<li>本页仅作双模型对照展示，不代表 Blender AI Arena 官方盲评或榜单。</li>
@@ -343,18 +307,18 @@ function fmtDims(dims: number[]) {
 			</div>
 		</div>
 
-		<div class="bench-card code-method-card threed-research">
+		<div class="panel bench-card code-method-card threed-research">
 			<h3>参考基准与社区实践</h3>
 			<ul class="threed-research-list">
-				<li><strong>Blender AI Arena</strong>：12 个标准 Prompt、统一 GLB 导出与盲评投票，本页题目来源。参考：<a href="https://blenderai.org/prompts" target="_blank" rel="noopener">blenderai.org/prompts</a>。</li>
-				<li><strong>BlenderWorld（Qwen，2026）</strong>：223 个真实 3D 创作任务、2,651 条二元 rubric；交付可编辑 <code>.blend</code>，用 8 个自适应 Cycles 视角 + rubric + 视觉质量评分。参考：<a href="https://blenderworld.github.io/" target="_blank" rel="noopener">blenderworld.github.io</a>。</li>
-				<li><strong>Design Arena · Blender 榜</strong>：模型写 Blender Python 或生成器直接产出网格，统一导出 GLB 后由真实用户盲评得到 Elo。参考：<a href="https://www.designarena.ai/leaderboard/code/blender" target="_blank" rel="noopener">designarena.ai</a>。</li>
-				<li><strong>BlenderGym（CVPR 2025）</strong>：245 个场景编辑任务，脚本在 Blender 中执行，用 Chamfer Distance、Photometric Loss 与 CLIP 评估。参考：<a href="https://arxiv.org/abs/2504.01786" target="_blank" rel="noopener">arXiv:2504.01786</a>。</li>
-				<li><strong>AA-3D（Artificial Analysis）</strong>：模型在含 Blender、Rapier 物理与 headless 浏览器的沙盒中构建交互式 three.js 场景，盲评 Elo。参考：<a href="https://artificialanalysis.ai/evaluations/aa-3d" target="_blank" rel="noopener">AA-3D</a>。</li>
+				<li><strong>Blender AI Arena</strong>：12 个标准 Prompt、统一 GLB 导出与盲评投票，本页题目来源。参考：<a href="https://blenderai.org/prompts" target="_blank" rel="noopener noreferrer">blenderai.org/prompts</a>。</li>
+				<li><strong>BlenderWorld（Qwen，2026）</strong>：223 个真实 3D 创作任务、2,651 条二元 rubric；交付可编辑 <code>.blend</code>，用 8 个自适应 Cycles 视角 + rubric + 视觉质量评分。参考：<a href="https://blenderworld.github.io/" target="_blank" rel="noopener noreferrer">blenderworld.github.io</a>。</li>
+				<li><strong>Design Arena · Blender 榜</strong>：模型写 Blender Python 或生成器直接产出网格，统一导出 GLB 后由真实用户盲评得到 Elo。参考：<a href="https://www.designarena.ai/leaderboard/code/blender" target="_blank" rel="noopener noreferrer">designarena.ai</a>。</li>
+				<li><strong>BlenderGym（CVPR 2025）</strong>：245 个场景编辑任务，脚本在 Blender 中执行，用 Chamfer Distance、Photometric Loss 与 CLIP 评估。参考：<a href="https://arxiv.org/abs/2504.01786" target="_blank" rel="noopener noreferrer">arXiv:2504.01786</a>。</li>
+				<li><strong>AA-3D（Artificial Analysis）</strong>：模型在含 Blender、Rapier 物理与 headless 浏览器的沙盒中构建交互式 three.js 场景，盲评 Elo。参考：<a href="https://artificialanalysis.ai/evaluations/aa-3d" target="_blank" rel="noopener noreferrer">AA-3D</a>。</li>
 			</ul>
 		</div>
 
-		<div class="bench-card code-method-card code-system-prompts">
+		<div class="panel bench-card code-method-card code-system-prompts">
 			<h3>Agent 指令（两个模型共用）</h3>
 			<details class="code-details">
 				<summary>展开 / 收起 Blender Agent 指令</summary>
@@ -362,57 +326,4 @@ function fmtDims(dims: number[]) {
 			</details>
 		</div>
 	</section>
-
-	<div class="bench-lightbox" id="threed-lightbox" hidden aria-modal="true" role="dialog">
-		<div class="bench-lightbox__backdrop" data-lightbox-close></div>
-		<div class="bench-lightbox__dialog">
-			<div class="bench-lightbox__bar">
-				<span id="threed-lightbox-caption"></span>
-				<button type="button" class="bench-lightbox__close" data-lightbox-close aria-label="关闭大图">
-					✕ 关闭
-				</button>
-			</div>
-			<img id="threed-lightbox-img" src="" alt="" />
-		</div>
-	</div>
-
-	<script>
-		import { initCopyButtons, initLightbox } from '../../scripts/bench-ui';
-
-		const categoryButtons = document.querySelectorAll<HTMLButtonElement>('[data-category-filter]');
-		const cards = document.querySelectorAll<HTMLElement>('.threed-card');
-
-		function applyCategoryFilter(target: string) {
-			categoryButtons.forEach((b) => {
-				const active = b.dataset.categoryFilter === target;
-				b.classList.toggle('is-active', active);
-				b.setAttribute('aria-selected', String(active));
-			});
-			cards.forEach((card) => {
-				card.hidden = target !== 'all' && card.dataset.category !== target;
-			});
-		}
-
-		categoryButtons.forEach((btn) => {
-			btn.addEventListener('click', () => {
-				applyCategoryFilter(btn.dataset.categoryFilter ?? 'all');
-			});
-		});
-
-		document.querySelectorAll<HTMLAnchorElement>('a[href^="#case-"]').forEach((link) => {
-			link.addEventListener('click', () => {
-				const id = link.getAttribute('href')?.slice(1);
-				const card = id ? document.getElementById(id) : null;
-				if (card?.hidden) applyCategoryFilter('all');
-			});
-		});
-
-		initCopyButtons();
-		initLightbox({
-			rootId: 'threed-lightbox',
-			imgId: 'threed-lightbox-img',
-			captionId: 'threed-lightbox-caption',
-			triggerSelector: '.threed-view',
-		});
-	</script>
-</BaseLayout>
+</BenchLayout>

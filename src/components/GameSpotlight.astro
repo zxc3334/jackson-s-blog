@@ -1,0 +1,49 @@
+---
+import { labPath, type Playable } from '../data/lab';
+import { url } from '../lib/site';
+import Icon from './Icon.astro';
+interface Props { item: Playable; compact?: boolean }
+const { item, compact = false } = Astro.props;
+const isPixel = item.tags.includes('像素风');
+---
+<article class="lab-card spotlight" data-kind="game" data-date={item.date}
+	data-tags={compact ? undefined : JSON.stringify(item.tags)}
+	data-keywords={compact ? undefined : ['game 游戏', item.code ?? '', item.title, item.slug, item.source, item.description, item.method, item.wip ? 'wip' : '', ...item.tags].join(' ').toLowerCase()}>
+	<div class="art">{item.cover && <img class:list={[{ pixel: isPixel }]} src={url(item.cover)} alt="" decoding="async" />}</div>
+	<div class="copy">
+		<div class="meta">{item.code ? `${item.code} · GAME` : 'GAME'} {item.wip && '· WIP'} <span>/</span> <time datetime={item.date}>{item.date}</time></div>
+		<h3><a href={labPath(item)}>{item.title}</a></h3>
+		<p>{item.description}</p>
+		{!compact && <p class="source">{item.source} · {item.tags.slice(0,3).join(' / ')}{item.difficulty ? ` · 难度 ${item.difficulty}` : ''}</p>}
+		<span class="launch"><Icon name="play" size={16} />开始游戏</span>
+	</div>
+</article>
+<style>
+	.spotlight { position: relative; display: grid; grid-template-columns: 46% 1fr; isolation: isolate; color: #fff6e5; background: #241e3d; border-radius: var(--card-radius); margin-bottom: 1.35rem; box-shadow: var(--shadow); }
+	.art { position: relative; grid-column: 2; grid-row: 1; border-radius: 0 var(--card-radius) var(--card-radius) 0; overflow: hidden; }
+	.art img { position: absolute; width: 100%; height: 100%; object-fit: cover; }
+	.art img.pixel { image-rendering: pixelated; }
+	.art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, #241e3d, #241e3d00 21%); }
+	.copy { grid-row: 1; grid-column: 1; padding: clamp(1.3rem, 2.7vw, 2.2rem); }
+	.meta { display: flex; gap: .8rem; font: 650 .8rem var(--mono); color: #ffda78; letter-spacing: .08em; }
+	.meta time { font-weight: 400; letter-spacing: normal; color: #ded3f7; }
+	h3 { font-size: clamp(1.75rem, 3vw, 2.25rem); letter-spacing: -.04em; margin-block: .55rem; }
+	a { color: inherit; text-decoration: none; }
+	a::after { position: absolute; content: ''; inset: 0; border-radius: var(--card-radius); }
+	a:focus-visible { outline: none; }
+	a:focus-visible::after { outline: 3px solid var(--accent-color); outline-offset: 4px; }
+	p { color: #e7dff4; font-size: .94rem; max-width: 26rem; }
+	.source { margin-top: .5rem; color: #c6bada; font-size: .8125rem; text-wrap: balance; }
+	.launch { display: inline-flex; align-items: center; gap: .45rem; margin-top: 1rem; padding: .5rem 1rem; font-size: .9rem; border-radius: 8px; color: #241e3d; background: #ffda78; font-weight: 700; box-shadow: 0 3px #bc704e; pointer-events: none; }
+	.spotlight:is(:hover,:focus-within) .launch { background: #ffe7a7; }
+	@media (max-width: 48rem) {
+		.spotlight { display: flex; flex-direction: column; }
+		.art { aspect-ratio: 2.2; border-radius: var(--card-radius) var(--card-radius) 0 0; }
+		.art::after { background: linear-gradient(0deg, #241e3d, transparent 22%); }
+		.copy { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .6rem .35rem; align-items: center; padding-top: .65rem; }
+		.meta, p { grid-column: 1 / -1; }
+		h3 { margin: 0; font-size: 1.5rem; }
+		.launch { grid-column: 2; grid-row: 2; margin: 0; padding: .4rem .8rem; }
+		.source { margin: 0; }
+	}
+</style>

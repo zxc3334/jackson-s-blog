@@ -1,0 +1,48 @@
+/* shadcn slots. Keep the site's own surfaces and typography, not a second reset. */
+[data-slot='dialog-overlay'] { position: fixed; inset: 0; z-index: 90; background: #14102666; backdrop-filter: blur(3px); }
+[data-slot='popover-content'], [data-slot='dialog-content'] {
+	z-index: 91; overflow: hidden; color: var(--text-color); background: var(--bg-color);
+	border: 1px solid var(--border-color); border-radius: 14px;
+	box-shadow: 0 3px 9px #16083d0a, 0 14px 48px #16083d26, 0 0 0 1px #27143f06;
+	animation: open-panel .14s ease-out;
+}
+[data-theme='dark'] :is([data-slot='popover-content'], [data-slot='dialog-content']) { border-color: var(--line-strong); box-shadow: 0 18px 56px #0006; }
+@keyframes open-panel { from { opacity: 0; scale: .98; } }
+[data-slot='popover-content'] {
+	width: min(17rem, 100vw - 24px); transform-origin: var(--radix-popover-content-transform-origin);
+	--list-limit: min(19rem, 46dvh, var(--radix-popover-content-available-height) - 3.75rem);
+}
+[data-slot='dialog-content'] {
+	position: fixed; top: min(13vh, 7rem); left: 50%; translate: -50% 0;
+	width: min(37rem, 100vw - 2rem); --list-limit: min(26rem, 82dvh - 7.5rem);
+}
+[data-slot='dialog-close'] { position: absolute; top: .8rem; right: .85rem; display: grid; place-items: center; border: 1px solid var(--border-color); height: 1.9rem; width: 1.9rem; border-radius: 8px; color: var(--text-muted); }
+[data-slot='dialog-close']:hover { background: var(--bg-subtle); color: var(--text-color); }
+[data-slot='command'] { display: flex; flex-direction: column; min-width: 0; font-size: .9rem; }
+[data-slot='command-input-wrapper'] { display: flex; align-items: center; gap: .65rem; color: var(--text-muted); padding: 0 .95rem; border-bottom: 1px solid var(--border-color); }
+[data-slot='command-input'] { flex: 1; background: none; color: var(--text-color); padding: 0; border: 0; height: 2.95rem; outline: none; }
+[data-slot='command-input-wrapper']:focus-within { border-color: color-mix(in srgb, var(--accent-color) 60%, var(--border-color)); }
+[data-slot='command-input']::placeholder { color: var(--text-muted); }
+[data-slot='dialog-content'] [data-slot='command-input'] { font-size: 1rem; height: 3.55rem; margin-right: 2rem; }
+[data-slot='command-list'] { overflow-y: auto; max-height: var(--list-limit); scroll-padding: .4rem; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+[data-slot='command-group'] { padding: .36rem; }
+[data-slot='command-group'] + [data-slot='command-group'] { padding-top: 0; }
+[cmdk-group-heading] { font-size: .76rem; font-weight: 550; padding: .45rem .65rem; color: var(--text-muted); }
+[data-slot='command-item'] { display: flex; align-items: center; gap: .7rem; padding: .55rem .7rem; cursor: pointer; min-height: 2.45rem; line-height: 1.45; border-radius: 8px; user-select: none; outline: none; }
+[data-slot='command-item'] svg { flex: none; color: var(--text-muted); }
+[data-slot='command-item'][data-selected='true'] { background: var(--accent-soft); }
+[data-slot='command-item'][data-selected='true'] svg, [data-slot='command-item'][data-checked='true'], [data-slot='command-item'] .tick { color: var(--accent-color); }
+[data-slot='command-item'] .count { margin-left: auto; font: .75rem var(--mono); color: var(--text-muted); }
+[data-slot='command-item'] .tick { margin-left: auto; }
+[data-slot='command-empty'] { text-align: center; padding: 1.65rem .8rem; color: var(--text-muted); font-size: .875rem; }
+.quick-title { margin: 0; position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.quick-result { min-width: 0; flex: 1; }
+.quick-result small { display: block; color: var(--text-muted); font-size: .76rem; margin-top: .25rem; }
+.quick-actions { border-top: 1px solid var(--border-color); padding: .72rem 1rem; display: flex; flex-wrap: wrap; gap: .4rem 1rem; align-items: center; justify-content: space-between; font-size: .8rem; color: var(--text-muted); }
+.quick-actions a { display: inline-flex; gap: .4rem; align-items: center; font-weight: 600; }
+@media (max-width: 42rem), (max-height: 34rem) {
+	[data-slot='command-input'] { font-size: 1rem; }
+	[data-slot='command-item'] { min-height: 2.75rem; }
+	[data-slot='dialog-content'] { top: 1rem; --list-limit: min(56dvh, 100dvh - 8rem); }
+	.quick-actions span { display: none; }
+}

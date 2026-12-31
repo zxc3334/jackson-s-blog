@@ -1,10 +1,11 @@
 ---
+import PageHeader from '../components/PageHeader.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { SITE, url } from '../lib/site';
 ---
 
 <BaseLayout title="关于" description={`关于 ${SITE.author}`}>
-	<h1>关于我</h1>
+	<PageHeader title="关于我" />
 	<div class="prose about-prose">
 		<p>
 			你好，我是 {SITE.author}。这里记录我在工程实践中的技术沉淀、项目复盘与零散想法。
@@ -13,8 +14,9 @@ import { SITE, url } from '../lib/site';
 
 		<h2>我在做什么</h2>
 		<ul>
-			<li>后端与基础设施方向的工程实践</li>
-			<li>把复杂系统拆成可验证的小步骤</li>
+			<li>后端、基础设施与 AI 工程实践</li>
+			<li>把复杂系统拆成可验证的小步骤，整理成<a href={url('notes/')}>技术笔记</a></li>
+			<li>在 <a href={url('lab/')}>Vibe Lab</a> 用同一道题测试不同模型，公开 Prompt、产物与检查结果</li>
 			<li>用最小的技术栈解决真实问题</li>
 		</ul>
 
@@ -27,8 +29,8 @@ import { SITE, url } from '../lib/site';
 
 		<h2>联系我</h2>
 		<ul class="social-list">
-			<li><a href="https://github.com/zxc3334" rel="noopener">GitHub</a></li>
-			<li><a href={url('rss.xml')}>RSS 订阅</a></li>
+			<li><a class="button" href={SITE.github} rel="me">GitHub</a></li>
+			<li><a class="button" href={url('rss.xml')}>RSS 订阅</a></li>
 		</ul>
 	</div>
 </BaseLayout>

@@ -1,93 +1,165 @@
 ---
+import PageHeader from '../components/PageHeader.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { formatDate, getPublishedPosts, makeExcerpt, plainText, postPath } from '../lib/posts';
+import { getSearchIndex } from '../lib/search';
+import { labItems } from '../data/lab';
 import { url } from '../lib/site';
 
-const posts = await getPublishedPosts();
-
-// 构建期生成静态检索索引：搜索过程零网络请求，草稿文章不会进入索引。
-const index = posts.map((post) => ({
-	title: post.data.title,
-	url: postPath(post),
-	date: formatDate(post.data.date),
-	tags: post.data.tags.join(' '),
-	excerpt: makeExcerpt(post, 160),
-	body: plainText(post.body ?? '').slice(0, 1200),
-}));
+const index = await getSearchIndex();
+const groupOrder = ['全部', '文章', '笔记', '评测', '游戏', 'Demo'];
+const groups = groupOrder
+	.map((label) => ({
+		label,
+		count: label === '全部' ? index.length : index.filter((entry) => entry.group === label).length,
+	}))
+	.filter(({ count }) => count > 0);
 ---
-
-<BaseLayout title="搜索" description="站内文章即时搜索">
-	<h1>搜索</h1>
-	<p class="page-intro">
-		输入关键词即时筛选，全部在浏览器本地完成，共收录 {index.length} 篇文章 ·
-		<a href={url('posts/')}>浏览全部文章</a>
-	</p>
-	<label for="search-input" class="post-meta">关键词</label>
-	<input
-		id="search-input"
-		class="search-input"
-		type="search"
-		placeholder="例如：Astro、标签、构建"
-		autocomplete="off"
-	/>
-	<p class="search-status" id="search-status" role="status" aria-live="polite"></p>
+<BaseLayout title="搜索" description="搜索文章、技术笔记与 Vibe Lab 作品">
+	<PageHeader title="搜索">
+		<p class="page-intro">本地检索 <a href={url('posts/')}>{index.length - labItems.length} 篇文章与笔记</a>、<a href={url('lab/')}>{labItems.length} 个 Lab 条目</a>。任意页面按 <kbd>⌘ K</kbd> 或 <kbd>/</kbd> 也可随时打开快速搜索。</p>
+	</PageHeader>
+	<div class="search-controls">
+		<input id="search-input" class="search-input field" type="search" placeholder="输入关键词，如 Astro、Skydive、摸鱼、Blender" aria-label="搜索关键词" autocomplete="off" />
+		<div class="search-groups" role="group" aria-label="按内容类型筛选">
+			{groups.map(({ label, count }) => (
+				<button type="button" class="choice" data-group={label} aria-pressed={label === '全部' ? 'true' : 'false'}>
+					{label} <span>{count}</span>
+				</button>
+			))}
+		</div>
+	</div>
+	<div class="search-meta">
+		<p class="search-status" role="status" id="search-status"></p>
+		<div class="search-chips" id="search-chips"></div>
+		<button type="button" class="text-link" hidden id="clear-query">清除筛选</button>
+	</div>
 	<ul class="post-list" id="search-results"></ul>
-	<script type="application/json" id="search-index" set:html={JSON.stringify(index)} />
+	<template id="result-row">
+		<li>
+			<a class="post-title"></a>
+			<div class="post-date"><span class="tag"></span><time></time></div>
+			<p class="post-excerpt"></p>
+		</li>
+	</template>
+	<script type="application/json" id="search-index" set:html={JSON.stringify(index).replace(/</g, '\\u003c')} />
 	<script>
-		const indexEl = document.getElementById('search-index');
-		const input = document.getElementById('search-input') as HTMLInputElement | null;
-		const results = document.getElementById('search-results');
-		const status = document.getElementById('search-status');
-		const data = JSON.parse(indexEl?.textContent ?? '[]') as Array<{
-			title: string;
-			url: string;
-			date: string;
-			tags: string;
-			excerpt: string;
-			body: string;
-		}>;
+		import { searchEntries } from '../lib/match';
+		import type { SearchEntry } from '../lib/search';
+		const data: SearchEntry[] = JSON.parse(document.getElementById('search-index')!.textContent!);
+		const input = document.querySelector<HTMLInputElement>('#search-input')!;
+		const results = document.getElementById('search-results')!;
+		const status = document.getElementById('search-status')!;
+		const chips = document.getElementById('search-chips')!;
+		const clear = document.getElementById('clear-query')!;
+		const groupButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-group]'));
+		const template = document.querySelector<HTMLTemplateElement>('#result-row')!;
 
-		const escapeHtml = (value: string) =>
-			value.replace(/[&<>"]/g, (char) => `&#${char.charCodeAt(0)};`);
+		const params = new URLSearchParams(location.search);
+		let activeGroup = groupButtons.find((btn) => btn.dataset.group === params.get('group'))?.dataset.group ?? '全部';
+		input.value = params.get('q') ?? '';
 
-		/** 命中处高亮，输入内容先转义再包裹标记，避免注入 */
-		const highlight = (text: string, query: string) => {
-			if (!query) return escapeHtml(text);
-			const at = text.toLowerCase().indexOf(query.toLowerCase());
-			if (at < 0) return escapeHtml(text);
-			return (
-				escapeHtml(text.slice(0, at)) +
-				`<mark class="search-hit">${escapeHtml(text.slice(at, at + query.length))}</mark>` +
-				escapeHtml(text.slice(at + query.length))
-			);
-		};
+		function highlight(el: Element, text: string, query: string) {
+			const at = query ? text.toLowerCase().indexOf(query.toLowerCase()) : -1;
+			if (at < 0) { el.textContent = text; return; }
+			const mark = document.createElement('mark');
+			mark.className = 'search-hit';
+			mark.textContent = text.slice(at, at + query.length);
+			el.append(text.slice(0, at), mark, text.slice(at + query.length));
+		}
 
-		const render = (query: string) => {
-			const keyword = query.trim().toLowerCase();
-			const hits = keyword
-				? data.filter((post) =>
-						`${post.title} ${post.tags} ${post.excerpt} ${post.body}`.toLowerCase().includes(keyword),
-					)
-				: data;
+		function addChip(label: string, onRemove: () => void) {
+			const btn = document.createElement('button');
+			btn.type = 'button';
+			btn.className = 'tag';
+			btn.setAttribute('aria-label', `移除条件：${label}`);
+			btn.textContent = `${label} ×`;
+			btn.addEventListener('click', () => { onRemove(); render(); input.focus(); });
+			chips.append(btn);
+		}
 
-			if (status) {
-				status.textContent = keyword
-					? `匹配到 ${hits.length} 篇`
-					: `共 ${data.length} 篇，输入关键词开始筛选`;
+		function render() {
+			const query = input.value.trim();
+			groupButtons.forEach((btn) => btn.setAttribute('aria-pressed', String(btn.dataset.group === activeGroup)));
+			const scoped = activeGroup === '全部' ? data : data.filter((entry) => entry.group === activeGroup);
+			const hits = searchEntries(scoped, query);
+			const filtered = Boolean(query || activeGroup !== '全部');
+			status.textContent = !hits.length
+				? '没有匹配的内容，试试切换分类或换个关键词。'
+				: filtered
+					? `匹配到 ${hits.length} 项`
+					: `共 ${hits.length} 项，输入关键词或按分类筛选`;
+			clear.hidden = !filtered;
+			chips.replaceChildren();
+			if (activeGroup !== '全部') addChip(activeGroup, () => { activeGroup = '全部'; });
+			if (query) addChip(`“${query}”`, () => { input.value = ''; });
+
+			const fragment = document.createDocumentFragment();
+			for (const entry of hits) {
+				const row = template.content.cloneNode(true) as DocumentFragment;
+				const link = row.querySelector('a')!;
+				link.href = entry.url;
+				highlight(link, entry.title, query);
+				highlight(row.querySelector('p')!, entry.excerpt, query);
+				row.querySelector('.tag')!.textContent = entry.group;
+				row.querySelector('time')!.textContent = entry.date;
+				fragment.append(row);
 			}
-			if (!results) return;
-			results.innerHTML = hits
-				.map(
-					(post) => `<li>
-						<a class="post-title" href="${encodeURI(post.url)}">${highlight(post.title, keyword)}</a>
-						<span class="post-date">${post.date}</span>
-						<p class="post-excerpt">${highlight(post.excerpt, keyword)}</p>
-					</li>`,
-				)
-				.join('');
-		};
+			results.replaceChildren(fragment);
+			const current = new URL(location.href);
+			if (query) current.searchParams.set('q', query);
+			else current.searchParams.delete('q');
+			if (activeGroup !== '全部') current.searchParams.set('group', activeGroup);
+			else current.searchParams.delete('group');
+			if (current.href !== location.href) history.replaceState(null, '', current);
+		}
 
-		render('');
-		input?.addEventListener('input', () => render(input.value));
+		groupButtons.forEach((btn) => btn.addEventListener('click', () => { activeGroup = btn.dataset.group!; render(); }));
+		input.addEventListener('input', render);
+		clear.addEventListener('click', () => { input.value = ''; activeGroup = '全部'; render(); input.focus(); });
+		render();
 	</script>
 </BaseLayout>
+
+<style>
+	.search-controls { display: grid; gap: .85rem; }
+	.search-groups {
+		display: flex;
+		flex-wrap: wrap;
+		gap: .35rem;
+		background: var(--bg-subtle);
+		border: 1px solid var(--border-color);
+		border-radius: 12px;
+		padding: 4px;
+		width: fit-content;
+		max-width: 100%;
+	}
+	.search-groups .choice {
+		min-height: 2.1rem;
+		padding: .38rem .75rem;
+		border-radius: 8px;
+		border-color: transparent;
+		background: none;
+	}
+	.search-groups .choice[aria-pressed='true'] {
+		color: var(--accent-color);
+		background: var(--bg-color);
+		border-color: var(--border-color);
+		box-shadow: 0 1px 3px #2a1b4414;
+	}
+	.search-groups .choice span { font: .76rem var(--mono); opacity: .8; }
+	.search-meta {
+		display: flex;
+		align-items: center;
+		flex-wrap: wrap;
+		gap: .55rem .75rem;
+		margin-block: 1rem;
+	}
+	.search-meta .search-status { margin: 0; }
+	.search-chips { display: flex; flex-wrap: wrap; gap: .35rem; }
+	.search-chips :global(button) {
+		color: var(--accent-color);
+		background: var(--accent-soft);
+		border-color: transparent;
+	}
+	.search-meta .text-link { color: var(--accent-color); }
+</style>

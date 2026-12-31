@@ -1,0 +1,106 @@
+/* Loaded once by BenchLayout. The three page styles only describe their own media. */
+.bench-links, .bench-card__meta, .bench-toolbar-row, .bench-prompt__bar, .code-block-bar, .code-section-head, .model-build__head, .code-actions, .zoom-bar {
+	display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem 1rem;
+}
+.bench-links { color: var(--accent-color); margin-top: .8rem; font-size: var(--small); }
+.bench-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: .85rem; margin-bottom: var(--space-3); }
+.bench-stat { display: flex; flex-direction: column; gap: .2rem; border: 1px solid var(--border-color); padding: 1rem 1.15rem; border-radius: var(--card-radius); background: var(--bg-color); font-size: var(--small); line-height: 1.5; color: var(--text-muted); }
+.bench-stat__value { font-size: 1.22rem; letter-spacing: -.02em; line-height: 1.5; color: var(--text-color); font-variant-numeric: tabular-nums; }
+.bench-notice { margin-bottom: var(--space-3); padding: .9rem 1rem; background: var(--bg-subtle); border-left: 3px solid var(--accent-color); color: var(--text-muted); font-size: .87rem; }
+.bench-notice strong { color: var(--text-color); }
+.bench-notice code, .code-method-card code:not(pre code), .page-intro code { padding: .1em .28em; background: var(--code-bg); color: var(--text-color); font-size: .92em; border-radius: 4px; }
+.bench-toolbar { margin-bottom: 2.4rem; display: grid; gap: 1rem; }
+.bench-filters, .bench-quicknav, .bench-step-tabs, .bench-card__title-row, .bench-badges, .model-metrics, .model-observation__head {
+	display: flex; flex-wrap: wrap; align-items: center; gap: .45rem;
+}
+.bench-quicknav .tag { background: var(--bg-color); color: var(--accent-color); padding: .4rem .56rem; }
+.bench-quicknav .tag:hover { background: var(--accent-soft); }
+.bench-dimension, .code-index, .code-method { margin-bottom: 3rem; }
+.bench-dimension__head, .code-section-head { margin-bottom: 1.25rem; }
+.bench-dimension__head p, .code-section-head p { font-size: .9rem; color: var(--text-muted); max-width: 56rem; }
+.bench-dimension__head p { margin-top: .45rem; }
+.code-kicker { color: var(--accent-color); font: 600 var(--small)/1.6 var(--mono); margin-bottom: .45rem; }
+.bench-card { margin-bottom: var(--space-3); padding: clamp(1rem, 2vw, 1.5rem); }
+.bench-card:target { border-color: var(--accent-color); }
+.bench-card__head { margin-bottom: 1rem; }
+.bench-card__title-row { gap: .65rem; }
+.bench-card__title-row h3 { font-size: 1.22rem; }
+.bench-id { padding: .28rem .55rem; font: 700 .85rem/1.25 var(--mono); color: var(--on-accent); background: var(--accent-color); border-radius: 6px; }
+.bench-card__meta { color: var(--text-muted); font-size: .86rem; margin-top: .7rem; }
+.bench-badge, .model-chip, .model-verdict { display: inline-flex; align-items: center; padding: .18rem .55rem; font-size: .78rem; font-variant-numeric: tabular-nums; line-height: 1.5; border: 1px solid var(--border-color); border-radius: 6px; color: var(--text-muted); background: var(--bg-color); }
+.bench-badge, .model-verdict { font-weight: 600; }
+.badge--pass, .model-chip--ok { color: var(--positive); }
+.badge--partial, .model-chip--warn { color: var(--caution); }
+.badge--fail { color: var(--negative); }
+.model-verdict { color: var(--accent-color); }
+.bench-badge, .model-chip--ok, .model-chip--warn, .model-verdict {
+	background: color-mix(in srgb, currentColor 7%, var(--bg-color));
+	border-color: color-mix(in srgb, currentColor 23%, var(--bg-color));
+}
+
+/* Prompts and source */
+.bench-prompt, .code-details { border-radius: var(--radius); border: 1px solid var(--border-color); background: var(--bg-subtle); overflow: hidden; }
+.bench-prompt { margin-bottom: 1.15rem; }
+.bench-prompt__bar, .code-block-bar { padding: .45rem .85rem; color: var(--text-muted); font-size: var(--small); border-bottom: 1px solid var(--border-color); }
+.bench-copy-btn { font-size: .8rem; padding: .28rem .65rem; min-height: 2rem; }
+.bench-prompt pre { padding: 1rem; white-space: pre-wrap; margin: 0; font: .85rem/1.65 var(--mono); }
+.code-details { margin-top: .75rem; background: var(--bg-color); }
+:where(.code-details, .code-prompt-details) > summary {
+	display: flex; align-items: center; justify-content: space-between; gap: .75rem; list-style: none;
+	padding: .75rem .95rem; font-size: .86rem; font-weight: 550; color: var(--text-muted);
+}
+:where(.code-details, .code-prompt-details) > summary::-webkit-details-marker { display: none; }
+:where(.code-details, .code-prompt-details) > summary::after {
+	content: ''; width: .5rem; height: .5rem; flex: none; margin-right: .25rem; border: solid currentColor;
+	border-width: 0 1.5px 1.5px 0; rotate: 45deg; transition: rotate var(--speed);
+}
+:where(.code-details, .code-prompt-details)[open] > summary::after { rotate: 225deg; }
+:where(.code-details, .code-prompt-details) > summary:is(:focus-visible,:hover) { color: var(--accent-color); outline-offset: -4px; }
+:where(.code-details, .code-prompt-details)[open] > summary { border-bottom: 1px solid var(--border-color); }
+.code-block { margin: 0; padding: 1rem; background: var(--code-block-bg); color: var(--code-block-text); overflow: auto; max-height: 32rem; font: .8rem/1.6 var(--mono); tab-size: 4; white-space: pre; }
+.code-block--prompt { max-height: none; white-space: pre-wrap; }
+
+/* The same model keeps the same marker in every comparison. */
+.bench-compare, .model-compare { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.model-compare { margin-bottom: 1rem; }
+.model-build { display: flex; flex-direction: column; padding: .95rem; border-radius: var(--radius); border: 1px solid var(--border-color); background: var(--bg-subtle); min-width: 0; --model-color: #257de0; }
+.model-build--hy4 { --model-color: #df601f; }
+[data-theme='dark'] .model-build { --model-color: #338ced; }
+[data-theme='dark'] .model-build--hy4 { --model-color: #e76624; }
+.model-build__head { margin-bottom: .85rem; align-items: flex-start; }
+.model-build__model { display: flex; align-items: center; gap: .5rem; }
+.model-dot { width: .6rem; height: .6rem; border-radius: 50%; background: var(--model-color); }
+.model-build__sub, .code-action-note { color: var(--text-muted); font-size: .78rem; }
+.model-metrics { margin-bottom: .8rem; }
+.model-observation { padding: 1rem; background: var(--bg-subtle); border-radius: var(--radius); font-size: .9rem; }
+.model-observation__head { gap: .5rem .8rem; margin-bottom: .45rem; }
+.code-actions { margin-bottom: .85rem; }
+.code-demo-link { min-height: 2.25rem; font-size: .85rem; padding: .45rem .8rem; }
+.code-method-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr)); gap: 1rem; margin-bottom: 1rem; }
+.code-method-grid > .bench-card { margin-bottom: 0; }
+.code-method-card h3 { margin-bottom: .65rem; font-size: 1.05rem; }
+.code-method-card ul { margin: 0; padding-left: 1.15rem; font-size: .89rem; color: var(--text-muted); }
+.code-method-card li + li { margin-top: .35rem; }
+
+/* Native modal keeps focus inside until dismissed. */
+html:has(.bench-lightbox[open]) { overflow: hidden; }
+.bench-lightbox { border: 0; padding: 0; max-width: min(94vw, 88rem); max-height: 94dvh; background: var(--bg-color); color: var(--text-color); border-radius: var(--radius); }
+.bench-lightbox::backdrop { background: #0c0b19dc; }
+.zoom-bar { padding: .25rem .6rem .25rem 1rem; font-size: .9rem; font-weight: 600; flex-wrap: nowrap; }
+.bench-lightbox img { display: block; max-width: 100%; max-height: calc(94dvh - 5.5rem); object-fit: contain; margin: auto; }
+@media (max-width: 64rem) {
+	.bench-stats:has(> :nth-child(4)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 56rem) {
+	.bench-compare, .model-compare { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 48rem) {
+	.bench-stats, .bench-stats:has(> :nth-child(4)) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; }
+	.bench-stat { padding: .85rem; font-size: .75rem; }
+	.bench-stat:last-child:nth-child(odd) { grid-column: 1 / -1; }
+	.bench-stat__value { font-size: 1.03rem; }
+	.bench-card { padding: .85rem; }
+	.model-build { padding: .7rem; }
+	.bench-card__title-row h3 { flex-basis: 100%; }
+	.bench-filters .choice { padding-inline: .6rem; text-align: left; }
+}

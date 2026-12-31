@@ -1,10 +1,15 @@
 ---
+import PageHeader from '../components/PageHeader.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { url } from '../lib/site';
 ---
 
 <BaseLayout title="页面不存在">
-	<h1>404 — 页面不存在</h1>
-	<p class="page-intro">你访问的地址没有对应内容，可能已被移动或删除。</p>
-	<p><a href={url()}>返回首页</a></p>
+	<PageHeader title="404 · 页面不存在" label="404">
+		<p class="page-intro">这个地址没有对应内容。可以回到首页，或搜索文章与作品。</p>
+	</PageHeader>
+	<div class="social-list">
+		<a class="button primary" href={url()}>返回首页</a>
+		<a class="button" href={url('search/')}>站内搜索</a>
+	</div>
 </BaseLayout>

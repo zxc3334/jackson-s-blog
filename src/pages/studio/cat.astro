@@ -1,0 +1,430 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import CatScene from '../../components/brand/CatScene.astro';
+import Icon from '../../components/Icon.astro';
+import { DEFAULT_MASCOT, MASCOTS, MASCOT_STORAGE_KEY, defaultCat } from '../../data/mascots';
+import { absoluteUrl, SITE, url } from '../../lib/site';
+---
+
+<BaseLayout
+	wide
+	title="紫色小猫门户对比 · Brand Studio"
+	description="在浅色和深色背景下对比深夜程序员猫与四版旧稿，预览首页终端、导航头像与标签页图标。"
+	canonical={absoluteUrl('studio/cat/', Astro.site)}
+>
+	<PageHeader
+		title="紫色小猫 · 门户形象对比"
+		parent={{ href: 'lab/', label: 'Vibe Lab' }}
+		label="小猫形象对比"
+	>
+		<p class="page-intro">
+			切换预览背景，对比深夜工位和初版书桌，看看小猫缩到导航和标签页后是什么样子。试用选择仅保存在当前浏览器。
+		</p>
+	</PageHeader>
+
+	<section class="studio-bar panel" aria-label="对比控制栏">
+		<div class="stage-switch" role="group" aria-label="预览舞台背景">
+			<span class="bar-label">预览舞台</span>
+			<button type="button" class="choice" data-stage="auto" aria-pressed="true">跟随主题</button>
+			<button type="button" class="choice" data-stage="light" aria-pressed="false">浅色舞台</button>
+			<button type="button" class="choice" data-stage="dark" aria-pressed="false">深色舞台</button>
+		</div>
+		<div class="active-bar">
+			<span class="active-indicator">
+				<img id="studio-active-icon" src={url(defaultCat.icon)} width="22" height="22" alt="" />
+				<span>正在使用：<strong id="studio-active-name">{defaultCat.name}</strong></span>
+			</span>
+			<a class="button primary" href={url()}>回首页体验 <Icon name="arrow" size={16} /></a>
+		</div>
+	</section>
+
+	<section class="cat-grid" id="cat-grid" data-stage="auto" aria-label="紫色小猫形象对比">
+		{MASCOTS.map((cat) => (
+			<article class="cat-card panel" data-variant={cat.id}>
+				<header class="cat-head">
+					<div>
+						<div class="cat-badges">
+							<span class:list={['code-pill', { recommended: cat.recommended }]}>{cat.code}</span>
+							<span class="tag">{cat.style}</span>
+						</div>
+						<h2>{cat.name} <small lang="en">{cat.subtitle}</small></h2>
+					</div>
+					<button
+						type="button"
+						class="button apply-btn"
+						data-apply-cat={cat.id}
+						data-cat-label={cat.name}
+						data-cat-icon={url(cat.icon)}
+						data-favicon={url(cat.favicon ?? cat.icon)}
+						aria-pressed={cat.id === DEFAULT_MASCOT ? 'true' : 'false'}
+					>
+						{cat.id === DEFAULT_MASCOT ? '正在使用' : '试用此版'}
+					</button>
+				</header>
+
+				<div class="stage-terminal" aria-label={`${cat.name} 首页终端预览`}>
+					<div class="stage-bar" aria-hidden="true">
+						<span class="dots"><i></i><i></i><i></i></span>
+						<span>jackson@vibe:~</span>
+						<span class="bubble-tag">{cat.bubble}</span>
+					</div>
+					<div class="stage-screen">
+						<CatScene variant={cat.id} uid={`studio-${cat.id}`} />
+					</div>
+				</div>
+
+				<div class="scale-row" aria-label="多尺寸一致性检验">
+					<div class="scale-cell">
+						<span class="scale-label">导航 34px</span>
+						<div class="nav-sample">
+							<img src={url(cat.icon)} width="34" height="34" alt="" />
+							<span>{SITE.author}<b>.</b></span>
+						</div>
+					</div>
+					<div class="scale-cell">
+						<span class="scale-label">标签页 16px</span>
+						<div class="tab-sample">
+							<img src={url(cat.favicon ?? cat.icon)} width="16" height="16" alt="" />
+							<span>Jackson 的博客</span>
+						</div>
+					</div>
+					<div class="scale-cell palette-cell">
+						<span class="scale-label">主色板</span>
+						<div class="swatches">
+							{cat.palette.map((hex) => (
+								<span class="swatch" style={`background:${hex}`} title={hex} aria-label={hex} />
+							))}
+						</div>
+					</div>
+				</div>
+
+				<p class="cat-summary">{cat.summary}</p>
+				<ul class="cat-points">
+					{cat.strengths.map((point) => <li>{point}</li>)}
+				</ul>
+				<p class="cat-tradeoff"><strong>取舍：</strong>{cat.tradeoffs}</p>
+			</article>
+		))}
+	</section>
+
+	<section class="compare-section">
+		<div class="section-head">
+			<h2>快速选型对照</h2>
+			<span class="muted-note">点击上方任意「试用此版」后，切换首页、Lab、标签页图标都会同步生效</span>
+		</div>
+		<div class="table-wrap panel">
+			<table class="compare-table">
+				<thead>
+					<tr>
+						<th>版本</th>
+						<th>设计语言</th>
+						<th>16px Favicon 清晰度</th>
+						<th>与 shadcn 组件协调度</th>
+						<th>与《摸鱼.exe》联动</th>
+						<th>推荐定位</th>
+					</tr>
+				</thead>
+				<tbody>
+					<tr class="is-pick">
+						<td><strong>B 深夜程序员猫</strong></td>
+						<td>分层像素夜景</td>
+						<td>独立 16 格侧眼头像</td>
+						<td>深色插画与简洁边框</td>
+						<td>橘色领巾、白爪</td>
+						<td>交互终端（默认）</td>
+					</tr>
+					<tr>
+						<td><strong>V1 像素终端猫</strong></td>
+						<td>1px 复古像素画</td>
+						<td>中等（阶梯描边偏细）</td>
+						<td>复古与现代反差感</td>
+						<td>画风完全一致</td>
+						<td>复古像素书桌（初版）</td>
+					</tr>
+					<tr>
+						<td><strong>V2 紫曜几何徽章猫</strong></td>
+						<td>现代矢量几何徽章</td>
+						<td>极高（全尺度锐利）</td>
+						<td>高度统一</td>
+						<td>紫黑轮廓同源</td>
+						<td>现代 AI 工程个人 HQ（备选）</td>
+					</tr>
+					<tr>
+						<td><strong>V3 暖光工作室猫</strong></td>
+						<td>温暖编辑插画</td>
+						<td>高（暖金大眼辨识强）</td>
+						<td>柔和亲切</td>
+						<td>同款橘红小领巾</td>
+						<td>强记忆点个人 IP 门户</td>
+					</tr>
+					<tr>
+						<td><strong>V4 终端符印猫</strong></td>
+						<td>极简双色线稿</td>
+						<td>高（符印感清晰）</td>
+						<td>极客克制</td>
+						<td>符号化呼应</td>
+						<td>硬核 CLI / Infra 工具风</td>
+					</tr>
+				</tbody>
+			</table>
+		</div>
+	</section>
+
+	<script define:vars={{ DEFAULT_MASCOT, MASCOT_STORAGE_KEY }}>
+		const grid = document.getElementById('cat-grid');
+		const stageButtons = Array.from(document.querySelectorAll('[data-stage]')).filter((el) => el.tagName === 'BUTTON');
+		const applyButtons = Array.from(document.querySelectorAll('[data-apply-cat]'));
+		const activeName = document.getElementById('studio-active-name');
+		const activeIcon = document.getElementById('studio-active-icon');
+
+		function setStage(mode) {
+			grid.dataset.stage = mode;
+			stageButtons.forEach((btn) => btn.setAttribute('aria-pressed', String(btn.dataset.stage === mode)));
+		}
+		stageButtons.forEach((btn) => btn.addEventListener('click', () => setStage(btn.dataset.stage)));
+
+		function syncActive(id) {
+			document.documentElement.dataset.cat = id;
+			const brandImg = document.getElementById('brand-mark');
+			const fav = document.querySelector('link[rel="icon"]');
+			const matched = applyButtons.find((btn) => btn.dataset.applyCat === id) || applyButtons[0];
+			if (matched) {
+				const iconUrl = matched.dataset.catIcon;
+				if (brandImg && iconUrl) brandImg.src = iconUrl;
+				if (fav && matched.dataset.favicon) fav.href = matched.dataset.favicon;
+				if (activeIcon && iconUrl) activeIcon.src = iconUrl;
+				if (activeName) activeName.textContent = matched.dataset.catLabel || id;
+			}
+			applyButtons.forEach((btn) => {
+				const isCurrent = btn.dataset.applyCat === id;
+				btn.setAttribute('aria-pressed', String(isCurrent));
+				btn.classList.toggle('primary', isCurrent);
+				btn.textContent = isCurrent ? '✓ 正在使用' : '试用此版';
+				btn.closest('.cat-card')?.classList.toggle('is-active', isCurrent);
+			});
+		}
+
+		applyButtons.forEach((btn) => {
+			btn.addEventListener('click', () => {
+				const id = btn.dataset.applyCat;
+				try { localStorage.setItem(MASCOT_STORAGE_KEY, id); } catch {}
+				syncActive(id);
+			});
+		});
+
+		syncActive(document.documentElement.dataset.cat || DEFAULT_MASCOT);
+	</script>
+</BaseLayout>
+
+<style>
+	.studio-bar {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		flex-wrap: wrap;
+		gap: 1rem;
+		padding: .9rem 1.15rem;
+		margin-bottom: 1.75rem;
+	}
+	.stage-switch, .active-bar, .active-indicator {
+		display: flex;
+		align-items: center;
+		flex-wrap: wrap;
+		gap: .55rem;
+	}
+	.bar-label { font-size: var(--small); font-weight: 600; color: var(--text-muted); margin-right: .25rem; }
+	.active-indicator { font-size: .88rem; color: var(--text-muted); padding: .35rem .7rem; border-radius: 10px; background: var(--bg-subtle); border: 1px solid var(--border-color); }
+	.active-indicator strong { color: var(--text-color); }
+	.active-indicator img { border-radius: 6px; }
+
+	.cat-grid {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 1.5rem;
+	}
+	.cat-card {
+		display: flex;
+		flex-direction: column;
+		gap: 1rem;
+		padding: 1.25rem;
+		transition: border-color var(--speed), box-shadow var(--speed);
+	}
+	.cat-card.is-active {
+		border-color: var(--accent-color);
+		box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent-color) 40%, transparent), var(--raised);
+	}
+	.cat-head {
+		display: flex;
+		align-items: flex-start;
+		justify-content: space-between;
+		gap: .85rem;
+		flex-wrap: wrap;
+	}
+	.cat-badges { display: flex; align-items: center; gap: .45rem; flex-wrap: wrap; margin-bottom: .45rem; }
+	.code-pill {
+		font: 600 .75rem/1.4 var(--mono);
+		padding: .2rem .55rem;
+		border-radius: 6px;
+		background: var(--bg-subtle);
+		border: 1px solid var(--border-color);
+		color: var(--text-muted);
+	}
+	.code-pill.recommended {
+		background: var(--accent-soft);
+		border-color: color-mix(in srgb, var(--accent-color) 45%, transparent);
+		color: var(--accent-color);
+	}
+	.cat-head h2 { font-size: 1.24rem; line-height: 1.3; }
+	.cat-head small { font: 500 .82rem var(--mono); color: var(--text-muted); margin-left: .35rem; }
+	.apply-btn { min-height: 2.3rem; padding: .4rem .85rem; font-size: .84rem; white-space: nowrap; }
+
+	/* Authentic terminal preview frame */
+	.stage-terminal {
+		--st-rim: #393450;
+		--st-bar: #ffffff;
+		--st-screen: #f4f1ff;
+		--st-grid: #dcd5f6;
+		--st-text: #626276;
+		--st-accent: #6242d9;
+		border: 1.5px solid var(--st-rim);
+		border-radius: 13px;
+		overflow: hidden;
+		background: var(--st-bar);
+		color: var(--st-accent);
+	}
+	:global([data-theme='dark']) .cat-grid[data-stage='auto'] .stage-terminal,
+	.cat-grid[data-stage='dark'] .stage-terminal {
+		--st-rim: #9f8cdc;
+		--st-bar: #1c1c28;
+		--st-screen: #342f4d;
+		--st-grid: #4b4669;
+		--st-text: #b3b3c9;
+		--st-accent: #b8a5ff;
+	}
+	.cat-grid[data-stage='light'] .stage-terminal {
+		--st-rim: #393450;
+		--st-bar: #ffffff;
+		--st-screen: #f4f1ff;
+		--st-grid: #dcd5f6;
+		--st-text: #626276;
+		--st-accent: #6242d9;
+	}
+	.stage-bar {
+		display: grid;
+		grid-template-columns: 1fr auto 1fr;
+		align-items: center;
+		height: 2.1rem;
+		padding-inline: .8rem;
+		border-bottom: 1.5px solid var(--st-rim);
+		font: 550 .76rem var(--mono);
+		color: var(--st-text);
+	}
+	.dots { display: flex; gap: 4px; }
+	.dots i { width: 8px; height: 8px; border-radius: 50%; border: 1px solid var(--st-rim); background: #9980ff; }
+	.dots i:nth-child(2) { background: #cbbcfe; }
+	.dots i:last-child { background: #f5f1ff; }
+	.bubble-tag { justify-self: end; font-size: .72rem; opacity: .75; }
+	.stage-screen {
+		aspect-ratio: 240 / 124;
+		display: grid;
+		place-items: center;
+		padding: .5rem .85rem;
+		background: radial-gradient(var(--st-grid) .85px, transparent 1px) center / 14px 14px, var(--st-screen);
+	}
+	.stage-screen :global(svg) { width: 92%; max-height: 100%; }
+
+	[data-variant='midnight'] .stage-screen { padding: 0; background: #191940; }
+	[data-variant='midnight'] .stage-screen :global(svg) { width: 100%; }
+	.stage-screen :global(.cat-svg) { color: var(--st-accent); }
+	.cat-grid[data-stage='dark'] { --sample-bg: #232330; --sample-ink: #f1f0fd; --sample-label: #b3b3c9; --sample-tab: #1c1c28; }
+	.cat-grid[data-stage='light'] { --sample-bg: #f6f6fc; --sample-ink: #191827; --sample-label: #626276; --sample-tab: #fff; }
+
+	/* Multi-scale stress test strip */
+	.scale-row {
+		display: grid;
+		grid-template-columns: 1fr 1.15fr auto;
+		gap: .65rem;
+		padding: .75rem .85rem;
+		border-radius: 12px;
+		background: var(--sample-bg, var(--bg-subtle));
+		border: 1px solid var(--border-color);
+	}
+	.scale-cell { display: flex; flex-direction: column; gap: .4rem; min-width: 0; }
+	.scale-label { font: 500 .72rem var(--mono); color: var(--sample-label, var(--text-muted)); }
+	.nav-sample {
+		display: inline-flex;
+		align-items: center;
+		gap: .45rem;
+		font-size: 1.05rem;
+		font-weight: 780;
+		letter-spacing: -.05em;
+		color: var(--sample-ink, var(--text-color));
+	}
+	.nav-sample b { color: var(--accent-color); }
+	.tab-sample {
+		display: inline-flex;
+		align-items: center;
+		gap: .42rem;
+		max-width: 100%;
+		padding: .28rem .58rem;
+		border-radius: 8px;
+		background: var(--sample-tab, var(--bg-color));
+		border: 1px solid var(--border-color);
+		font-size: .76rem;
+		color: var(--sample-ink, var(--text-color));
+		white-space: nowrap;
+		overflow: hidden;
+	}
+	.tab-sample span { overflow: hidden; text-overflow: ellipsis; }
+	.swatches { display: flex; align-items: center; gap: .32rem; height: 1.75rem; }
+	.swatch { width: 1.1rem; height: 1.1rem; border-radius: 50%; border: 1px solid var(--line-strong); }
+
+	.cat-summary { font-size: .92rem; color: var(--text-color); line-height: 1.65; }
+	.cat-points {
+		margin: 0;
+		padding-left: 1.15rem;
+		font-size: .86rem;
+		color: var(--text-muted);
+		display: grid;
+		gap: .28rem;
+	}
+	.cat-tradeoff {
+		margin-top: auto;
+		padding-top: .75rem;
+		border-top: 1px solid var(--border-color);
+		font-size: .84rem;
+		color: var(--text-muted);
+	}
+	.cat-tradeoff strong { color: var(--text-color); }
+
+	.compare-section { margin-top: 2.5rem; }
+	.muted-note { font-size: var(--small); color: var(--text-muted); }
+	.table-wrap { overflow-x: auto; }
+	.compare-table {
+		width: 100%;
+		border-collapse: collapse;
+		font-size: .88rem;
+		min-width: 44rem;
+	}
+	.compare-table th, .compare-table td {
+		padding: .85rem 1rem;
+		text-align: left;
+		border-bottom: 1px solid var(--border-color);
+	}
+	.compare-table th {
+		background: var(--bg-subtle);
+		font-size: .8rem;
+		color: var(--text-muted);
+		font-weight: 600;
+	}
+	.compare-table tbody tr:last-child td { border-bottom: 0; }
+	.compare-table tr.is-pick td { background: color-mix(in srgb, var(--accent-soft) 45%, transparent); }
+
+	@media (max-width: 58rem) {
+		.cat-grid { grid-template-columns: minmax(0, 1fr); }
+	}
+	@media (max-width: 34rem) {
+		.scale-row { grid-template-columns: 1fr; }
+	}
+</style>

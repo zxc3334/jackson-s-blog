@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
+  <defs>
+    <linearGradient id="v3-medallion" x1="3" y1="2" x2="29" y2="30" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#8b6eff"/>
+      <stop offset="1" stop-color="#4e33b5"/>
+    </linearGradient>
+  </defs>
+  <!-- Warm violet circular badge -->
+  <rect x="1.5" y="1.5" width="29" height="29" rx="9" fill="url(#v3-medallion)"/>
+  <!-- Plump cat head & rounded ears -->
+  <path d="M6.5 9.2c0-1.9 2.1-3 3.6-1.9l3 2.2a9.8 9.8 0 0 1 5.8 0l3-2.2c1.5-1.1 3.6 0 3.6 1.9v7.1c0 5.5-4.2 9.4-9.5 9.4S6.5 21.8 6.5 16.3V9.2Z" fill="#231c3c"/>
+  <!-- Soft lavender inner ears -->
+  <path d="M8.8 10.3c0-.6.7-1 1.2-.6l2.1 1.5-3.3 1.7v-2.6Z" fill="#d3beff"/>
+  <path d="M23.2 10.3c0-.6-.7-1-1.2-.6l-2.1 1.5 3.3 1.7v-2.6Z" fill="#d3beff"/>
+  <!-- Big warm golden eyes -->
+  <circle cx="12.2" cy="16.4" r="2.75" fill="#ffe184"/>
+  <circle cx="19.8" cy="16.4" r="2.75" fill="#ffe184"/>
+  <circle cx="12.6" cy="16.6" r="1.55" fill="#231c3c"/>
+  <circle cx="20.2" cy="16.6" r="1.55" fill="#231c3c"/>
+  <circle cx="11.6" cy="15.5" r=".8" fill="#ffffff"/>
+  <circle cx="19.2" cy="15.5" r=".8" fill="#ffffff"/>
+  <!-- Blush & tiny w smile -->
+  <ellipse cx="9.2" cy="19.6" rx="1.5" ry=".9" fill="#ff96b7" opacity=".85"/>
+  <ellipse cx="22.8" cy="19.6" rx="1.5" ry=".9" fill="#ff96b7" opacity=".85"/>
+  <path d="M14.3 20.1c.6.8 1.4.8 1.7 0 .3.8 1.1.8 1.7 0" stroke="#f4ecff" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Signature coral neckerchief nod to moyu.exe -->
+  <path d="M9.6 24.4c2.1 1.3 10.7 1.3 12.8 0l-1.5 3.1c-3.1 1-6.7 1-9.8 0l-1.5-3.1Z" fill="#ff6f52"/>
+  <path d="M15.4 25.4h3.5l-.8 2.6-2.7-.2Z" fill="#ffb35c"/>
+</svg>

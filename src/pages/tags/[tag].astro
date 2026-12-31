@@ -1,8 +1,8 @@
 ---
+import PageHeader from '../../components/PageHeader.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import PostList from '../../components/PostList.astro';
 import { collectTags, getPublishedPosts } from '../../lib/posts';
-import { url } from '../../lib/site';
 
 export async function getStaticPaths() {
 	const posts = await getPublishedPosts();
@@ -16,9 +16,8 @@ const { tag, posts } = Astro.props;
 ---
 
 <BaseLayout title={`标签：${tag}`} description={`标签 ${tag} 下的全部文章`}>
-	<h1>标签：{tag}</h1>
-	<p class="page-intro">
-		共 {posts.length} 篇 · <a href={url('tags/')}>全部标签</a>
-	</p>
-	<PostList posts={posts} showExcerpt />
+	<PageHeader title={`# ${tag}`} label={tag} parent={{ label: '标签', href: 'tags/' }}>
+		<p class="page-intro">收录 {posts.length} 篇文章与笔记。</p>
+	</PageHeader>
+	<PostList posts={posts} />
 </BaseLayout>

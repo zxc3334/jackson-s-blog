@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+  <meta name="theme-color" content="#16112b">
+  <title>今天不加班 · 3D 城市滑翔</title>
+  <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./game.css">
+  <script src="./gl.js" defer></script>
+  <script src="./game.js" defer></script>
+</head>
+<body>
+  <main id="game" aria-label="今天不加班，3D 城市滑翔与精准降落游戏">
+    <div id="stage">
+      <canvas id="gl" aria-label="3D 黄昏城市上空。翼装像素猫从写字楼天台起飞，穿过城市降落在家中阳台。"></canvas>
+      <canvas id="hud2d" aria-hidden="true"></canvas>
+
+      <header class="topbar">
+        <div class="pill telemetry" aria-live="off">
+          <span class="metric"><small>距家</small><strong id="dist">2050m</strong></span>
+          <i></i>
+          <span class="metric"><small>高度</small><strong id="alt">148m</strong></span>
+          <i></i>
+          <span class="metric"><small>时速</small><strong id="spd">0</strong></span>
+          <i></i>
+          <span class="metric"><small>用时</small><strong id="clock">00.0s</strong></span>
+        </div>
+        <nav class="menu" aria-label="游戏菜单">
+          <button id="btn-sound" class="pill icon-btn" title="音效开关" aria-label="开关音效" aria-pressed="false">🔇</button>
+          <button id="btn-guide" class="pill icon-btn" title="操作说明" aria-label="操作说明">?</button>
+          <button id="btn-restart" class="pill icon-btn" title="重开 (R)" aria-label="重新起飞">↻ <span>R</span></button>
+        </nav>
+      </header>
+
+      <div id="toast-layer" aria-live="polite" aria-atomic="true"></div>
+
+      <!-- Ready overlay: open sunset city view, 1-click launch -->
+      <section id="launch-card" aria-label="准备起飞">
+        <div class="badge">G04 · 18:00 准点打卡成功</div>
+        <h1>今天不加班</h1>
+        <p>从 42F 天台一跃而下，穿行黄昏霓虹，躲开老板的空中拦截消息，稳稳降落在远方亮着暖灯的自家阳台上。</p>
+        <div class="best-row" id="best-row" hidden></div>
+        <div class="keys-hint">
+          <span><kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd> 压坡转向</span>
+          <span>按住 <kbd>Space</kbd> 俯冲加速 · 松开滑翔</span>
+          <span>按住 <kbd>S</kbd> 开伞精准降落</span>
+        </div>
+        <button id="btn-launch" class="cta" type="button">一跃而下 · 准时回家 <kbd>Space</kbd></button>
+      </section>
+
+      <!-- Bottom flight controls (touch & visual feedback) -->
+      <section id="flight-controls" hidden aria-label="飞行控制">
+        <div class="steer-pad" aria-label="左右转向">
+          <button id="btn-left" class="ctrl" type="button" aria-label="向左盘旋">◀ 左转</button>
+          <button id="btn-right" class="ctrl" type="button" aria-label="向右盘旋">右转 ▶</button>
+        </div>
+        <div class="status-pill" id="flight-tip">按住 Space 俯冲加速 · 松开滑翔 · 靠近阳台按 S 减速</div>
+        <div class="action-pad">
+          <button id="btn-dive" class="ctrl boost" type="button">⚡ 俯冲加速</button>
+          <button id="btn-flare" class="ctrl flare" type="button">🪂 减速降落</button>
+        </div>
+      </section>
+
+      <noscript>需要启用 JavaScript 与 WebGL 才能起飞滑翔。</noscript>
+    </div>
+  </main>
+
+  <dialog id="dlg-guide" aria-labelledby="guide-title">
+    <button class="close" data-close aria-label="关闭">×</button>
+    <small>G04 / FLIGHT MANUAL</small>
+    <h2 id="guide-title">准时下班滑翔指南</h2>
+    <ol>
+      <li><b>俯冲蓄速，松开滑翔</b>：按住 <kbd>Space</kbd> / <kbd>W</kbd> 收翼俯冲飙升速度；松开后将动能转化为升力优雅滑翔。</li>
+      <li><b>穿环拉升</b>：穿过空中的<b>紫金上升气流环</b>可瞬间提速 + 抬升高度并累加连击。</li>
+      <li><b>躲避老板消息</b>：绕开红色悬浮拦截弹幕，贴身掠过还能触发<b>「已读不回 +150」</b>奖励。</li>
+      <li><b>精准降落阳台</b>：沿着远方金色光柱飞向亮着暖灯的家，最后 300m 按住 <kbd>S</kbd> / <kbd>↓</kbd> 打开减速伞，稳稳落进靶心拿 <b>S 级评价</b>。</li>
+    </ol>
+    <p class="fine">手机端可直接左右拖动画面转向，并用底部「俯冲加速 / 减速降落」按钮控制姿态。按 <kbd>R</kbd> 随时秒重开刷纪录。</p>
+    <button class="cta small" data-close type="button">明白了，马上起飞</button>
+  </dialog>
+
+  <dialog id="dlg-result" aria-labelledby="res-title">
+    <small id="res-kicker">LANDING REPORT</small>
+    <div class="res-head">
+      <div class="rank-badge" id="res-rank">S</div>
+      <div>
+        <h2 id="res-title">准时下班传奇</h2>
+        <p id="res-sub">精准降落在自家阳台，晚霞刚好。</p>
+      </div>
+    </div>
+    <div class="res-grid" id="res-stats"></div>
+    <div class="res-actions">
+      <button id="btn-poster" class="secondary" type="button">生成纪念成绩卡</button>
+      <button id="btn-again" class="cta small" type="button">再飞一趟 <kbd>R</kbd></button>
+    </div>
+  </dialog>
+
+  <dialog id="dlg-poster" aria-label="下班滑翔成绩卡">
+    <button class="close" data-close aria-label="关闭">×</button>
+    <img id="poster-img" alt="今天不加班本局滑翔成绩纪念卡">
+    <p class="fine">右键或长按图片保存，分享你的准时下班航线。</p>
+  </dialog>
+</body>
+</html>

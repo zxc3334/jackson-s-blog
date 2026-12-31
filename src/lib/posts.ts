@@ -8,6 +8,10 @@ export function postPath(post: Post) {
 	return url(`posts/${post.id}/`);
 }
 
+export function isNote(post: Post) {
+	return post.id.startsWith('notes/') || post.data.tags.includes('Notes');
+}
+
 /** 标签归档页路径，如 `/tags/随笔/` */
 export function tagPath(tag: string) {
 	return url(`tags/${encodeURIComponent(tag)}/`);

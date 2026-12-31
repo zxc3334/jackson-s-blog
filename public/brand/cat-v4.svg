@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
+  <!-- Minimal developer keycap frame -->
+  <rect x="2" y="2" width="28" height="28" rx="7.5" fill="#181526" stroke="#7c5cf6" stroke-width="1.75"/>
+  <!-- Geometric monoline cat contour -->
+  <path d="M7.5 10.2V7.8l4.4 3.1h8.2l4.4-3.1v2.4l1.3 5.2c0 5.3-4.1 8.8-9.8 8.8s-9.8-3.5-9.8-8.8l1.3-5.2Z" stroke="#ede8ff" stroke-width="1.8" stroke-linejoin="round"/>
+  <!-- Terminal glyph eyes & prompt underscore -->
+  <path d="m10.8 15.2 2.4 1.6-2.4 1.6" stroke="#c3b1ff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="m21.2 15.2-2.4 1.6 2.4 1.6" stroke="#c3b1ff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M14.4 20.4h3.2" stroke="#997dff" stroke-width="1.8" stroke-linecap="round"/>
+</svg>

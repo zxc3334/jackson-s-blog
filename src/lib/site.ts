@@ -1,33 +1,36 @@
-/** 站点级常量：导航、作者信息、URL 拼接 */
-
+/** 站点级常量与站内路径 */
 export const SITE = {
 	title: 'Jackson 的博客',
-	description: '技术沉淀、项目复盘与随笔。基于 Astro 的静态博客。',
+	description: 'Jackson 的技术博客与 Vibe Lab。记录后端、基础设施与 AI 工程，分享模型实测和可直接体验的交互作品。',
 	author: 'Jackson',
+	github: 'https://github.com/zxc3334',
 	lang: 'zh-CN',
 } as const;
 
 export const NAV_LINKS = [
 	{ href: '', label: '首页' },
+	{ href: 'lab/', label: 'Vibe Lab' },
+	{ href: 'posts/', label: '文章' },
 	{ href: 'notes/', label: '笔记' },
-	{ href: 'image-bench/', label: '生图评测' },
-	{ href: 'code-bench/', label: '编程评测' },
-	{ href: '3d-bench/', label: '3D评测' },
-	{ href: 'tags/', label: '标签' },
-	{ href: 'search/', label: '搜索' },
 	{ href: 'about/', label: '关于' },
 ] as const;
 
-// Astro 的 BASE_URL 不带尾斜杠（自定义域名部署时为 ''），直接拼接会得到死链，
-// 统一从这里生成站内路径。
+// Astro 的 BASE_URL 不带尾斜杠，统一从这里生成站内路径。
 const BASE = import.meta.env.BASE_URL.replace(/\/+$/, '');
 
-/** 站内路径，如 url('tags/') → `/tags/`；url() → `/` */
 export function url(path = '') {
 	return path ? `${BASE}/${path.replace(/^\/+/, '')}` : `${BASE}/`;
 }
 
-/** 绝对 URL，用于 canonical 与 RSS */
 export function absoluteUrl(path: string, site: URL | undefined) {
 	return new URL(url(path), site ?? 'https://evalmyvibe.cn').href;
+}
+
+export function navSection(pathname: string) {
+	const path = pathname.slice(BASE.length).replace(/^\//, '').replace(/\/?$/, '/');
+	if (path === '/') return '';
+	if (/^(code|3d|image)-bench\//.test(path)) return 'lab/';
+	if (path.startsWith('posts/notes/')) return 'notes/';
+	if (path.startsWith('tags/')) return 'posts/';
+	return path.split('/')[0] + '/';
 }

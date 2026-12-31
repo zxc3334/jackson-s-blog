@@ -1,0 +1,55 @@
+---
+import { kinds, labPath, type LabItem } from '../data/lab';
+import { url } from '../lib/site';
+import Icon from './Icon.astro';
+interface Props { item: LabItem; compact?: boolean }
+const { item, compact = false } = Astro.props;
+const benchmark = item.kind === 'benchmark';
+const id = !benchmark && item.caseId;
+const title = id ? item.title.split('（')[0] : item.title;
+const keywords = [item.title, item.slug, item.kind, kinds[item.kind], item.wip && 'WIP', item.source,
+	...item.tags, item.description, ...(item.kind === 'benchmark' ? item.cases : [item.caseId, item.method])];
+---
+<article class:list={['panel', 'lab-card', { compact }]}
+	data-kind={item.kind} data-date={item.date} data-tags={compact ? undefined : JSON.stringify(item.tags)}
+	data-keywords={compact ? undefined : keywords.filter(Boolean).join(' ').toLowerCase()}>
+	<div class="lab-media">
+		{item.cover ? <img src={url(item.cover)} alt="" loading="lazy" decoding="async" /> : <Icon name="terminal" size={64} />}
+		{!benchmark && <span class="play-icon"><Icon name="play" size={17} /></span>}
+	</div>
+	<div class="lab-content">
+		{!compact && <div class="lab-meta">
+			<span>{item.kind === 'benchmark' ? `Benchmark · ${item.count} 题` : `${kinds[item.kind]}${id ? ` · ${id}` : ''}`}</span>
+			{item.wip && <strong>WIP</strong>}
+			<time datetime={item.date}>{item.date}</time>
+		</div>}
+		<h3><a href={labPath(item)}>{title} <Icon name="arrow" /></a></h3>
+		<p class="lab-source">{compact && item.wip && <strong>WIP · </strong>}{item.source}</p>
+		{!compact && <>
+			<p class="lab-desc">{item.description}</p>
+			<div class="tag-list">{item.tags.map((tag) => <span class="tag">{tag}</span>)}</div>
+		</>}
+	</div>
+</article>
+
+<style>
+	.lab-card { position: relative; display: flex; flex-direction: column; transition: box-shadow var(--speed), border-color var(--speed), transform var(--speed); }
+	.lab-card:hover, .lab-card:focus-within { box-shadow: var(--raised); border-color: var(--line-strong); transform: translateY(-3px); }
+	.lab-media { position: relative; display: grid; place-items: center; border-radius: var(--card-radius) var(--card-radius) 0 0; aspect-ratio: 1.96; background: var(--accent-soft); color: var(--accent-color); overflow: hidden; }
+	.lab-media img { position: absolute; width: 100%; height: 100%; object-fit: cover; }
+	.play-icon { position: absolute; display: grid; place-items: center; right: 1rem; bottom: .85rem; background: #161526cb; color: white; border-radius: 50%; width: 2.35rem; height: 2.35rem; border: 1px solid #ffffff85; }
+	.lab-content { flex: 1; display: flex; flex-direction: column; padding: 1.15rem 1.25rem 1.25rem; }
+	.lab-meta { display: flex; flex-wrap: wrap; gap: .55rem; font: 600 .76rem/1.5 var(--mono); color: var(--accent-color); margin-bottom: .6rem; }
+	.lab-meta time { margin-left: auto; color: var(--text-muted); font-weight: 400; }
+	.lab-meta strong { color: var(--caution); }
+	h3 a { display: flex; align-items: center; justify-content: space-between; gap: .35rem; color: var(--text-color); text-decoration: none; }
+	h3 a::after { content: ''; position: absolute; inset: 0; border-radius: var(--card-radius); }
+	h3 a:focus-visible { outline: none; }
+	h3 a:focus-visible::after { outline: 3px solid var(--accent-color); outline-offset: 3px; }
+	h3 a :global(svg) { color: var(--text-muted); }
+	h3 a:is(:focus-visible, :hover), h3 a:is(:focus-visible, :hover) :global(svg) { color: var(--accent-color); }
+	.lab-source { margin-top: .35rem; color: var(--text-muted); font-size: .83rem; }
+	.lab-desc { font-size: .9rem; margin: .6rem 0 1rem; }
+	.tag-list { margin-top: auto; gap: .35rem; }
+	.compact h3 { font-size: 1.16rem; }
+</style>

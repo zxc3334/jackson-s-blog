@@ -1,0 +1,73 @@
+---
+import GameStage from '../../components/GameStage.astro';
+import type { GetStaticPaths } from 'astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import Icon from '../../components/Icon.astro';
+import { kinds, playables } from '../../data/lab';
+import { absoluteUrl, url } from '../../lib/site';
+
+export const getStaticPaths = (() => playables.map((item) => ({ params: { slug: item.slug }, props: { item } }))) satisfies GetStaticPaths;
+const { item } = Astro.props;
+const first = item.versions[0];
+---
+<BaseLayout wide title={`${item.title} · Vibe Lab`} description={item.description} canonical={absoluteUrl(`lab/${item.slug}/`, Astro.site)}>
+	{item.kind === 'game' ? <GameStage item={item} /> : (
+		<>
+			<PageHeader parent={{ href: 'lab/', label: 'Vibe Lab' }} label={item.caseId ?? kinds[item.kind]} title={item.title}>
+				<p class="page-intro">{item.description}</p>
+				<div class="post-meta">
+					<time datetime={item.date}>{item.date}</time>
+					<span>{item.source}</span>
+					{item.wip && <strong>WIP</strong>}
+					{item.caseId && <a href={url(`code-bench/#case-${item.caseId.toLowerCase()}`)}>查看 {item.caseId} 模型对照与 Prompt →</a>}
+				</div>
+			</PageHeader>
+			<div class="preview panel">
+				<div class="preview-bar">
+					{item.versions.length > 1 && <div class="versions" role="group" aria-label="选择实现版本">
+						{item.versions.map((version, index) => (
+							<button class="choice" type="button" aria-pressed={index === 0} data-version={url(version.file)} data-preview={version.preview && url(version.preview)}>{version.label}</button>
+						))}
+					</div>}
+					<div class="preview-actions">
+						<button id="restart" type="button" class="icon-button" title="重新运行" aria-label="重新运行"><Icon name="reset" /></button>
+						<a id="original" class="text-link" href={url(first.file)} target="_blank" rel="noopener noreferrer">单独打开 <Icon name="external" size={15} /></a>
+					</div>
+				</div>
+				<iframe title={`${item.title} · ${first.label}`} data-title={item.title} sandbox="allow-scripts" referrerpolicy="no-referrer" src={url(first.preview ?? first.file)}></iframe>
+			</div>
+			<p class="stage-note">
+				{item.method}
+				{item.versions.some((version) => version.preview) && '此处预览已移除外部字体请求。'}
+				预览在沙箱中运行，存储、弹窗和表单提交受限。「单独打开」会在新标签页运行原文件，离开沙箱。
+			</p>
+			<a class="text-link" href={url('lab/')}><Icon name="back" />返回 Vibe Lab</a>
+		</>
+	)}
+	<script>
+		const frame = document.querySelector<HTMLIFrameElement>('.preview iframe')!;
+		const original = document.querySelector<HTMLAnchorElement>('#original')!;
+		const buttons = document.querySelectorAll<HTMLButtonElement>('[data-version]');
+		buttons.forEach((button) => button.addEventListener('click', () => {
+			if (button.getAttribute('aria-pressed') === 'true') return;
+			buttons.forEach((other) => other.setAttribute('aria-pressed', String(button === other)));
+			frame.title = `${frame.dataset.title} · ${button.textContent}`;
+			original.href = button.dataset.version!;
+			frame.src = button.dataset.preview ?? original.href;
+		}));
+		document.getElementById('restart')?.addEventListener('click', () => { frame.setAttribute('src', frame.getAttribute('src')!); });
+	</script>
+</BaseLayout>
+<style>
+	.preview { overflow: hidden; }
+	.preview-bar, .versions, .preview-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+	.preview-bar { padding: .75rem 1rem; border-bottom: 1px solid var(--border-color); }
+	.preview-actions { margin-left: auto; }
+	iframe { display: block; width: 100%; height: clamp(31rem, 76vh, 52rem); border: none; background: white; color-scheme: light; }
+	.stage-note { margin-block: 1rem 1.5rem; color: var(--text-muted); font-size: .875rem; }
+	@media (max-width: 38rem) {
+		.preview { margin-inline: calc(-1 * var(--gutter)); border-inline: 0; border-radius: 0; }
+		.choice { font-size: .76rem; padding-inline: .55rem; }
+	}
+</style>

@@ -1,6 +1,8 @@
 ---
 import '../styles/global.css';
-import { SITE, NAV_LINKS, url } from '../lib/site';
+import Icon from '../components/Icon.astro';
+import { DEFAULT_MASCOT, MASCOTS, MASCOT_STORAGE_KEY, defaultCat } from '../data/mascots';
+import { SITE, NAV_LINKS, navSection, url } from '../lib/site';
 
 interface Props {
 	title?: string;
@@ -9,86 +11,98 @@ interface Props {
 	wide?: boolean;
 }
 
-const { title, description, canonical, wide = false } = Astro.props;
+const { title, description = SITE.description, canonical, wide = false } = Astro.props;
+const active = navSection(Astro.url.pathname);
+const brandIcons = Object.fromEntries(MASCOTS.map(cat => [cat.id, url(cat.icon)]));
+const favicons = Object.fromEntries(MASCOTS.map(cat => [cat.id, url(cat.favicon ?? cat.icon)]));
 
-/**
- * 主题控制器：在 <head> 中以阻塞式内联脚本运行，先于首屏渲染设置 data-theme，
- * 杜绝亮暗切换时的首屏闪烁（FOUC）。
- */
+// 在首屏绘制前选好主题。存储不可用时仍然尊重系统设置。
 const THEME_INIT_SCRIPT = `(() => {
+  let theme;
+  try { theme = localStorage.getItem('theme'); } catch {}
+  document.documentElement.dataset.theme = theme === 'light' || theme === 'dark'
+    ? theme : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+})();`;
+
+const CAT_INIT_SCRIPT = `(() => {
+  const icons = ${JSON.stringify(favicons)};
+  let cat = ${JSON.stringify(DEFAULT_MASCOT)};
   try {
-    const stored = localStorage.getItem('theme');
-    const theme = stored === 'light' || stored === 'dark'
-      ? stored
-      : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-    document.documentElement.dataset.theme = theme;
-  } catch {
-    document.documentElement.dataset.theme = 'light';
-  }
+    const saved = localStorage.getItem(${JSON.stringify(MASCOT_STORAGE_KEY)});
+    if (saved && Object.prototype.hasOwnProperty.call(icons, saved)) cat = saved;
+  } catch {}
+  document.documentElement.dataset.cat = cat;
+  const fav = document.querySelector && document.querySelector('link[rel="icon"]');
+  if (fav && icons[cat]) fav.setAttribute('href', icons[cat]);
 })();`;
 ---
-
 <!doctype html>
-<html lang={SITE.lang}>
+<html lang={SITE.lang} data-cat={DEFAULT_MASCOT}>
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="generator" content={Astro.generator} />
-		<meta name="description" content={description ?? SITE.description} />
-		<link rel="icon" href={url('favicon.svg')} type="image/svg+xml" />
+		<meta name="description" content={description} />
+		<link rel="icon" href={url(defaultCat.favicon ?? defaultCat.icon)} type="image/svg+xml" />
 		<link rel="alternate" type="application/rss+xml" title={SITE.title} href={url('rss.xml')} />
 		{canonical && <link rel="canonical" href={canonical} />}
 		<title>{title ? `${title} · ${SITE.title}` : SITE.title}</title>
 		<script is:inline set:html={THEME_INIT_SCRIPT} />
+		<script is:inline id="cat-init" set:html={CAT_INIT_SCRIPT} />
 	</head>
 	<body>
-		<div class:list={['wrapper', { 'wrapper--wide': wide }]}>
-			<header class="site-header">
-				<a class="site-title" href={url()}>{SITE.title}</a>
+		<a class="skip" href="#main">跳到正文</a>
+		<header class="site-header" id="top">
+			<div class="shell header-inner">
+				<a class="brand" href={url()} aria-label={`${SITE.title}首页`}>
+					<img id="brand-mark" src={url(defaultCat.icon)} width="34" height="34" alt="" />
+					<span>{SITE.author}<b>.</b></span>
+				</a>
 				<nav class="site-nav" aria-label="主导航">
-					{
-						NAV_LINKS.map((link) => {
-							const href = url(link.href);
-							return (
-								<a href={href} aria-current={Astro.url.pathname === href ? 'page' : undefined}>
-									{link.label}
-								</a>
-							);
-						})
-					}
+					{NAV_LINKS.map(({ href, label }) => (
+						<a href={url(href)} aria-current={active === href ? (Astro.url.pathname === url(href) ? 'page' : 'location') : undefined}>{label}</a>
+					))}
 				</nav>
-				<button
-					type="button"
-					class="theme-toggle"
-					id="theme-toggle"
-					aria-label="切换亮暗主题"
-					title="切换亮暗主题"
-				>
-					<span class="icon-light" aria-hidden="true">☀</span>
-					<span class="icon-dark" aria-hidden="true">☾</span>
-				</button>
-			</header>
-			<main>
-				<slot />
-			</main>
-			<footer class="site-footer">
-				<span>© {new Date().getFullYear()} {SITE.author}</span>
-				<span>
-					<a href={url('rss.xml')}>RSS 订阅</a>
-				</span>
-			</footer>
-		</div>
-		<script>
-			const toggle = document.getElementById('theme-toggle');
-			toggle?.addEventListener('click', () => {
+				<div class="header-actions">
+					<a href={url('search/#search-input')} class="search-link" data-quick-search aria-haspopup="dialog" aria-label="搜索" aria-keyshortcuts="/ Meta+K Control+K" aria-current={active === 'search/' ? 'page' : undefined}>
+						<Icon name="search" /><span>搜索</span><kbd>⌘ K</kbd>
+					</a>
+					<button type="button" class="icon-button theme-toggle" id="theme-toggle" aria-label="切换亮暗主题" title="切换亮暗主题">
+						<Icon name="moon" size={20} /><Icon name="sun" size={20} />
+					</button>
+				</div>
+			</div>
+		</header>
+		<script is:inline id="brand-sync" set:html={`(() => {
+  const icons = ${JSON.stringify(brandIcons)};
+  const cat = document.documentElement.dataset.cat;
+  const img = document.getElementById('brand-mark');
+  if (img && cat && icons[cat] && img.getAttribute('src') !== icons[cat]) img.src = icons[cat];
+})();`} />
+		<script is:inline id="theme-switch">
+			document.getElementById('theme-toggle').addEventListener('click', () => {
 				const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
 				document.documentElement.dataset.theme = next;
-				try {
-					localStorage.setItem('theme', next);
-				} catch {
-					/* 隐私模式下 localStorage 不可写，主题本次会话内仍然生效 */
-				}
+				try { localStorage.setItem('theme', next); } catch {}
 			});
+		</script>
+		<main id="main" tabindex="-1" class:list={['shell', { reading: !wide }]}>
+			<slot />
+		</main>
+		<footer class="site-footer">
+			<div class="shell footer-inner">
+				<span>© {new Date().getFullYear()} {SITE.author}</span>
+				<nav aria-label="页脚">
+					<a href={url('studio/cat/')}>小猫形象对比</a>
+					<a href={url('tags/')}>标签</a>
+					<a href={SITE.github} rel="me">GitHub <Icon name="external" size={14} /></a>
+					<a href={url('rss.xml')}><Icon name="rss" size={15} />RSS 订阅</a>
+					<a href="#top">回到顶部 ↑</a>
+				</nav>
+			</div>
+		</footer>
+		<script>
+			import '../scripts/quick-search';
 		</script>
 	</body>
 </html>

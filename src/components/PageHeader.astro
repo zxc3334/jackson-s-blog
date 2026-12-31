@@ -1,0 +1,21 @@
+---
+import { url } from '../lib/site';
+interface Props {
+	title: string;
+	parent?: { href: string; label: string };
+	label?: string;
+}
+const { title, parent, label = title } = Astro.props;
+---
+<header class="page-header">
+	<nav class="breadcrumbs" aria-label="面包屑">
+		<a href={url()}>首页</a>
+		{parent && <a href={url(parent.href)}>{parent.label}</a>}
+		<span aria-current="page">{label}</span>
+	</nav>
+	<div class="page-title">
+		<h1>{title}</h1>
+		<slot name="actions" />
+	</div>
+	<slot />
+</header>

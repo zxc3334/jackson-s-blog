@@ -1,17 +1,19 @@
 ---
+import PageHeader from '../../components/PageHeader.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import PostList from '../../components/PostList.astro';
-import { getPublishedPosts } from '../../lib/posts';
+import { getPublishedPosts, isNote } from '../../lib/posts';
 import { SITE, url } from '../../lib/site';
 
 const posts = await getPublishedPosts();
+const noteCount = posts.filter(isNote).length;
 const tags = new Set(posts.flatMap((post) => post.data.tags));
 ---
 
 <BaseLayout title="文章" description={`${SITE.title} 的全部已发布文章`}>
-	<h1>文章</h1>
-	<p class="page-intro">
-		共 {posts.length} 篇，覆盖 {tags.size} 个标签 · <a href={url('tags/')}>按标签浏览</a>
-	</p>
+	<PageHeader title="文章">
+		<a slot="actions" class="text-link" href={url('tags/')}>浏览 {tags.size} 个标签 →</a>
+		<p class="page-intro">共 {posts.length} 篇，含 {noteCount} 篇<a href={url('notes/')}>技术笔记</a>。按发布日期倒序排列。</p>
+	</PageHeader>
 	<PostList posts={posts} />
 </BaseLayout>

@@ -12,9 +12,16 @@
   <meta name="blog-version" content="v1.0.0">
   <meta name="blog-reviewed-at" content="2026-12-17">
   <meta name="blog-reviewed-by" content="jackson">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <script>
+    (() => {
+      let saved;
+      try { saved = localStorage.getItem('theme') || localStorage.getItem('atr-theme'); } catch {}
+      if (saved === 'dark' || (!saved && matchMedia('(prefers-color-scheme: dark)').matches)) {
+        document.documentElement.classList.add('dark');
+      }
+    })();
+  </script>
   <style>
     :root {
       /* shadcn/ui Zinc Editorial Light Tokens */
@@ -35,9 +42,9 @@
       --terminal-muted: #a1a1aa;
       --primary: #18181b;
       --primary-fg: #fafafa;
-      --accent: #2563eb;
-      --accent-soft: #eff6ff;
-      --accent-border: #bfdbfe;
+      --accent: #6242d9;
+      --accent-soft: #efebff;
+      --accent-border: #cbbfff;
       --ok: #059669;
       --ok-soft: #ecfdf5;
       --ok-border: #a7f3d0;
@@ -56,8 +63,8 @@
       --tok-prop: #0f766e;
       --shadow-xs: 0 1px 2px rgba(9, 9, 11, 0.05);
       --shadow-sm: 0 2px 8px rgba(9, 9, 11, 0.06);
-      --font-sans: "Inter", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", sans-serif;
-      --font-mono: "JetBrains Mono", "SF Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", sans-serif;
+      --font-mono: "SF Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
       --body-size: 16px;
       --radius-md: 8px;
       --radius-lg: 12px;
@@ -82,9 +89,9 @@
       --terminal-muted: #71717a;
       --primary: #fafafa;
       --primary-fg: #09090b;
-      --accent: #60a5fa;
-      --accent-soft: rgba(59, 130, 246, 0.12);
-      --accent-border: rgba(96, 165, 250, 0.3);
+      --accent: #b8a5ff;
+      --accent-soft: #352b56;
+      --accent-border: #594678;
       --ok: #34d399;
       --ok-soft: rgba(16, 185, 129, 0.12);
       --ok-border: rgba(52, 211, 153, 0.3);
@@ -194,18 +201,6 @@
       font-size: 14px;
       font-weight: 600;
       letter-spacing: -0.015em;
-    }
-
-    .brand-mark {
-      width: 22px;
-      height: 22px;
-      border-radius: 6px;
-      background: var(--primary);
-      color: var(--primary-fg);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
     }
 
     .brand-sep { color: var(--border-strong); font-weight: 400; }
@@ -1308,13 +1303,11 @@
     <div class="topbar-inner">
       <div style="display:inline-flex;align-items:center;gap:10px;">
         <a class="brand" href="/">
-          <span class="brand-mark" aria-hidden="true">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
-          </span>
-          <span>Jackson 的博客</span>
+          <img src="/favicon.svg" width="28" height="28" alt="">
+          <span>Jackson.</span>
         </a>
         <span class="brand-sep">/</span>
-        <a class="brand-sub" href="/notes/" style="text-decoration:none;">Notes</a>
+        <a class="brand-sub" href="/notes/" style="text-decoration:none;">笔记</a>
         <span class="brand-sep">/</span>
         <span class="brand-sub">OpenAI Skydive</span>
       </div>
@@ -1816,10 +1809,6 @@ if input.kind == .keyDown, input.keyCode == 53, !isOurs { onEscape?() } // ③ �
       const themeBtn = document.getElementById("theme-toggle");
       const themeLabel = document.getElementById("theme-label");
       const themeIcon = document.getElementById("theme-icon");
-      const savedTheme = localStorage.getItem("theme") || localStorage.getItem("atr-theme");
-      if (savedTheme === "dark" || (!savedTheme && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches)) {
-        root.classList.add("dark");
-      }
       function syncTheme() {
         const isDark = root.classList.contains("dark");
         if (themeLabel) themeLabel.textContent = isDark ? "Light" : "Dark";
@@ -1833,7 +1822,7 @@ if input.kind == .keyDown, input.keyCode == 53, !isOurs { onEscape?() } // ③ �
       if (themeBtn) {
         themeBtn.addEventListener("click", function () {
           root.classList.toggle("dark");
-          const _t = root.classList.contains("dark") ? "dark" : "light"; localStorage.setItem("theme", _t); localStorage.setItem("atr-theme", _t);
+          const _t = root.classList.contains("dark") ? "dark" : "light"; try { localStorage.setItem("theme", _t); localStorage.setItem("atr-theme", _t); } catch {}
           syncTheme();
         });
       }
@@ -1854,7 +1843,8 @@ if input.kind == .keyDown, input.keyCode == 53, !isOurs { onEscape?() } // ③ �
       }
       syncZen();
 
-      let bodySize = Number(localStorage.getItem("atr-font-size") || 16);
+      let bodySize = 16;
+      try { bodySize = Number(localStorage.getItem("atr-font-size") || 16); } catch {}
       function applyFontSize(sz) {
         bodySize = Math.min(19, Math.max(14, sz));
         root.style.setProperty("--body-size", bodySize + "px");

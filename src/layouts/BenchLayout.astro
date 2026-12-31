@@ -1,0 +1,35 @@
+---
+import BaseLayout from './BaseLayout.astro';
+import PageHeader from '../components/PageHeader.astro';
+import Icon from '../components/Icon.astro';
+import { benchmarks } from '../data/lab';
+import { absoluteUrl, url } from '../lib/site';
+import '../styles/bench.css';
+
+interface Props { slug: string; title: string; description: string; range: string }
+const { title, slug, description, range } = Astro.props;
+const entry = benchmarks.find((item) => item.slug === slug)!;
+---
+<BaseLayout {title} {description} canonical={absoluteUrl(`${slug}/`, Astro.site)} wide>
+	<PageHeader parent={{ href: 'lab/', label: 'Vibe Lab' }} label={entry.title} title={title}>
+		<div class="bench-links">
+			<span class="mono">{range}</span>
+			<a class="text-link" href={url(`posts/${entry.article}/`)}>阅读评测说明 <Icon name="arrow" size={15} /></a>
+		</div>
+		<p class="page-intro"><slot name="intro" /></p>
+	</PageHeader>
+	<div class="bench-stats"><slot name="stats" /></div>
+	<slot />
+	<a class="button" href={url('lab/')}><Icon name="back" />返回 Vibe Lab</a>
+	<dialog class="bench-lightbox" aria-labelledby="zoom-title">
+		<div class="zoom-bar">
+			<span id="zoom-title"></span>
+			<form method="dialog"><button type="submit" class="icon-button" aria-label="关闭大图" autofocus><Icon name="close" /></button></form>
+		</div>
+		<img alt="" />
+	</dialog>
+	<script>
+		import { initBench } from '../scripts/bench-ui';
+		initBench();
+	</script>
+</BaseLayout>

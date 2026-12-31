@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+  <meta name="theme-color" content="#18132d">
+  <title>猫主子别踩回车！ · 键盘保卫战</title>
+  <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./game.css">
+  <script src="./game.js" defer></script>
+</head>
+<body>
+  <main id="game" aria-label="猫主子别踩回车！激光笔逗猫敲键盘保卫线上环境">
+    <div id="stage">
+      <canvas id="desk" aria-label="紫色机械键盘与顶部终端屏幕，像素猫正用爪子追逐你的激光笔。"></canvas>
+
+      <header class="topbar">
+        <div class="pill stats">
+          <span class="stat"><small>上线得分</small><strong id="score">0</strong></span>
+          <i></i>
+          <span class="stat"><small>连击</small><strong id="combo">×0</strong></span>
+          <i></i>
+          <span class="stat"><small>生产健康</small><strong id="hp" aria-label="剩余健康值">♥♥♥</strong></span>
+          <i></i>
+          <span class="stat"><small>距 18:00</small><strong id="timer">75s</strong></span>
+        </div>
+        <nav class="menu" aria-label="游戏菜单">
+          <button id="btn-sound" class="pill icon-btn" type="button" title="开关机械轴与猫叫音效" aria-label="音效" aria-pressed="false">🔇</button>
+          <button id="btn-guide" class="pill icon-btn" type="button" title="玩法说明" aria-label="玩法说明">?</button>
+          <button id="btn-restart" class="pill icon-btn" type="button" title="重开 (R)" aria-label="重新开始">↻ <span>R</span></button>
+        </nav>
+      </header>
+
+      <div id="toasts" aria-live="polite" aria-atomic="true"></div>
+
+      <!-- Ready overlay: shows live keyboard & blinking cat underneath -->
+      <section id="intro-card" aria-label="开始游戏">
+        <div class="kicker">G05 · 原创机制 · 激光笔 × 机械键盘物理</div>
+        <h1>猫主子别踩回车！</h1>
+        <p>你的鼠标 / 手指就是<strong>逗猫激光笔</strong>：把像素猫的爪子引到<span class="c-green">绿色任务键</span>帮自己写代码上线；一旦它误踩<span class="c-red">红色高危命令</span>，立刻引它拍 <kbd>⌫ Ctrl+Z</kbd>，绝不能让它踩到 <kbd>↵ ENTER</kbd>！</p>
+        <div id="best-bar" class="best-bar" hidden></div>
+        <div class="tips">
+          <span>🖱️ 移动 = 激光笔引诱猫爪</span>
+          <span>⚡ 点击 / 轻触 = 强光脉冲拉回注意</span>
+          <span>🐟 <kbd>Space</kbd> = 丢小鱼干引开猫猫</span>
+        </div>
+        <button id="btn-start" class="cta" type="button">打开激光笔 · 守住 18:00 发版 <kbd>Space</kbd></button>
+      </section>
+
+      <!-- Bottom action bar during active play -->
+      <footer id="playbar" hidden>
+        <div class="phase-pill" id="phase-text">17:30 · 写完单测准备上线</div>
+        <div class="tools">
+          <button id="btn-pulse" class="tool pulse" type="button" title="激光强光脉冲（左键点击画面也可触发）">⚡ 强光拉回 <small id="pulse-cd">就绪</small></button>
+          <button id="btn-treat" class="tool treat" type="button" title="向安全区抛出一颗小鱼干吸引猫猫 (Space)">🐟 抛小鱼干 <kbd>Space</kbd> <small id="treat-cd">就绪</small></button>
+        </div>
+      </footer>
+
+      <noscript>需要启用 JavaScript 才能使用激光笔逗猫。</noscript>
+    </div>
+  </main>
+
+  <dialog id="dlg-guide" aria-labelledby="guide-title">
+    <button class="close" data-close type="button" aria-label="关闭">×</button>
+    <small>G05 / ORIGINAL DESIGN</small>
+    <h2 id="guide-title">人猫结对编程保卫指南</h2>
+    <ol>
+      <li><b>激光笔引猫写代码</b>：移动鼠标或拖动手指照亮机械键盘，猫爪会自动追着光点拍下去。引它拍亮<b>绿色键帽</b>即可提交代码得分。</li>
+      <li><b>极限抢救红色事故</b>：猫猫误踩<b>红色高危键</b>（如 <code>rm -rf</code>、<code>DROP DB</code>）时，命令会进入顶部终端，同时另一只调皮爪子会悄悄伸向右下角大红 <b>ENTER</b>！</li>
+      <li><b>拍 Ctrl+Z 撤回</b>：迅速用激光点引猫爪去拍右上角发蓝光的 <b>⌫ Ctrl+Z</b>，瞬间清掉高危命令并拿下 <b>「极限救火 +250」</b>。</li>
+      <li><b>防发烫区 & 小鱼干</b>：键盘发烫（琥珀光）会吸引猫猫趴下乱踩；点击画面触发<b>强光脉冲</b>或按 <kbd>Space</kbd> 抛出<b>小鱼干</b>把猫猫引离回车键！</li>
+    </ol>
+    <p class="fine">坚持 75 秒守住 18:00 准点上线，生产环境健康度（♥♥♥）归零则触发线上事故。支持键盘轴体声与纪念成绩卡。</p>
+    <button class="cta small" data-close type="button">知道了，护住回车键</button>
+  </dialog>
+
+  <dialog id="dlg-result" aria-labelledby="res-title">
+    <small id="res-kicker">DEPLOY REPORT</small>
+    <div class="res-head">
+      <div class="rank" id="res-rank">S</div>
+      <div>
+        <h2 id="res-title">人猫结对架构师</h2>
+        <p id="res-sub">75 秒零事故准时上线，主子全程配合！</p>
+      </div>
+    </div>
+    <div class="res-grid" id="res-stats"></div>
+    <div class="res-actions">
+      <button id="btn-poster" class="secondary" type="button">生成上线纪念卡</button>
+      <button id="btn-again" class="cta small" type="button">再来一局 <kbd>R</kbd></button>
+    </div>
+  </dialog>
+
+  <dialog id="dlg-poster" aria-label="人猫结对上线纪念卡">
+    <button class="close" data-close type="button" aria-label="关闭">×</button>
+    <img id="poster-img" alt="猫主子别踩回车！本局成绩卡">
+    <p class="fine">右键或长按图片保存，分享给同样被猫踩过键盘的开发者。</p>
+  </dialog>
+</body>
+</html>

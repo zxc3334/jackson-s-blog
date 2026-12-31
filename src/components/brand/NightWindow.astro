@@ -1,0 +1,72 @@
+---
+// Window behind the desk, in the parent illustration's 240 × 124 pixel grid.
+// Single paths per colour keep the many windows out of the runtime DOM.
+interface Props { uid: string }
+const { uid } = Astro.props;
+const towers = [
+	// left, roof, width, glass colour
+	[3, 52, 15, 0], [17, 37, 13, 1], [29, 46, 10, 0], [42, 57, 17, 1],
+	[56, 48, 10, 0], [70, 55, 20, 1], [94, 53, 11, 1], [109, 47, 12, 0],
+	[121, 41, 14, 1], [137, 55, 11, 0], [151, 48, 14, 1], [166, 35, 11, 0],
+	[178, 54, 16, 1], [191, 46, 15, 0], [205, 54, 8, 1], [214, 32, 15, 0], [227, 44, 12, 1],
+];
+const blocks = ['', ''];
+const panes = ['', '', '', ''];
+for (const [x, y, width, glass] of towers) {
+	blocks[glass] += `M${x} ${y}h${width}V77H${x}Z`;
+	for (let col = x + 2; col < x + width - 2; col += 4) {
+		for (let row = y + 3; row < 72; row += 5) {
+			const tone = (col * row + x + row * 23) % 11;
+			if (tone < panes.length) panes[tone] += `M${col} ${row}h2v2h-2z`;
+		}
+	}
+}
+---
+<defs>
+	<linearGradient id={`${uid}-sky`} x2="0" y2="1">
+		<stop stop-color="#191940"/><stop offset=".38" stop-color="#4f429c"/>
+		<stop offset=".72" stop-color="#a662be"/><stop offset="1" stop-color="#ff9f98"/>
+	</linearGradient>
+	<radialGradient id={`${uid}-halo`}>
+		<stop stop-color="#ffe6b1" stop-opacity=".34"/><stop offset="1" stop-color="#ffd7b2" stop-opacity="0"/>
+	</radialGradient>
+</defs>
+<path fill={`url(#${uid}-sky)`} d="M0 0h240v80H0z" />
+<!-- Crescent, clouds and a quiet patch of sky behind the ears. -->
+<circle cx="152" cy="20" r="21" fill={`url(#${uid}-halo)`} />
+<path fill="#ffe7b1" d="M151 11h4v1h-3v2h-2v3h-1v4h2v3h3v1h5v-1h2v2h-2v2h-3v1h-6v-1h-3v-2h-2v-3h-1v-6h1v-2h2v-2h2v-1h2z"/>
+<path fill="#fff5ce" d="M151 12h1v2h-2v3h-1v4h2v3h3v1h5v1h-7v-1h-3v-2h-1v-6h1v-3h2z"/>
+<path fill="#c18ae0" opacity=".38" d="M6 29h9v-2h6v-2h10v2h5v2h8v1H6zm23 4h20v1H29zm-21 2h10v1H8zm112-3h13v-2h9v2h6v1h-28zm33 5h12v-2h7v2h11v1h-30zm40-15h10v-2h7v-2h13v3h11v2h-41zm5 4h13v1h-13z"/>
+<path fill="#f2b6d6" opacity=".46" d="M7 30h29v1H7zm112 4h21v1h-21zm17 4h16v1h-16zm57-15h17v1h-17zM39 47h17v2H34v-1h5z"/>
+<path fill="#ddd5ff" d="M12 14h1v1h-1zm10 4h1v1h-1zm18-7h1v1h-1zm8 13h1v1h-1zm19-10h1v1h-1zm12 6h1v1h-1zm15-9h1v1h-1zm18 7h1v1h-1zm14-5h1v1h-1zm8 10h1v1h-1zm35-13h1v1h-1zm8 11h1v1h-1zm25-7h1v1h-1zm23 12h1v1h-1z"/>
+<path class="twinkle" fill="#fff4cf" d="M39 18h1v2h2v1h-2v2h-1v-2h-2v-1h2zM101 21h1v1h1v1h-1v1h-1v-1h-1v-1h1zM165 17h1v1h1v1h-1v1h-1v-1h-1v-1h1zM194 32h1v2h2v1h-2v2h-1v-2h-2v-1h2z"/>
+<path fill="#eac2fa" opacity=".7" d="M72 12h4v1h-4zm-3 1h3v1h-3zm-3 1h3v1h-3zm-3 1h3v1h-3z"/>
+<!-- Rooftops fade from lavender in the distance to indigo along the road. -->
+<path fill="#69499a" d="M0 68V45h8v6h7v6h9v-7h6V36h4v-3h3v3h3v7h6v-4h6v12h8v-8h7v7h11v3h39V37h6v10h9v-4h8v9h5V41h6v3h5v-5h5v10h8v-7h6v4h11v-7h8v16h6V40h6v-5h6v7h8v-7h12v33z"/>
+<path fill="#3d3277" d={blocks[0]} />
+<path fill="#50428d" d={blocks[1]} />
+<path fill="#362b68" d="M166 35v-3h3v-6h1v6h3v3zm48-3v-3h3v-4h2v-5h1v5h2v4h4v3zM17 37v-3h3v-4h1v4h5v3zm105 4v-3h6v3z"/>
+<path fill="#f89eae" d="M169 26h1v1h-1zm50-6h1v1h-1zM20 30h1v1h-1z"/>
+{panes.map((d,i) => <path d={d} fill={['#ffd39b','#c4a9fa','#8471ce','#f396b8'][i]} opacity=".83" />)}
+<path fill="#272452" d="M0 79V60h6v-3h5v3h7v4h9v-9h9v7h6v-3h4v-7h5v-2h3v2h5v9h10v3h54v-7h11v4h36v-4h10V46h6v-4h6v4h5v12h8v-7h6v14h12v-5h17v19z"/>
+<path fill="#9e91ea" d="M9 63h4v1H9zm20-4h4v1h-4zm0 4h4v1h-4zm19-7h6v1h-6zm134-6h5v1h-5zm7 0h3v1h-3zm-7 4h5v1h-5zm26 1h2v3h-2zm20 8h5v1h-5z"/>
+<path fill="#ffc287" d="M30 67h2v2h-2zm18-7h5v2h-5zm0 5h2v2h-2zm82-4h2v3h-2zm61-7h2v3h-2zm7 8h4v2h-4zm29 4h3v1h-3z"/>
+<path fill="#181738" d="M0 74h240v6H0z"/>
+<path fill="#7768ac" d="M0 73h240v1H0z"/>
+<g class="car">
+	<path fill="#aba1fc" d="M1 70h2v-2h5v2h3v3H0v-2h1z"/>
+	<path fill="#372e6c" d="M4 69h3v1H4zm-3 3h9v2H9v-1H3v1H1z"/>
+	<path fill="#ff7e9d" d="M0 71h2v1H0z"/><path fill="#ffe39e" d="M9 70h2v2H9zm3 1h4v1h-4z"/>
+</g>
+<!-- Window jambs, pull cord and sill -->
+<path fill="#171634" d="M0 0h240v4H0zM0 0h6v83H0zM48 0h4v82h-4zM185 0h4v82h-4zM234 0h6v83h-6zM0 78h240v10H0z"/>
+<path fill="#4d4387" d="M6 4h1v74H6zM52 4h1v74h-1zM184 4h1v74h-1zM233 4h1v74h-1zM0 80h240v2H0z"/>
+<path fill="#27204e" d="M0 6h240v3H0zM0 82h240v3H0z"/>
+<path fill="#8271b7" opacity=".67" d="M0 6h240v1H0zM0 80h240v1H0zM10 7h1v26h-1z"/>
+<path fill="#c9a6eb" d="M9 31h3v4H9z"/>
+<style>
+	.twinkle { animation: city-twinkle 4s steps(4) infinite alternate; }
+	.car { transform: translateX(-17px); animation: city-drive 19s steps(260) infinite; }
+	@keyframes city-twinkle { to { opacity: .32; } }
+	@keyframes city-drive { 0%, 46% { transform: translateX(-17px); } 90%, 100% { transform: translateX(243px); } }
+</style>

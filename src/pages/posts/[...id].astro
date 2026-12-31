@@ -1,7 +1,8 @@
 ---
 import { render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import { formatDate, getPublishedPosts, readingTime, tagPath } from '../../lib/posts';
+import PageHeader from '../../components/PageHeader.astro';
+import { formatDate, getPublishedPosts, isNote, readingTime, tagPath } from '../../lib/posts';
 import { absoluteUrl, url } from '../../lib/site';
 
 export async function getStaticPaths() {
@@ -12,28 +13,23 @@ export async function getStaticPaths() {
 const { post } = Astro.props;
 const { Content } = await render(post);
 const date = formatDate(post.data.date);
+const parent = isNote(post) ? { label: '笔记', href: 'notes/' } : { label: '文章', href: 'posts/' };
 const canonical = absoluteUrl(`posts/${post.id}/`, Astro.site);
 ---
-
 <BaseLayout title={post.data.title} description={post.data.description} canonical={canonical}>
-	<article class="prose">
-		<header class="post-header">
-			<h1>{post.data.title}</h1>
-			<p class="post-meta">
+	<article>
+		<PageHeader title={post.data.title} parent={parent} label="正文">
+			<div class="post-meta">
 				<time datetime={date}>{date}</time>
-				· {readingTime(post.body ?? '')}
-			</p>
+				<span>{readingTime(post.body ?? '')}</span>
+				{post.data.draft && <strong>草稿</strong>}
+				{post.data.interactive && <a href={url(post.data.interactive)}>打开交互版 →</a>}
+			</div>
 			<ul class="tag-list">
-				{
-					post.data.tags.map((tag) => (
-						<li>
-							<a href={tagPath(tag)}>{tag}</a>
-						</li>
-					))
-				}
+				{post.data.tags.map((tag: string) => <li><a class="tag" href={tagPath(tag)}>{tag}</a></li>)}
 			</ul>
-		</header>
-		<Content />
+		</PageHeader>
+		<div class="prose"><Content /></div>
 	</article>
-	<p class="post-meta"><a href={url('posts/')}>← 返回文章列表</a></p>
+	<p class="post-end"><a href={url(parent.href)}>← 返回{parent.label}列表</a></p>
 </BaseLayout>
